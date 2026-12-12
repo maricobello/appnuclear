@@ -33,7 +33,7 @@
     "server-only": "^0.0.1",
     "viem": "^2.57.2",
     "wagmi": "^3.7.7",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@opennextjs/cloudflare": "^1.21.0",
