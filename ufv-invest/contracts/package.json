@@ -44,6 +44,7 @@
     "chai": "^4.5.0",
     "dotenv": "^16.6.1",
     "ethers": "^6.17.0",
+    "fast-check": "^4.11.0",
     "hardhat": "^2.29.1",
     "hardhat-gas-reporter": "^2.3.0",
     "solc": "0.8.28",
