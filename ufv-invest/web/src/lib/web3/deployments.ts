@@ -1,20 +1,52 @@
 import { getAddress, isAddress, type Address } from "viem";
 import raw from "@/data/deployments.json";
-import { TARGET_CHAIN_ID } from "./chains";
+import { localRpcOnly, TARGET_CHAIN_ID } from "./chains";
 
 /**
  * Endereços dos contratos implantados (gerado pelo script de deploy em contracts/).
  * É a ÚNICA fonte de endereços que o app usa para transações — nunca endereços vindos de
  * parâmetros de URL, API ou entrada do usuário (allowlist contra phishing/troca de contrato).
+ * O formato é validado com zod em lib/web3/deploymentsSchema.ts (teste + rota /api/saude).
  */
-type NetworkDeployment = {
+export type NetworkDeployment = {
   identityRegistry?: string;
   paymentToken?: string;
   paymentTokenDecimals?: number;
   plants?: Record<string, { token?: string; offering?: string }>;
 };
 
-const all = raw as Record<string, NetworkDeployment>;
+/**
+ * Ponto de injeção dos testes de ponta a ponta (web/e2e): NEXT_PUBLIC_E2E_DEPLOYMENTS (JSON no mesmo
+ * formato, gerado pelo deploy num nó Hardhat local) substitui o arquivo versionado. Por segurança só
+ * vale quando TODAS as condições abaixo se cumprem — num site real nenhuma delas é verdadeira:
+ *  - rede alvo = testnet (97), nunca a rede principal;
+ *  - o único RPC configurado é de loopback (127.0.0.1/localhost): o navegador de um usuário real
+ *    não alcançaria esse nó, então não há como apontar visitantes para contratos arbitrários;
+ *  - não é o ambiente de produção da Vercel.
+ */
+export const E2E_OVERRIDE_ALLOWED =
+  TARGET_CHAIN_ID === 97 && localRpcOnly && process.env.NEXT_PUBLIC_VERCEL_ENV !== "production" && process.env.VERCEL_ENV !== "production";
+
+function loadOverride(): Record<string, NetworkDeployment> | null {
+  const json = process.env.NEXT_PUBLIC_E2E_DEPLOYMENTS;
+  if (!json || !E2E_OVERRIDE_ALLOWED) return null;
+  try {
+    const parsed = JSON.parse(json) as Record<string, NetworkDeployment>;
+    return parsed && typeof parsed === "object" && parsed["97"] ? { "97": parsed["97"] } : null;
+  } catch {
+    return null;
+  }
+}
+
+const override = loadOverride();
+/** "arquivo" = src/data/deployments.json; "e2e" = nó local dos testes de ponta a ponta */
+export const deploymentsSource: "arquivo" | "e2e" = override ? "e2e" : "arquivo";
+const all = (override ?? raw) as Record<string, NetworkDeployment>;
+
+/** JSON bruto em uso (para a validação de formato na rota de saúde). */
+export function rawDeployments(): Record<string, NetworkDeployment> {
+  return all;
+}
 
 function addr(a?: string): Address | undefined {
   return a && isAddress(a) ? getAddress(a) : undefined;
@@ -57,4 +89,18 @@ export function deployedSlugs(chainId: number = TARGET_CHAIN_ID): string[] {
   return Object.entries(all[String(chainId)]?.plants ?? {})
     .filter(([, v]) => addr(v.token))
     .map(([k]) => k);
+}
+
+/** Todos os contratos da rede (para a rota de saúde): rótulo → endereço. */
+export function allContracts(chainId: number = TARGET_CHAIN_ID): { name: string; address: Address }[] {
+  const n = networkDeployment(chainId);
+  const out: { name: string; address: Address }[] = [];
+  if (n.identityRegistry) out.push({ name: "identityRegistry", address: n.identityRegistry });
+  if (n.paymentToken) out.push({ name: "paymentToken", address: n.paymentToken });
+  for (const slug of deployedSlugs(chainId)) {
+    const c = plantContracts(slug, chainId)!;
+    out.push({ name: `${slug}.token`, address: c.token });
+    if (c.offering) out.push({ name: `${slug}.offering`, address: c.offering });
+  }
+  return out;
 }

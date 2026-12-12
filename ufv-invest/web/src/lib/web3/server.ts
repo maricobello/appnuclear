@@ -1,20 +1,28 @@
 import "server-only";
-import { createPublicClient, fallback, hexToString, http, type Hex } from "viem";
+import { createPublicClient, hexToString, type Hex } from "viem";
 import { bsc, bscTestnet } from "viem/chains";
 import type { OnChainState } from "@/lib/types";
 import { offeringAbi, plantTokenAbi } from "./abi";
-import { RPC_URLS, TARGET_CHAIN_ID } from "./chains";
+import { TARGET_CHAIN_ID } from "./chains";
 import { plantContracts } from "./deployments";
+import { rpcTransport } from "./rpc";
 
+// leituras agregadas no Multicall3 (uma chamada por "rodada" em vez de uma por função)
 const client = createPublicClient({
   chain: TARGET_CHAIN_ID === 56 ? bsc : bscTestnet,
-  transport: fallback(RPC_URLS[TARGET_CHAIN_ID].map((u) => http(u, { timeout: 6000, retryCount: 1 }))),
+  transport: rpcTransport(TARGET_CHAIN_ID, { timeoutMs: 5_000 }),
+  batch: { multicall: true },
 });
 
 const STATES: OnChainState["offeringState"][] = ["pending", "active", "succeeded", "failed", "finalized", "cancelled"];
 
 /** Lê o estado on-chain da usina (para o PDF). Retorna null se não implantada ou se o RPC falhar. */
 export async function readOnChainState(slug: string): Promise<OnChainState | null> {
+  // o contrato da função é "null se o RPC falhar": antes a exceção vazava para quem chamava
+  return readOnChainStateUnsafe(slug).catch(() => null);
+}
+
+async function readOnChainStateUnsafe(slug: string): Promise<OnChainState | null> {
   const c = plantContracts(slug);
   if (!c) return null;
   const [totalSupply, maxSupply, names] = await Promise.all([

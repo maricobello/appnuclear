@@ -1,11 +1,12 @@
 import "server-only";
 import { createHmac } from "node:crypto";
-import { createPublicClient, createWalletClient, fallback, http, keccak256, nonceManager, toBytes, type Address, type Hex } from "viem";
+import { createPublicClient, createWalletClient, keccak256, toBytes, type Address, type Hex, type PublicClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
 import { identityRegistryAbi } from "./abi";
-import { RPC_URLS, TARGET_CHAIN_ID } from "./chains";
+import { TARGET_CHAIN_ID } from "./chains";
 import { networkDeployment } from "./deployments";
+import { rpcTransport } from "./rpc";
 
 /**
  * Relayer de KYC da TESTNET: a carteira do próprio site que aprova o KYC de demonstração assim que
@@ -17,7 +18,7 @@ import { networkDeployment } from "./deployments";
  * - Poder mínimo: o deploy dá a ele só COMPLIANCE_ROLE no IdentityRegistry (nenhum papel nos
  *   tokens ou nas ofertas). Ele não movimenta fundos de ninguém.
  */
-const COMPLIANCE_ROLE = keccak256(toBytes("COMPLIANCE_ROLE"));
+export const COMPLIANCE_ROLE = keccak256(toBytes("COMPLIANCE_ROLE"));
 const SECP256K1_N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
 const KYC_VALIDITY_S = 365 * 24 * 60 * 60;
 
@@ -34,13 +35,29 @@ function relayerKey(): Hex | null {
   return null;
 }
 
-const transport = () => fallback(RPC_URLS[97].map((u) => http(u, { timeout: 8000, retryCount: 1 })));
+// 5 s por provedor, sem retry interno: com 2 RPCs o pior caso cabe no maxDuration (30 s) do /api/kyc
+const transport = () => rpcTransport(97, { timeoutMs: 5_000 });
 const publicClient = () => createPublicClient({ chain: bscTestnet, transport: transport() });
+/** saldo mínimo para o relayer continuar aprovando (0,002 tBNB ≈ centenas de aprovações) */
+export const RELAYER_LOW_BALANCE_WEI = 2_000_000_000_000_000n;
 
 export function relayerAccount() {
   const key = relayerKey();
-  // nonceManager: dois KYCs ao mesmo tempo na mesma instância não disputam o mesmo nonce
-  return key ? privateKeyToAccount(key, { nonceManager }) : null;
+  return key ? privateKeyToAccount(key) : null;
+}
+
+/**
+ * Envios do relayer em fila (um por vez nesta instância): cada envio lê o nonce "pending" da rede,
+ * então dois KYCs simultâneos não disputam o mesmo nonce. Antes era o `nonceManager` do viem, que
+ * guarda o último nonce em memória e passa a usar `último + 1` sempre que a rede informa um nonce
+ * menor ou igual — se uma transação some (RPC caiu, tx descartada, nó reiniciado/revertido), todas
+ * as aprovações seguintes saíam com um nonce "do futuro" e ficavam presas até a instância reiniciar.
+ */
+let sendQueue: Promise<unknown> = Promise.resolve();
+function enqueue<T>(fn: () => Promise<T>): Promise<T> {
+  const run = sendQueue.then(fn, fn);
+  sendQueue = run.catch(() => undefined);
+  return run;
 }
 
 export interface RelayerInfo {
@@ -51,13 +68,19 @@ export interface RelayerInfo {
   balanceWei: string | null;
 }
 
-/** Informação pública (endereço, papel, saldo para gás). Nunca expõe a chave. */
-export async function relayerInfo(): Promise<RelayerInfo> {
+/**
+ * Informação pública (endereço, papel, saldo para gás). Nunca expõe a chave.
+ * `client`: cliente já validado (a rota de saúde passa o do RPC que respondeu).
+ */
+export async function relayerInfo(client?: PublicClient): Promise<RelayerInfo> {
   const account = relayerAccount();
   const registry = networkDeployment(97).identityRegistry ?? null;
   if (!account) return { enabled: false, address: null, registry, hasRole: null, balanceWei: null };
-  if (!registry) return { enabled: true, address: account.address, registry, hasRole: null, balanceWei: null };
-  const c = publicClient();
+  const c = client ?? publicClient();
+  if (!registry) {
+    const balance = await c.getBalance({ address: account.address }).catch(() => null);
+    return { enabled: true, address: account.address, registry, hasRole: null, balanceWei: balance?.toString() ?? null };
+  }
   const [hasRole, balance] = await Promise.all([
     c.readContract({ address: registry, abi: identityRegistryAbi, functionName: "hasRole", args: [COMPLIANCE_ROLE, account.address] }).catch(() => null),
     c.getBalance({ address: account.address }).catch(() => null),
@@ -83,7 +106,7 @@ export async function approveInvestorOnChain(wallet: Address, countryNumeric: nu
     if (!allowed) return { status: "unavailable", reason: "relayer sem COMPLIANCE_ROLE no registro" };
     const w = createWalletClient({ account, chain: bscTestnet, transport: transport() });
     const expiresAt = BigInt(Math.floor(Date.now() / 1000) + KYC_VALIDITY_S);
-    const hash = await w.writeContract({ address: registry, abi: identityRegistryAbi, functionName: "setInvestor", args: [wallet, countryNumeric, expiresAt] });
+    const hash = await enqueue(() => w.writeContract({ address: registry, abi: identityRegistryAbi, functionName: "setInvestor", args: [wallet, countryNumeric, expiresAt] }));
     const rc = await c.waitForTransactionReceipt({ hash, timeout: 25_000 });
     if (rc.status !== "success") return { status: "unavailable", reason: "transação revertida" };
     return { status: "approved", txHash: hash };
