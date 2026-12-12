@@ -16,7 +16,9 @@ import { getSecurityStore } from "@/lib/rateLimit";
 const DAY_MS = 24 * 60 * 60_000;
 
 function envInt(name: string, fallback: number): number {
-  const n = Number(process.env[name]);
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback; // vazio (cópia do .env.example) = padrão, nunca 0
+  const n = Number(raw);
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
 }
 
@@ -27,7 +29,7 @@ export function relayerLimits() {
     perDay: envInt("KYC_RELAYER_MAX_PER_DAY", 300),
     minBalanceWei: (() => {
       try {
-        return BigInt(process.env.KYC_RELAYER_MIN_BALANCE_WEI ?? "5000000000000000");
+        return BigInt(process.env.KYC_RELAYER_MIN_BALANCE_WEI?.trim() || "5000000000000000");
       } catch {
         return 5_000_000_000_000_000n;
       }

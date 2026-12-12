@@ -155,16 +155,29 @@ export function setSecurityStore(store: SecurityStore | null) {
  * - `CLIENT_IP_HEADER` (ex.: `cf-connecting-ip` quando o domínio está atrás do proxy da Cloudflare);
  * - Cloudflare Workers: `cf-connecting-ip` (definido pela borda, não pelo cliente);
  * - Vercel: `x-real-ip` / primeiro item de `x-forwarded-for` (reescritos pela Vercel).
- * Atrás da Cloudflare com origem na Vercel, defina CLIENT_IP_HEADER=cf-connecting-ip e bloqueie o
- * acesso direto à origem (docs/cloudflare.md), senão o cabeçalho pode ser forjado.
+ * Atrás da Cloudflare com origem na Vercel, defina CLIENT_IP_HEADER=cf-connecting-ip E
+ * ORIGIN_AUTH_SECRET (a Cloudflare injeta `x-origin-auth` por Transform Rule — docs/cloudflare.md):
+ * sem o segredo certo, quem acessa a origem direto (*.vercel.app) não consegue forjar o IP e
+ * escapar do limite; cai no x-real-ip da Vercel.
  */
 export function clientIp(req: NextRequest | Request): string {
   const h = req.headers;
   const configured = process.env.CLIENT_IP_HEADER?.toLowerCase().trim();
   const pick = (v: string | null | undefined) => v?.split(",")[0]?.trim().slice(0, 64) || undefined;
-  if (configured) return pick(h.get(configured)) ?? "anon";
+  if (configured && fromTrustedEdge(h)) return pick(h.get(configured)) ?? "anon";
   if (isCloudflareWorkers()) return pick(h.get("cf-connecting-ip")) ?? "anon";
   return pick(h.get("x-real-ip")) ?? pick(h.get("x-forwarded-for")) ?? "anon";
+}
+
+/** O pedido passou pela borda configurada? (sem ORIGIN_AUTH_SECRET, confia no CLIENT_IP_HEADER) */
+function fromTrustedEdge(h: Headers): boolean {
+  const secret = process.env.ORIGIN_AUTH_SECRET;
+  if (!secret) return true;
+  const given = h.get("x-origin-auth") ?? "";
+  // comparação em tempo constante (não vaza o segredo por tempo de resposta)
+  let diff = given.length ^ secret.length;
+  for (let i = 0; i < secret.length; i++) diff |= secret.charCodeAt(i) ^ given.charCodeAt(i % Math.max(1, given.length));
+  return diff === 0;
 }
 
 export function isCloudflareWorkers(): boolean {

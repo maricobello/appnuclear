@@ -85,6 +85,7 @@ describe("rate limit com store trocável", () => {
 describe("IP do cliente", () => {
   afterEach(() => {
     delete process.env.CLIENT_IP_HEADER;
+    delete process.env.ORIGIN_AUTH_SECRET;
   });
 
   it("padrão (Vercel): x-real-ip, depois o 1º item de x-forwarded-for", () => {
@@ -98,6 +99,16 @@ describe("IP do cliente", () => {
     expect(clientIp(req({ "cf-connecting-ip": "3.3.3.3", "x-real-ip": "104.16.0.1" }))).toBe("3.3.3.3");
     expect(clientIp(req({ "x-real-ip": "104.16.0.1" }))).toBe("anon");
   });
+
+  it("com ORIGIN_AUTH_SECRET: só confia no cf-connecting-ip se o pedido veio pela Cloudflare", () => {
+    process.env.CLIENT_IP_HEADER = "cf-connecting-ip";
+    process.env.ORIGIN_AUTH_SECRET = "s3gredo-da-borda-com-32-caracteres!!";
+    // passou pela Cloudflare (Transform Rule injeta o segredo)
+    expect(clientIp(req({ "cf-connecting-ip": "3.3.3.3", "x-origin-auth": "s3gredo-da-borda-com-32-caracteres!!", "x-real-ip": "104.16.0.1" }))).toBe("3.3.3.3");
+    // acesso direto à origem tentando forjar o IP: usa o IP real visto pela Vercel
+    expect(clientIp(req({ "cf-connecting-ip": "9.9.9.9", "x-real-ip": "5.5.5.5" }))).toBe("5.5.5.5");
+    expect(clientIp(req({ "cf-connecting-ip": "9.9.9.9", "x-origin-auth": "errado", "x-real-ip": "5.5.5.5" }))).toBe("5.5.5.5");
+  });
 });
 
 describe("freios do relayer de KYC", () => {
@@ -107,6 +118,13 @@ describe("freios do relayer de KYC", () => {
   });
   afterEach(() => {
     for (const k of ["KYC_RELAYER_MAX_PER_IP_DAY", "KYC_RELAYER_MAX_PER_WALLET_DAY", "KYC_RELAYER_MAX_PER_DAY", "KYC_RELAYER_MIN_BALANCE_WEI"]) delete process.env[k];
+  });
+
+  it("variáveis vazias (cópia do .env.example) usam o padrão, não zero", async () => {
+    process.env.KYC_RELAYER_MAX_PER_IP_DAY = "";
+    process.env.KYC_RELAYER_MIN_BALANCE_WEI = " ";
+    const { relayerLimits } = await import("@/lib/security/relayerGuard");
+    expect(relayerLimits()).toMatchObject({ perIp: 3, minBalanceWei: 5_000_000_000_000_000n });
   });
 
   it("saldo abaixo do mínimo: não aprova", async () => {

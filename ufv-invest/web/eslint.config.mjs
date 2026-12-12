@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // artefatos do OpenNext/wrangler (npm run cf:build / cf:preview)
+    ".open-next/**",
+    ".wrangler/**",
     // ABIs gerados por contracts/scripts/export-abi.ts
     "src/lib/web3/abi.ts",
   ]),
