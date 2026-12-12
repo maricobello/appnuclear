@@ -670,6 +670,9 @@ export const pt = {
     "title": "Algo deu errado",
     "text": "Não foi possível carregar esta página agora. Tente novamente em instantes.",
     "retry": "Tentar de novo"
+  },
+  "sec": {
+    "botFailed": "Não foi possível confirmar que você não é um robô. Tente enviar de novo."
   }
 };
 

@@ -672,5 +672,8 @@ export const de: Dict = {
     "title": "Etwas ist schiefgelaufen",
     "text": "Diese Seite konnte gerade nicht geladen werden. Bitte gleich erneut versuchen.",
     "retry": "Erneut versuchen"
+  },
+  "sec": {
+    "botFailed": "Wir konnten nicht bestätigen, dass Sie kein Roboter sind. Bitte erneut senden."
   }
 };

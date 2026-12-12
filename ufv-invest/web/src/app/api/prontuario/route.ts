@@ -16,7 +16,7 @@ export const maxDuration = 60;
  * carteira (SIWE) e papel administrativo no registro de investidores (ou ADMIN_WALLETS).
  */
 export async function GET(req: NextRequest) {
-  const limited = rateLimit(req, "prontuario", 4, 60_000);
+  const limited = await rateLimit(req, "prontuario", 4, 60_000);
   if (limited) return limited;
   const s = await getSession();
   if (!s) return NextResponse.json({ error: "faça login com a carteira (SIWE)" }, { status: 401 });

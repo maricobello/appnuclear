@@ -42,3 +42,41 @@ describe("CSP (proxy.ts)", () => {
     expect(p["script-src"]).toContain("'strict-dynamic'");
   });
 });
+
+describe("CSP com Cloudflare (Turnstile e Web Analytics)", () => {
+  const keys = ["NEXT_PUBLIC_TURNSTILE_SITE_KEY", "NEXT_PUBLIC_CF_BEACON_TOKEN"] as const;
+  const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  afterEach(() => {
+    for (const k of keys) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+  });
+
+  it("desligados: nenhum host da Cloudflare na CSP", () => {
+    for (const k of keys) delete process.env[k];
+    const header = proxy(new NextRequest("https://ufv.example/")).headers.get("Content-Security-Policy") ?? "";
+    expect(header).not.toContain("cloudflare");
+  });
+
+  it("Turnstile ligado: challenges.cloudflare.com em script/frame/connect-src, sem afrouxar o resto", () => {
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "1x00000000000000000000AA";
+    delete process.env.NEXT_PUBLIC_CF_BEACON_TOKEN;
+    const p = csp();
+    expect(p["script-src"]).toMatch(/'nonce-[^']+' 'strict-dynamic' https:\/\/challenges\.cloudflare\.com$/);
+    expect(p["frame-src"]).toContain("https://challenges.cloudflare.com");
+    expect(p["connect-src"]).toContain("https://challenges.cloudflare.com");
+    expect(p["script-src"]).not.toContain("unsafe-inline");
+    expect(p["frame-ancestors"]).toBe("'none'");
+    expect(p["connect-src"]).not.toContain("cloudflareinsights");
+  });
+
+  it("Web Analytics ligado: beacon em script-src e envio para cloudflareinsights.com", () => {
+    delete process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+    process.env.NEXT_PUBLIC_CF_BEACON_TOKEN = "0123456789abcdef0123456789abcdef";
+    const p = csp();
+    expect(p["script-src"]).toContain("https://static.cloudflareinsights.com");
+    expect(p["connect-src"]).toContain("https://cloudflareinsights.com");
+    expect(p["frame-src"]).not.toContain("challenges.cloudflare.com");
+  });
+});

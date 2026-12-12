@@ -4,7 +4,7 @@ import { rateLimit } from "@/lib/rateLimit";
 
 /** Análise completa em JSON (dados abertos: qualquer pessoa pode auditar os números). */
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/usinas/[slug]/analise">) {
-  const limited = rateLimit(req, "analysis", 30, 60_000);
+  const limited = await rateLimit(req, "analysis", 30, 60_000);
   if (limited) return limited;
   const { slug } = await ctx.params;
   const analysis = await getPlantAnalysis(slug);

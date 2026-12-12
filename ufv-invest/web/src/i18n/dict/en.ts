@@ -672,5 +672,8 @@ export const en: Dict = {
     "title": "Something went wrong",
     "text": "This page couldn’t load right now. Please try again shortly.",
     "retry": "Try again"
+  },
+  "sec": {
+    "botFailed": "We couldn’t confirm you’re not a robot. Please try sending again."
   }
 };

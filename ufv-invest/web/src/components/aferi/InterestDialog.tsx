@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Loader2, X } from "lucide-react";
 import { buttonClass, cx } from "@/components/ui";
 import { useT } from "@/i18n/client";
+import { useTurnstile } from "@/components/security/useTurnstile";
 
 type Props = {
   open: boolean;
@@ -24,6 +25,7 @@ export function InterestDialog({ open, onClose, tipo = "interesse", usina, cotas
   const [error, setError] = useState<string | null>(null);
   const [bad, setBad] = useState<string[]>([]);
   const [protocolo, setProtocolo] = useState<string | null>(null);
+  const { attach: turnstileSlot, ...bot } = useTurnstile("interesse");
 
   useEffect(() => {
     const d = ref.current;
@@ -47,13 +49,15 @@ export function InterestDialog({ open, onClose, tipo = "interesse", usina, cotas
       mensagem: String(fd.get("mensagem") ?? ""),
       aceite: fd.get("aceite") === "on" ? true : false,
       idioma: locale,
+      turnstileToken: await bot.getToken(),
     };
     try {
       const r = await fetch("/api/interesse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      bot.reset();
       const d = (await r.json()) as { protocolo?: string; error?: string; issues?: string[] };
       if (!r.ok || !d.protocolo) {
         setBad(d.issues ?? []);
-        throw new Error(r.status === 429 ? L.tooMany : locale === "pt" ? (d.error ?? L.failed) : L.failed);
+        throw new Error(r.status === 429 ? L.tooMany : d.issues?.includes("turnstile") ? dict.sec.botFailed : locale === "pt" ? (d.error ?? L.failed) : L.failed);
       }
       setProtocolo(d.protocolo);
       setState("done");
@@ -133,6 +137,7 @@ export function InterestDialog({ open, onClose, tipo = "interesse", usina, cotas
             <input name="aceite" type="checkbox" required className="mt-0.5 size-4 accent-[var(--brand)]" />
             {L.consent}
           </label>
+          {open && <div ref={turnstileSlot} />}
           {error && (
             <p className="rounded-lg bg-critical/5 px-3 py-2 text-[13px] text-critical" role="alert">
               {error}
