@@ -14,7 +14,7 @@ import { loadFixture, mine, time } from "@nomicfoundation/hardhat-network-helper
 import type { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/signers";
 import { deployAll } from "../scripts/lib/deploy-core";
 import { DEFAULT_PLANTS_FILE } from "../scripts/lib/plants-config";
-import { DAY, ROLES, State, USDT, deployOffering, deployTokenFixture, kyc } from "./helpers";
+import { DAY, ROLES, State, USDT, deployBase, deployOffering, deployTokenFixture, kyc } from "./helpers";
 
 const WINDOW = 5n * DAY;
 const GRACE = 30n * DAY;
@@ -447,6 +447,100 @@ describe("Auditoria — UFVPlantToken", () => {
       expect(await token.totalSupply()).to.equal(4500n);
       expect(await token.mintingFinished()).to.equal(true);
     });
+  });
+});
+
+describe("Auditoria 2 (dez/2026) — regressões e procedimentos (ver SECURITY.md)", () => {
+  /** finalizada com alice, bob e carol (1500 cada): 3 investidores na lista de liquidação. */
+  async function finalizedThree() {
+    const f = await deployOffering();
+    await time.increaseTo(f.startTime);
+    for (const s of [f.alice, f.bob, f.carol]) await f.offering.connect(s).commit(1500n);
+    await time.increaseTo((await f.offering.withdrawalsCloseAt()) + 1n);
+    await f.offering.connect(f.admin).finalize();
+    return f;
+  }
+
+  it("A2-L01 (corrigido) settle(type(uint256).max) depois de um lote parcial não estoura `cursor + maxInvestors`", async () => {
+    // achado pelo teste de propriedade (Invariants.test.ts): antes da correção revertia com panic 0x11
+    const { offering, token, outsider } = await loadFixture(finalizedThree);
+    await offering.connect(outsider).settle(1n);
+    expect(await offering.settleCursor()).to.equal(1n);
+    await expect(offering.connect(outsider).settle(ethers.MaxUint256))
+      .to.emit(offering, "SettlementCompleted")
+      .withArgs(4500n);
+    expect(await offering.settleCursor()).to.equal(3n);
+    expect(await token.totalSupply()).to.equal(4500n);
+    // e o "quase infinito" também não estoura com o cursor no meio
+    const g = await loadFixture(finalizedThree);
+    await g.offering.settle(2n);
+    await expect(g.offering.settle(ethers.MaxUint256 - 1n)).to.emit(g.offering, "SettlementCompleted");
+  });
+
+  it("A2-L02 (corrigido) hardcap acima de 2^128 − 1 é recusado no construtor (tranche guarda as cotas em uint128)", async () => {
+    // antes: `uint128(cotas)` truncava em silêncio um aporte ≥ 2^128 e a tranche registrava menos
+    // cotas que a posição (desistência devolvia menos / revertia). Agora a configuração é inválida.
+    const base = await deployBase();
+    const big = 2n ** 128n;
+    const token = await ethers.deployContract("UFVPlantToken", [
+      "n",
+      "s",
+      big,
+      await base.registry.getAddress(),
+      await base.usdt.getAddress(),
+      base.admin.address,
+    ]);
+    const t = BigInt(await time.latest());
+    const cfg = {
+      token: await token.getAddress(),
+      paymentToken: await base.usdt.getAddress(),
+      treasury: base.treasury.address,
+      pricePerCota: 1n,
+      minCotas: 1n,
+      maxCotasPerInvestor: big,
+      softCapCotas: 1n,
+      hardCapCotas: big,
+      startTime: t + 10n,
+      endTime: t + 10n * DAY,
+      withdrawalWindow: 5n * DAY,
+      admin: base.admin.address,
+    };
+    const F = await ethers.getContractFactory("UFVOffering");
+    await expect(F.deploy(cfg)).to.be.revertedWithCustomError(F, "InvalidConfig").withArgs("hardCap");
+    // o maior valor representável continua aceito
+    await F.deploy({ ...cfg, hardCapCotas: big - 1n, maxCotasPerInvestor: big - 1n });
+  });
+
+  it("A2-L03 (procedimento) recover de carteira comprometida: pausar → recover → despausar impede o front-running do ladrão", async () => {
+    const f = await loadFixture(deployTokenFixture);
+    const { token, admin, distributor, pauser, alice, bob, carol } = f;
+    await token.connect(admin).mint(alice.address, 600n);
+    await token.connect(admin).mint(bob.address, 400n);
+    await token.connect(admin).finishMinting();
+    await token.connect(distributor).distribute(USDT(1000), PERIOD);
+    // carol = carteira nova (KYC) do investidor; "alice" teve a chave roubada.
+    // Sem o procedimento, o ladrão vê o recover no mempool e saca antes (claim/transfer não exigem nada além do KYC):
+    const snapshot = await network.provider.send("evm_snapshot", []);
+    await sameBlock(async () => {
+      await token.connect(alice).claim({ gasLimit: 300_000 }); // front-run (gas maior na prática)
+      await token.connect(admin).recover(alice.address, carol.address, { gasLimit: 500_000 });
+    });
+    expect(await token.claimed(alice.address)).to.equal(USDT(600)); // receita perdida para o ladrão
+    expect(await token.claimable(carol.address)).to.equal(0n);
+    await network.provider.send("evm_revert", [snapshot]);
+
+    // Com o procedimento: pause (PAUSER/guardian) → recover (ignora a pausa) → unpause
+    await token.connect(pauser).pause();
+    await sameBlock(async () => {
+      await token.connect(alice).claim({ gasLimit: 300_000 }); // reverte: EnforcedPause
+      await token.connect(alice).transfer(bob.address, 600n, { gasLimit: 300_000 }); // reverte: EnforcedPause
+      await token.connect(admin).recover(alice.address, carol.address, { gasLimit: 500_000 });
+    });
+    await token.connect(pauser).unpause();
+    expect(await token.claimed(alice.address)).to.equal(0n);
+    expect(await token.balanceOf(carol.address)).to.equal(600n);
+    expect(await token.claimable(carol.address)).to.equal(USDT(600));
+    await expect(token.connect(alice).claim()).to.be.revertedWithCustomError(token, "NothingToClaim");
   });
 });
 

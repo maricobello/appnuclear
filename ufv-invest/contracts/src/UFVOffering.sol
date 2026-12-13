@@ -198,6 +198,8 @@ contract UFVOffering is AccessControlDefaultAdminRules, Pausable, ReentrancyGuar
         if (cfg.softCapCotas == 0 || cfg.softCapCotas > cfg.hardCapCotas) revert InvalidConfig("softCap");
         if (cfg.maxCotasPerInvestor > cfg.hardCapCotas) revert InvalidConfig("maxCotasPerInvestor");
         if (cfg.hardCapCotas > cfg.token.maxSupply()) revert InvalidConfig("hardCap > maxSupply");
+        // cada aporte (≤ hardCap) é guardado numa tranche em uint128: sem truncamento silencioso (A2-L02)
+        if (cfg.hardCapCotas > type(uint128).max) revert InvalidConfig("hardCap");
         // garante que hardCap × preço não estoura (reverte por overflow checado)
         if (cfg.hardCapCotas * cfg.pricePerCota == 0) revert InvalidConfig("hardCap");
         if (cfg.startTime >= cfg.endTime) revert InvalidConfig("startTime >= endTime");
@@ -354,6 +356,7 @@ contract UFVOffering is AccessControlDefaultAdminRules, Pausable, ReentrancyGuar
         c.cotas = newCotas;
         c.paid = newPaid;
         c.lastCommitAt = uint64(block.timestamp);
+        // conversão segura: cotas ≤ hardCapCotas ≤ type(uint128).max (validado no construtor)
         _tranches[msg.sender].push(Tranche({committedAt: uint64(block.timestamp), cotas: uint128(cotas)}));
         cotasSold += cotas;
         totalRaised += cost;
@@ -479,10 +482,12 @@ contract UFVOffering is AccessControlDefaultAdminRules, Pausable, ReentrancyGuar
         if (maxInvestors == 0) revert ZeroAmount();
 
         uint256 cursor = settleCursor;
-        uint256 end = cursor + maxInvestors;
-        uint256 length = _investors.length;
-        if (end > length) end = length;
-        uint256 n = end - cursor;
+        uint256 length = _investors.length; // cursor ≤ length sempre
+        // sem `cursor + maxInvestors` (estourava com maxInvestors = type(uint256).max e cursor > 0 —
+        // achado A2-L01): limita pelo que falta na lista
+        uint256 n = length - cursor;
+        if (maxInvestors < n) n = maxInvestors;
+        uint256 end = cursor + n;
 
         // efeitos (checks-effects-interactions estrito: nada de estado depois dos mints)
         settleCursor = end;
