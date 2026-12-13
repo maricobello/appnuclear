@@ -4,6 +4,8 @@ Tokenização de usinas fotovoltaicas (UFV) em **cotas**: cada usina tem um toke
 (1 token = 1 cota), vendido numa oferta primária com escrow, meta mínima e direito de desistência
 (inspirada na Resolução CVM 88), e que distribui a receita líquida da SPE em USDT aos cotistas.
 
+> 🔒 Relatório de segurança, achados e invariantes testados: [SECURITY.md](SECURITY.md).
+>
 > ⚠ **Estes contratos ainda não passaram por auditoria externa.** Não implante na mainnet nem
 > capte recursos reais antes de uma auditoria independente (ver [Auditoria](#auditoria-externa)).
 
@@ -285,7 +287,7 @@ cada conta com um modelo racional exato e verifica `Σ sacado + Σ claimable + p
 cd ufv-invest/contracts
 npm install
 npm run compile        # solc 0.8.28 (solcjs/WASM, offline)
-npm test               # 137 testes
+npm test               # 142 testes (inclui propriedades fast-check; FC_RUNS/FC_SEED ajustam)
 npm run test:gas       # relatório de gás
 npm run coverage       # solidity-coverage
 npm run typecheck      # TypeScript dos scripts/testes
@@ -463,4 +465,8 @@ Provas em `test/Audit.test.ts` (cada ataque é reproduzido e agora falha):
 | M-04 | Retomar um deploy interrompido no hand-off deixava o deployer como admin. | `handOff` idempotente também para usinas já implantadas. |
 | L-01 | Oferta `Succeeded` impossível de finalizar congelava o escrow (só o `cancel` do admin destravava). | Após `finalizeDeadline()` (`endTime + janela + 2 × 30 dias`) sem finalizar, `state()` = `Failed` → `refund`. Ancorado em `endTime` para o estado ser monotônico. |
 | I-03 | Deploy na mainnet aceitava qualquer `PAYMENT_TOKEN_ADDRESS`. | Só o USDT BEP-20 oficial, salvo `ALLOW_CUSTOM_PAYMENT_TOKEN=true`. |
+
+Auditoria interna nº 2 (dez/2026): A2-L01 (`settle` com `maxInvestors` enorme estourava após um lote
+parcial — corrigido), A2-L02 (hardcap > 2^128 − 1 truncava a tranche — corrigido), A2-L03 (procedimento
+pausar → `recover` → despausar contra front-running) e informativos — detalhes em [SECURITY.md](SECURITY.md).
 
