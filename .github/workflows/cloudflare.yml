@@ -109,12 +109,15 @@ jobs:
           base="$NEXT_PUBLIC_SITE_URL"
           falhou=0
           checa() { # caminho, códigos aceitos (regex), content-type esperado (regex)
-            local code ctype
-            for i in 1 2 3 4 5 6; do
+            local code ctype codes=""
+            # repete só em erro de rede/5xx (Worker recém-publicado); 4xx é resposta final
+            for i in 1 2 3 4; do
               read -r code ctype < <(curl -s -o /tmp/corpo -w '%{http_code} %{content_type}\n' --max-time 30 "$base$1") || true
-              [[ "$code" =~ ^($2)$ ]] && break
+              codes="$codes $code"
+              [[ "$code" =~ ^(000|5[0-9][0-9])$ ]] || break
               sleep 10
             done
+            [[ "$code" =~ ^($2)$ ]] || echo "::warning title=tentativas $1::códigos:$codes; corpo: $(head -c 300 /tmp/corpo | tr -d '\n')"
             if [[ "$code" =~ ^($2)$ && "$ctype" =~ $3 ]]; then
               echo "::notice title=espelho ok::$1 → $code $ctype"
             else
