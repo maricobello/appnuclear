@@ -48,6 +48,7 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
       WRANGLER_SEND_METRICS: "false"
       HAS_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+      CF_WORKERS_PLANO: ${{ vars.CF_WORKERS_PLANO || 'free' }}
       # push = publica o espelho; manual = o modo escolhido
       MODO: ${{ inputs.modo || 'producao' }}
       NEXT_PUBLIC_SITE_URL: ${{ vars.CF_SITE_URL || 'https://aferi-capital.matheusricobello.workers.dev' }}
@@ -108,8 +109,13 @@ jobs:
           set -u
           base="$NEXT_PUBLIC_SITE_URL"
           falhou=0
-          checa() { # caminho, códigos aceitos (regex), content-type esperado (regex)
-            local code ctype codes=""
+          # No Workers Free (10 ms de CPU por pedido) o PDF e o /api/saude estouram a CPU e a
+          # Cloudflare responde "error code: 1102". Nessas rotas ("pesada") isso vira aviso, não
+          # falha: o espelho no plano Free serve só as páginas. Com Workers Paid, defina a variável
+          # de repositório CF_WORKERS_PLANO=paid e o smoke volta a exigir 200 em tudo.
+          plano="${CF_WORKERS_PLANO:-free}"
+          checa() { # caminho, códigos aceitos (regex), content-type esperado (regex), [pesada]
+            local code ctype codes="" pesada="${4:-}"
             # repete só em erro de rede/5xx (Worker recém-publicado); 4xx é resposta final
             for i in 1 2 3 4; do
               read -r code ctype < <(curl -s -o /tmp/corpo -w '%{http_code} %{content_type}\n' --max-time 30 "$base$1") || true
@@ -120,6 +126,8 @@ jobs:
             [[ "$code" =~ ^($2)$ ]] || echo "::warning title=tentativas $1::códigos:$codes; corpo: $(head -c 300 /tmp/corpo | tr -d '\n')"
             if [[ "$code" =~ ^($2)$ && "$ctype" =~ $3 ]]; then
               echo "::notice title=espelho ok::$1 → $code $ctype"
+            elif [[ "$pesada" == pesada && "$plano" == free ]] && grep -q 'error code: 1102' /tmp/corpo; then
+              echo "::warning title=limite do Workers Free::$1 → $code (1102, CPU acima de 10 ms). Indisponível no espelho até o plano Workers Paid; a produção (Vercel) não tem esse limite."
             else
               echo "::error title=espelho falhou::$1 → $code $ctype"; falhou=1
             fi
@@ -127,11 +135,17 @@ jobs:
           checa / '200' 'text/html'
           checa /usinas '200' 'text/html'
           checa /simulador '200' 'text/html'
-          checa '/api/usinas/carteira/relatorio?modo=demo' '200' 'application/pdf'
-          checa /api/saude '200|503' 'application/json'
+          checa '/api/usinas/carteira/relatorio?modo=demo' '200' 'application/pdf' pesada
+          checa /api/saude '200|503' 'application/json' pesada
           echo "::notice title=espelho saude::$(head -c 400 /tmp/corpo | tr -d '\n')"
-          # cabeçalhos de segurança
-          hdrs=$(curl -sI --max-time 30 "$base/")
+          # cabeçalhos de segurança: GET (o HEAD também passa pelo Worker), repetindo em 5xx/rede
+          for i in 1 2 3 4; do
+            hdrs=$(curl -s -D - -o /dev/null --max-time 30 "$base/" || true)
+            status=$(head -n1 <<<"$hdrs" | awk '{print $2}')
+            [[ "${status:-000}" =~ ^(000|5[0-9][0-9])$ ]] || break
+            sleep 10
+          done
+          echo "::notice title=cabeçalhos de /::status ${status:-000}"
           for h in content-security-policy strict-transport-security x-frame-options; do
             grep -qi "^$h:" <<<"$hdrs" && echo "::notice title=cabeçalho::$h presente" || { echo "::error title=cabeçalho ausente::$h"; falhou=1; }
           done

@@ -17,7 +17,7 @@ são ligados por variáveis de ambiente; sem nenhuma delas o app se comporta exa
 | Turnstile | ligado na Vercel: widget Managed para `ufv-invest.vercel.app`; site key pública `0x4AAAAAAGtnHMH4pHFVGv46` e secret em Production |
 | Web Analytics | ligado na Vercel: site `ufv-invest.vercel.app`, `NEXT_PUBLIC_CF_BEACON_TOKEN` em Production/Preview |
 | Workers (espelho) | `aferi-capital.matheusricobello.workers.dev`, publicado pelo workflow a cada push (segredo `CLOUDFLARE_API_TOKEN` no GitHub) |
-| Limite de CPU do espelho | a conta está no **Workers Free** (10 ms de CPU por pedido). Os logs do Worker (13/12/2026) mostram `exceededCpu` / `error code: 1102`: o PDF demo gasta ~600–850 ms de CPU e, desde o painel novo, `/api/saude` e `HEAD /` também passam de 10 ms às vezes. Correção: **Workers Paid** (US$ 5/mês, até 30 s de CPU); até lá o job `deploy` fica vermelho no smoke. A Vercel (produção) não tem esse limite |
+| Limite de CPU do espelho | a conta está no **Workers Free** (10 ms de CPU por pedido). Os logs do Worker (13/12/2026) mostram `exceededCpu` / `error code: 1102`: o PDF demo gasta ~600–850 ms de CPU e, desde o painel novo, `/api/saude` e `HEAD /` também passam de 10 ms às vezes. Decisão: no plano Free o espelho serve **só as páginas**; o smoke trata o 1102 no PDF e no `/api/saude` como aviso (qualquer outro erro continua falhando). Para ter tudo no espelho: **Workers Paid** (US$ 5/mês, até 30 s de CPU) e a variável de repositório `CF_WORKERS_PLANO=paid` (GitHub → Settings → Secrets and variables → Actions → Variables), que volta a exigir 200 em tudo. A Vercel (produção) não tem esse limite |
 
 Links do painel usam o formato `https://dash.cloudflare.com/?to=/:account/...`: a Cloudflare troca
 `:account` e `:zone` pela conta/zona selecionada.
