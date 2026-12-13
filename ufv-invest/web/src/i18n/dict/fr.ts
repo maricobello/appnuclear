@@ -750,5 +750,361 @@ export const fr: Dict = {
   },
   "sec": {
     "botFailed": "Impossible de confirmer que vous n’êtes pas un robot. Réessayez d’envoyer."
+  },
+  "pd": {
+    "nav": {
+      "aria": "Sections du tableau de bord",
+      "sobre": "Vue d’ensemble",
+      "performance": "Performance",
+      "retorno": "Rendement",
+      "riscos": "Risques",
+      "protecao": "Protection",
+      "tecnico": "Données techniques",
+      "documentos": "Documents"
+    },
+    "hero": {
+      "since": "en service depuis le {d}",
+      "cod": "mise en service prévue le {d}"
+    },
+    "seal": {
+      "aria": "Labels de vérification",
+      "data": "Données auditables (SHA-256)",
+      "onchain": "Contrat vérifiable on-chain",
+      "onchainSoon": "Contrat on-chain publié au lancement",
+      "kyc": "KYC obligatoire",
+      "escrow": "Séquestre par contrat (escrow)"
+    },
+    "art": "Illustration de {name} (pas une vraie photo)",
+    "asideAria": "Investir dans cette centrale",
+    "sum": {
+      "title": "Synthèse pour décider",
+      "irr": "Rendement projeté (TRI)",
+      "irrUnit": "par an · nominal · estimé, avant impôts",
+      "rangeAria": "Fourchette probable de TRI de {lo} à {hi} ; CDI à {cdi}",
+      "range": "Fourchette probable (P10–P90) : {lo} à {hi}",
+      "cdi": "CDI aujourd’hui {v}",
+      "belowCdi": "Sur {n} simulations de Monte Carlo, {p} des scénarios restent sous le CDI.",
+      "monthly": "Revenu estimé par part",
+      "monthlyHint": "par mois, moyenne sur la durée",
+      "payback": "Retour sur capital",
+      "paybackHint": "estimé (scénario de base)",
+      "price": "Prix de la part",
+      "min": "investissement minimum {v}",
+      "term": "Durée des revenus",
+      "termHint": "distribution mensuelle",
+      "invest": "Investir maintenant",
+      "simulate": "Simuler le revenu",
+      "report": "Télécharger le rapport (PDF)",
+      "note": "Tous les chiffres sont des projections et estimations du modèle, avant impôts de l’investisseur — sans garantie de rendement. Il existe un risque de production inférieure aux prévisions, de changement réglementaire et de perte en capital."
+    },
+    "win": {
+      "open": "Clôture dans {n} jours · {d}",
+      "openToday": "Dernière chance : clôture aujourd’hui",
+      "openNoEnd": "Offre ouverte",
+      "upcoming": "Ouvre dans {n} jours · {d}",
+      "closed": "Période close le {d}",
+      "tbd": "Période de l’offre à définir"
+    },
+    "fund": {
+      "title": "Levée de fonds",
+      "onchain": "lu sur le contrat",
+      "demo": "donnée illustrative",
+      "of": "sur un objectif de {v}",
+      "cotas": "{s} sur {t} parts ({p} %)",
+      "softOk": "objectif minimum atteint",
+      "softLeft": "encore {n} parts pour l’objectif minimum",
+      "investors": "{n} investisseurs"
+    },
+    "ch": {
+      "p50": "P50 (plus probable)",
+      "p90": "P90 (prudent)",
+      "genAria": "Production mensuelle estimée P50 et P90 en MWh",
+      "ghi": "Irradiation globale horizontale",
+      "ghiAria": "Irradiation globale horizontale moyenne journalière par mois",
+      "inv": "Inv.",
+      "cfNet": "Flux de trésorerie net",
+      "cfCum": "Flux cumulé",
+      "cfView": "Vue du flux de trésorerie",
+      "annual": "Annuel",
+      "cumulative": "Cumulé",
+      "cfAria": "Flux de trésorerie {m} projeté de l’investisseur, en reais",
+      "irrNominal": "TRI nominal",
+      "runs": "simulations",
+      "scenarios": "Scénarios",
+      "ofRuns": "{v} sur {n}",
+      "mcAria": "Distribution de la TRI par simulation de Monte Carlo ; les barres rouges sont sous le CDI",
+      "unfavorable": "Scénario défavorable",
+      "favorable": "Scénario favorable",
+      "irr": "TRI",
+      "base": "Base",
+      "tornadoAria": "Sensibilité de la TRI par variable, en points de pourcentage (tornade)",
+      "final1000": "Valeur finale de 1 000 R$",
+      "bmAria": "Comparaison de la valeur finale estimée de 1 000 R$ entre placements",
+      "forecastEnergy": "Énergie prévue",
+      "forecastTip": "Énergie {e} MWh · irradiation {g} kWh/m² · nuages {c} % · max {t} °C",
+      "forecastAria": "Prévision de production pour les prochains jours"
+    },
+    "sens": {
+      "generation": "Production d’énergie",
+      "tariff": "Tarif de l’électricité",
+      "capex": "CAPEX (coût de construction)",
+      "opex": "OPEX (exploitation, assurance, terrain)",
+      "discount": "Taux d’actualisation",
+      "clientDiscount": "Remise aux abonnés",
+      "fioB": "Tarif réseau « Fio B » (loi 14.300/2022)"
+    },
+    "bm": {
+      "ufv": "Cette centrale (revenus seuls)",
+      "ufvCdi": "Cette centrale + revenus au CDI",
+      "cdi": "CDI (CDB 100 %)",
+      "ipca": "Trésor IPCA+",
+      "poup": "Livret d’épargne"
+    },
+    "gen": {
+      "p90": "P90 (prudent)",
+      "compare": "Historique vs projection",
+      "ariaCompare": "historique estimé comparé à la projection P50",
+      "totalP50": "Projection P50 · année 1",
+      "totalP90": "P90 prudent · année 1",
+      "vsP50": "{v} vs P50",
+      "noHistory": "pas encore disponible",
+      "cmpNote": "Comparaison sur les {n} mois de {y} avec historique."
+    },
+    "live": {
+      "title": "En ce moment à la centrale",
+      "sub": "Estimation en temps réel et prévision des prochains jours",
+      "unavailable": "Conditions en direct indisponibles (Open-Meteo n’a pas répondu). L’analyse utilise des données historiques.",
+      "where": "{c} · {h} (heure de Brasília)",
+      "power": "Puissance estimée",
+      "load": "{p} de la capacité CA",
+      "poa": "sur les modules",
+      "clouds": "{p} % de nuages",
+      "forecast": "Prévision de production — {n} prochains jours",
+      "note": "Estimation par le modèle de la centrale à partir des prévisions horaires d’Open-Meteo (pas une mesure de l’onduleur)."
+    },
+    "sim": {
+      "qty": "Nombre de parts",
+      "min": "minimum {n}",
+      "valueText": "{n} parts, {v}",
+      "qtyNum": "Nombre de parts (nombre)",
+      "invest": "Investissement",
+      "share": "part de {p} de la centrale",
+      "monthly": "Revenu mensuel moyen*",
+      "y1": "Revenu de la 1re année*",
+      "total": "Total sur {n} ans*",
+      "multiple": "{v}× le montant investi",
+      "payback": "Retour sur capital*",
+      "cmp": "Sur la même durée : en réinvestissant les revenus au CDI, {inv} atteindraient {ufv} ; tout placé directement au CDI (net d’impôt), {cdi}.",
+      "cta": "Investir avec {n} parts",
+      "note": "*Projection du scénario de base (P50) en reais nominaux, avant impôts de l’investisseur. Sans garantie de revenu."
+    },
+    "perf": {
+      "lead": "Combien la centrale devrait produire, avec quelle confiance, et comment la projection se compare au climat mesuré par satellite.",
+      "p50": "Production annuelle P50",
+      "p50Hint": "plus probable · année 1",
+      "p90": "Production annuelle P90",
+      "p90Hint": "90 % de chances de dépasser",
+      "yield": "Productible spécifique",
+      "yieldHint": "kWh par kWc par an",
+      "pr": "Performance ratio",
+      "prHint": "efficacité du système",
+      "cf": "Facteur de charge",
+      "cfHint": "énergie ÷ puissance maximale",
+      "co2": "CO₂ évité",
+      "co2Hint": "par an (facteur du réseau brésilien)",
+      "excTitle": "Probabilité de dépassement",
+      "excSub": "Probabilité que la centrale produise au moins cette valeur sur un an.",
+      "chance": "{p} % de chances",
+      "unc": "Incertitude totale {t} (variabilité climatique {i}, donnée solaire {r}, modèle {m}).",
+      "cross": "Validation croisée avec {s} : {v} MWh/an ({dev})."
+    },
+    "exc": {
+      "p50": "P50 · plus probable",
+      "p75": "P75",
+      "p90y10": "P90 · moyenne sur 10 ans",
+      "p90": "P90 · une seule année",
+      "p99": "P99 · scénario extrême"
+    },
+    "ret": {
+      "lead": "Scénarios, indicateurs, simulation et comparaison avec le revenu fixe — estimations du modèle, avant impôts.",
+      "energy": "production à {p} du P50",
+      "irrYear": "TRI projetée par an",
+      "monthly": "{v} par mois et par part",
+      "scenNote": "Le prudent utilise la production P90 ; l’optimiste lui est symétrique autour du P50. Mêmes coûts et tarifs que la base.",
+      "npv": "VAN",
+      "npvHint": "taux d’actualisation {v} par an",
+      "irrReal": "TRI réelle",
+      "irrRealHint": "au-dessus de l’inflation (IPCA)",
+      "moic": "Multiple du capital",
+      "moicHint": "distributions ÷ apport sur {n} ans",
+      "y1": "Rendement de la 1re année",
+      "y1Hint": "moyenne sur la durée {v}",
+      "simTitle": "Simulez votre investissement",
+      "simSub": "Choisissez le nombre de parts et voyez le revenu estimé dans le scénario de base.",
+      "bmTitle": "Ce que deviennent 1 000 R$ en {n} ans",
+      "bmSub": "Valeurs finales estimées, comparées au CDI, au Trésor IPCA+ et à l’épargne.",
+      "bmHow": "Comment chaque valeur a été calculée",
+      "bmNote": "La valeur de cette centrale est brute (la fiscalité du token est à vérifier avec un comptable) ; CDI et Trésor sont nets de 15 % d’impôt.",
+      "cfTitle": "Flux de trésorerie projeté de l’investisseur",
+      "cfMeta": "levée {c} · capital récupéré en {p}",
+      "cfSub": "Cumulé : quand la courbe passe zéro, le capital est récupéré (estimation du scénario de base)."
+    },
+    "scen": {
+      "conservador": "Prudent (P90)",
+      "base": "Base (P50)",
+      "otimista": "Optimiste"
+    },
+    "risk": {
+      "lead": "Ce qui peut mal tourner, combien cela pèse sur le rendement projeté et ce qui réduit chaque risque.",
+      "stress": "Stress : TRI {v} ({pp} pts)",
+      "gen": {
+        "t": "Production inférieure aux prévisions",
+        "d": "Moins de soleil, des modules plus sales ou plus d’arrêts que prévu réduisent l’énergie vendue.",
+        "m": "Projection P50 avec une incertitude déclarée de {u} ; le scénario prudent (P90) est aussi présenté.",
+        "mCross": "Modèle vérifié avec {s} ({dev})."
+      },
+      "reg": {
+        "t": "Changement réglementaire ou tarifaire",
+        "d": "De nouvelles règles de production décentralisée ou des hausses tarifaires plus faibles modifient les revenus.",
+        "m": "La transition du « Fio B » prévue par la loi 14.300/2022 est déjà dans le flux ; le stress montre l’effet d’une facturation intégrale anticipée."
+      },
+      "demand": {
+        "t": "Impayés et demande",
+        "d": "Abonnés qui ne paient pas, énergie non compensée ou remises plus fortes pour attirer des clients réduisent les revenus.",
+        "m": "Une perte de revenus de {p} est déjà déduite dans le modèle.",
+        "mPpa": "L’énergie fait l’objet d’un contrat d’achat (PPA) actif."
+      },
+      "cost": {
+        "t": "Coûts supérieurs aux prévisions",
+        "d": "Maintenance, assurance, terrain ou remplacement d’onduleurs plus chers réduisent le revenu distribué.",
+        "m": "Exploitation, assurance, bail et remplacement des onduleurs sont déjà dans le flux.",
+        "mBuild": "Centrale en construction : si l’objectif minimum n’est pas atteint, le contrat rembourse ; exploitation, assurance et onduleurs sont déjà dans le flux."
+      },
+      "liq": {
+        "t": "Liquidité",
+        "d": "Les parts ne circulent qu’entre portefeuilles KYC validés ; ni marché garanti ni rachat.",
+        "m": "Les revenus sont versés chaque mois pendant {n} ans : le rendement projeté ne dépend pas de la revente de la part."
+      },
+      "tech": {
+        "t": "Contrat intelligent et portefeuille",
+        "d": "Un bug ou la perte de la clé de votre portefeuille peuvent affecter l’accès aux parts.",
+        "m": "Contrats immuables, audit interne sans constat critique, élevé ou moyen et tests d’invariants ; un portefeuille compromis peut être récupéré par la conformité. Un audit externe est recommandé avant le mainnet."
+      },
+      "pay": {
+        "t": "Monnaie de paiement (USDT)",
+        "d": "L’apport se fait en USDT (BEP-20), émis par un tiers ; le cours USDT/real varie.",
+        "m": "Le prix de la part est fixé dans le contrat de l’offre et les fonds restent séquestrés jusqu’à la clôture ; approbation au montant exact uniquement."
+      },
+      "p10": "TRI pessimiste (P10)",
+      "p10Hint": "9 scénarios sur 10 au-dessus",
+      "p50": "TRI médiane (P50)",
+      "p50Hint": "la moitié des scénarios au-dessus",
+      "p90": "TRI optimiste (P90)",
+      "p90Hint": "1 scénario sur 10 au-dessus",
+      "belowCdi": "Probabilité TRI < CDI",
+      "npvNeg": "VAN négative dans {p}",
+      "listTitle": "Principaux risques et leurs atténuations",
+      "mitLabel": "Atténuation",
+      "mcTitle": "Distribution du rendement · {n} scénarios",
+      "mcSub": "Monte Carlo tire climat, coûts, tarif et inflation ; les barres rouges sont sous le CDI.",
+      "tornadoTitle": "Ce qui fait le plus varier la TRI",
+      "tornadoSub": "Variation en points de pourcentage par rapport à la base de {v}."
+    },
+    "cond": {
+      "title": "Conditions de l’offre",
+      "softL": "Objectif minimum",
+      "soft": "{n} parts ({v}). Si non atteint, le contrat rembourse l’intégralité.",
+      "withdrawL": "Rétractation",
+      "withdraw": "Jusqu’à 5 jours après chaque apport, avec remboursement intégral.",
+      "custodyL": "Séquestre",
+      "custody": "Le paiement (USDT) reste dans le contrat de l’offre jusqu’à la clôture ; les parts sont livrées ensuite.",
+      "termL": "Durée",
+      "term": "{n} ans de distribution mensuelle du revenu net.",
+      "periodL": "Période",
+      "period": "Du {a} au {b}.",
+      "periodTbd": "À définir.",
+      "liqL": "Liquidité",
+      "liq": "Les parts ne circulent qu’entre portefeuilles KYC validés ; aucun rachat garanti."
+    },
+    "ill": {
+      "t": "Projet illustratif",
+      "d": "Emplacement, règles réglementaires et ressource solaire sont réels ; ingénierie, CAPEX, souscription et tokenisation sont des hypothèses de marché pour démontrer la plateforme."
+    },
+    "op": {
+      "t": "En service depuis le {d}",
+      "d": "Les indicateurs considèrent les flux depuis l’émission des parts ({y}). Le rendement des nouveaux entrants dépend du prix payé."
+    },
+    "ng": {
+      "t": "Aucune garantie de rendement",
+      "d": "Projections de modèles, avant impôts de l’investisseur. Risques de production inférieure, changement réglementaire, impayés d’abonnés et perte en capital."
+    },
+    "prot": {
+      "title": "Comment votre argent est protégé",
+      "lead": "Des règles inscrites dans des contrats publics sur BNB Chain, expliquées simplement. Protection ne veut pas dire rendement garanti.",
+      "flowTitle": "Le parcours de votre apport",
+      "step": "Étape {n}",
+      "s1": {
+        "t": "Vous investissez depuis votre portefeuille",
+        "d": "Les USDT partent directement de votre portefeuille ; rien ne transite par un compte de l’entreprise."
+      },
+      "s2": {
+        "t": "Séquestré dans le contrat",
+        "d": "Les fonds attendent dans le contrat jusqu’à la clôture, avec rétractation sous 5 jours."
+      },
+      "s3": {
+        "t": "Parts dans votre portefeuille",
+        "d": "Objectif atteint, vous recevez des tokens réservés aux portefeuilles KYC."
+      },
+      "s4": {
+        "t": "Revenus distribués on-chain",
+        "d": "Le revenu net de la centrale est réparti chaque mois, au prorata de vos parts."
+      },
+      "refundT": "Et si l’offre n’aboutit pas ?",
+      "refundD": "Objectif non atteint, offre annulée ou non clôturée à temps : chaque investisseur récupère 100 % directement dans le contrat.",
+      "c1": {
+        "t": "Séquestre par contrat",
+        "d": "Pendant la levée, l’argent reste dans un contrat public, pas sur un compte de l’entreprise."
+      },
+      "c2": {
+        "t": "Remboursement si l’objectif échoue",
+        "d": "Si le minimum de {n} parts n’est pas atteint, chaque investisseur récupère l’intégralité."
+      },
+      "c3": {
+        "t": "Token soumis au KYC",
+        "d": "La part ne se transfère qu’entre portefeuilles vérifiés dans le registre d’identité on-chain."
+      },
+      "c4": {
+        "t": "Votre clé, vos actifs",
+        "d": "Plateforme non custodiale : approbation USDT au montant exact et chaque transaction simulée avant signature."
+      },
+      "c5": {
+        "t": "Contrats immuables et audités",
+        "d": "Pas de proxy de mise à jour : le code publié est celui qui tourne. Admin en multisig avec délai de 2 jours."
+      },
+      "c6": {
+        "t": "Données auditables",
+        "d": "Chaque analyse a une empreinte SHA-256 ({h}…) imprimée sur le PDF et vérifiable par tous."
+      },
+      "onchainTitle": "Transparence on-chain",
+      "onchainSub": "Contrats et documents enregistrés sur BNB Chain.",
+      "explorer": "Voir le contrat du token sur BscScan",
+      "auditTitle": "Audit des contrats",
+      "auditD": "L’audit interne n° 2 (déc. 2026) n’a relevé aucun constat critique, élevé ou moyen ; les constats faibles ont été corrigés ou atténués, avec tests de propriétés et analyse statique.",
+      "auditNote": "Une revue interne ne remplace pas un audit externe, recommandé avant toute levée sur le mainnet.",
+      "more": "Sécurité et contrats en détail"
+    },
+    "tec": {
+      "lead": "Équipements, site, sources de données et hypothèses du modèle — pour vérifier chaque chiffre."
+    },
+    "doc": {
+      "lead": "Rapports générés à la volée à partir de cette analyse, avec empreinte vérifiable.",
+      "hashTitle": "Empreinte de cette analyse",
+      "hashD": "Le JSON canonique est joint aux PDF et reproduit ce SHA-256 : si un chiffre change, le hash change.",
+      "verify": "Vérifier l’authenticité d’un rapport →"
+    },
+    "load": {
+      "title": "Préparation du tableau de bord…",
+      "msg": "Interrogation de NASA POWER, PVGIS, IBGE et de la Banque centrale, puis calcul des modèles."
+    }
   }
 };

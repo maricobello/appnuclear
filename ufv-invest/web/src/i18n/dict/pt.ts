@@ -748,6 +748,362 @@ export const pt = {
   },
   "sec": {
     "botFailed": "Não foi possível confirmar que você não é um robô. Tente enviar de novo."
+  },
+  "pd": {
+    "nav": {
+      "aria": "Seções do painel da usina",
+      "sobre": "Visão geral",
+      "performance": "Performance",
+      "retorno": "Retorno",
+      "riscos": "Riscos",
+      "protecao": "Proteção",
+      "tecnico": "Dados técnicos",
+      "documentos": "Documentos"
+    },
+    "hero": {
+      "since": "em operação desde {d}",
+      "cod": "operação prevista para {d}"
+    },
+    "seal": {
+      "aria": "Selos de verificação",
+      "data": "Dados auditáveis (SHA-256)",
+      "onchain": "Contrato verificável on-chain",
+      "onchainSoon": "Contrato on-chain publicado no lançamento",
+      "kyc": "KYC obrigatório",
+      "escrow": "Custódia em contrato (escrow)"
+    },
+    "art": "Ilustração da {name} (não é foto real)",
+    "asideAria": "Investir nesta usina",
+    "sum": {
+      "title": "Resumo para decisão",
+      "irr": "Retorno projetado (TIR)",
+      "irrUnit": "ao ano · nominal · estimado, antes de impostos",
+      "rangeAria": "Faixa provável da TIR de {lo} a {hi}; CDI em {cdi}",
+      "range": "Faixa provável (P10–P90): {lo} a {hi}",
+      "cdi": "CDI hoje {v}",
+      "belowCdi": "Em {n} simulações de Monte Carlo, {p} dos cenários ficaram abaixo do CDI.",
+      "monthly": "Renda estimada por cota",
+      "monthlyHint": "por mês, média do prazo",
+      "payback": "Retorno do capital",
+      "paybackHint": "estimado (cenário base)",
+      "price": "Preço da cota",
+      "min": "investimento mínimo {v}",
+      "term": "Prazo de renda",
+      "termHint": "distribuição mensal",
+      "invest": "Investir agora",
+      "simulate": "Simular rendimento",
+      "report": "Baixar relatório (PDF)",
+      "note": "Todos os números são projeções e estimativas de modelo, antes de impostos do investidor — não são garantia de rentabilidade. Há risco de geração abaixo do esperado, mudança regulatória e perda do capital."
+    },
+    "win": {
+      "open": "Encerra em {n} dias · {d}",
+      "openToday": "Última chance: encerra hoje",
+      "openNoEnd": "Oferta aberta",
+      "upcoming": "Abre em {n} dias · {d}",
+      "closed": "Período encerrado em {d}",
+      "tbd": "Período da oferta a definir"
+    },
+    "fund": {
+      "title": "Captação",
+      "onchain": "lido do contrato",
+      "demo": "dado ilustrativo",
+      "of": "de {v} de meta",
+      "cotas": "{s} de {t} cotas ({p}%)",
+      "softOk": "meta mínima atingida",
+      "softLeft": "faltam {n} cotas para a meta mínima",
+      "investors": "{n} investidores"
+    },
+    "ch": {
+      "p50": "P50 (mais provável)",
+      "p90": "P90 (conservador)",
+      "genAria": "Geração mensal estimada P50 e P90 em MWh",
+      "ghi": "Irradiação global horizontal",
+      "ghiAria": "Irradiação global horizontal média diária por mês",
+      "inv": "Inv.",
+      "cfNet": "Fluxo de caixa líquido",
+      "cfCum": "Fluxo acumulado",
+      "cfView": "Visualização do fluxo de caixa",
+      "annual": "Anual",
+      "cumulative": "Acumulado",
+      "cfAria": "Fluxo de caixa {m} projetado do investidor, em reais",
+      "irrNominal": "TIR nominal",
+      "runs": "simulações",
+      "scenarios": "Cenários",
+      "ofRuns": "{v} de {n}",
+      "mcAria": "Distribuição da TIR em simulação de Monte Carlo; barras vermelhas ficam abaixo do CDI",
+      "unfavorable": "Cenário desfavorável",
+      "favorable": "Cenário favorável",
+      "irr": "TIR",
+      "base": "Base",
+      "tornadoAria": "Sensibilidade da TIR por variável, em pontos percentuais (tornado)",
+      "final1000": "Valor final de R$ 1.000",
+      "bmAria": "Comparação do valor final estimado de R$ 1.000 entre investimentos",
+      "forecastEnergy": "Energia prevista",
+      "forecastTip": "Energia {e} MWh · irradiação {g} kWh/m² · nuvens {c}% · máx. {t} °C",
+      "forecastAria": "Previsão de geração para os próximos dias"
+    },
+    "sens": {
+      "generation": "Geração de energia",
+      "tariff": "Tarifa de energia",
+      "capex": "CAPEX (custo de implantação)",
+      "opex": "OPEX (O&M, seguro, terreno)",
+      "discount": "Taxa de desconto",
+      "clientDiscount": "Desconto ao assinante",
+      "fioB": "Fio B (Lei 14.300/2022)"
+    },
+    "bm": {
+      "ufv": "Esta usina (só a renda)",
+      "ufvCdi": "Esta usina + renda no CDI",
+      "cdi": "CDI (CDB 100%)",
+      "ipca": "Tesouro IPCA+",
+      "poup": "Poupança"
+    },
+    "gen": {
+      "p90": "P90 (conservador)",
+      "compare": "Histórico × projeção",
+      "ariaCompare": "histórico estimado comparado à projeção P50",
+      "totalP50": "Projeção P50 · ano 1",
+      "totalP90": "P90 conservador · ano 1",
+      "vsP50": "{v} vs P50",
+      "noHistory": "ainda indisponível",
+      "cmpNote": "Comparação nos {n} meses de {y} com histórico."
+    },
+    "live": {
+      "title": "Agora na usina",
+      "sub": "Estimativa em tempo real e previsão dos próximos dias",
+      "unavailable": "Condições ao vivo indisponíveis no momento (Open-Meteo não respondeu). A análise usa dados históricos.",
+      "where": "{c} · {h} (Brasília)",
+      "power": "Potência estimada",
+      "load": "{p} da capacidade CA",
+      "poa": "no painel",
+      "clouds": "{p}% nuvens",
+      "forecast": "Previsão de geração — próximos {n} dias",
+      "note": "Estimativa pelo modelo da usina a partir da previsão horária do Open-Meteo (não é medição do inversor)."
+    },
+    "sim": {
+      "qty": "Quantidade de cotas",
+      "min": "mínimo {n}",
+      "valueText": "{n} cotas, {v}",
+      "qtyNum": "Quantidade de cotas (número)",
+      "invest": "Investimento",
+      "share": "participação {p} da usina",
+      "monthly": "Renda média por mês*",
+      "y1": "Renda no 1º ano*",
+      "total": "Total em {n} anos*",
+      "multiple": "{v}× o valor investido",
+      "payback": "Retorno do capital*",
+      "cmp": "No mesmo prazo: reinvestindo a renda no CDI, {inv} chegariam a {ufv}; aplicando tudo direto no CDI (líquido de IR), a {cdi}.",
+      "cta": "Investir com {n} cotas",
+      "note": "*Projeção do cenário base (P50) em reais nominais, antes de impostos do investidor. Não é garantia de rendimento."
+    },
+    "perf": {
+      "lead": "Quanto a usina deve gerar, com que confiança, e como a projeção se compara ao clima medido por satélite.",
+      "p50": "Geração anual P50",
+      "p50Hint": "mais provável · ano 1",
+      "p90": "Geração anual P90",
+      "p90Hint": "90% de chance de superar",
+      "yield": "Produtividade",
+      "yieldHint": "kWh por kWp ao ano",
+      "pr": "Performance ratio",
+      "prHint": "eficiência do sistema",
+      "cf": "Fator de capacidade",
+      "cfHint": "energia ÷ potência máxima",
+      "co2": "CO₂ evitado",
+      "co2Hint": "por ano (fator do SIN)",
+      "excTitle": "Probabilidade de excedência",
+      "excSub": "Chance de a usina gerar pelo menos este valor em um ano.",
+      "chance": "{p}% de chance",
+      "unc": "Incerteza total {t} (variabilidade do clima {i}, dado solar {r}, modelo {m}).",
+      "cross": "Validação cruzada com o {s}: {v} MWh/ano ({dev})."
+    },
+    "exc": {
+      "p50": "P50 · mais provável",
+      "p75": "P75",
+      "p90y10": "P90 · média de 10 anos",
+      "p90": "P90 · um ano isolado",
+      "p99": "P99 · cenário extremo"
+    },
+    "ret": {
+      "lead": "Cenários, indicadores, simulação e comparação com renda fixa — tudo estimado pelo modelo, antes de impostos.",
+      "energy": "geração {p} do P50",
+      "irrYear": "TIR projetada ao ano",
+      "monthly": "{v} por mês por cota",
+      "scenNote": "Conservador usa a geração P90; otimista é simétrico a ele em torno do P50. Mesmos custos e tarifas da base.",
+      "npv": "VPL",
+      "npvHint": "taxa de desconto {v} a.a.",
+      "irrReal": "TIR real",
+      "irrRealHint": "acima da inflação (IPCA)",
+      "moic": "Múltiplo do capital",
+      "moicHint": "distribuições ÷ aporte em {n} anos",
+      "y1": "Rendimento no 1º ano",
+      "y1Hint": "média do prazo {v}",
+      "simTitle": "Simule seu investimento",
+      "simSub": "Escolha a quantidade de cotas e veja a renda estimada no cenário base.",
+      "bmTitle": "Quanto viram R$ 1.000 em {n} anos",
+      "bmSub": "Valores finais estimados, comparados a CDI, Tesouro IPCA+ e poupança.",
+      "bmHow": "Como cada valor foi calculado",
+      "bmNote": "O valor desta usina é bruto (a tributação do token deve ser verificada com um contador); CDI e Tesouro são líquidos de 15% de IR.",
+      "cfTitle": "Fluxo de caixa projetado do investidor",
+      "cfMeta": "captação {c} · capital de volta em {p}",
+      "cfSub": "Acumulado: quando a curva cruza o zero, o capital aplicado volta (estimativa do cenário base)."
+    },
+    "scen": {
+      "conservador": "Conservador (P90)",
+      "base": "Base (P50)",
+      "otimista": "Otimista"
+    },
+    "risk": {
+      "lead": "O que pode dar errado, quanto isso pesa no retorno projetado e o que reduz cada risco.",
+      "stress": "Estresse: TIR {v} ({pp} p.p.)",
+      "gen": {
+        "t": "Geração abaixo do esperado",
+        "d": "Menos sol, mais sujeira nos módulos ou paradas acima do previsto reduzem a energia vendida.",
+        "m": "Projeção P50 com incerteza de {u} declarada; o cenário conservador (P90) também é mostrado.",
+        "mCross": "Modelo conferido com o {s} ({dev})."
+      },
+      "reg": {
+        "t": "Mudança regulatória ou tarifária",
+        "d": "Novas regras da geração distribuída ou reajustes de tarifa abaixo do previsto mudam a receita.",
+        "m": "A transição do Fio B prevista na Lei 14.300/2022 já está no fluxo de caixa; o estresse mostra o efeito de cobrança integral antecipada."
+      },
+      "demand": {
+        "t": "Inadimplência e demanda",
+        "d": "Assinantes que não pagam, energia não compensada ou descontos maiores para atrair clientes reduzem a receita.",
+        "m": "{p} de perda de receita já está descontado no modelo.",
+        "mPpa": "A energia tem contrato de compra (PPA) ativo."
+      },
+      "cost": {
+        "t": "Custos acima do previsto",
+        "d": "Manutenção, seguro, terreno ou troca de inversores mais caros diminuem a renda distribuída.",
+        "m": "O&M, seguro, arrendamento e a troca de inversores já estão no fluxo de caixa.",
+        "mBuild": "Usina em obra: se a meta mínima não for atingida, o contrato devolve o valor; O&M, seguro e troca de inversores já estão no fluxo."
+      },
+      "liq": {
+        "t": "Liquidez",
+        "d": "As cotas só circulam entre carteiras com KYC aprovado; não há mercado garantido nem recompra.",
+        "m": "A renda é distribuída mensalmente por {n} anos: o retorno projetado não depende de revender a cota."
+      },
+      "tech": {
+        "t": "Contrato inteligente e carteira",
+        "d": "Um erro de código ou a perda da chave da sua carteira podem afetar o acesso às cotas.",
+        "m": "Contratos imutáveis, auditoria interna sem achados críticos, altos ou médios e testes de invariantes; carteira comprometida pode ser recuperada pelo compliance. Auditoria externa é recomendada antes da rede principal."
+      },
+      "pay": {
+        "t": "Moeda de pagamento (USDT)",
+        "d": "O aporte é em USDT (BEP-20), emitido por terceiro; a cotação USDT/real varia.",
+        "m": "O preço da cota é fixado no contrato da oferta e o valor fica em custódia até o encerramento; aprovação só no valor exato da compra."
+      },
+      "p10": "TIR pessimista (P10)",
+      "p10Hint": "9 em 10 cenários acima",
+      "p50": "TIR mediana (P50)",
+      "p50Hint": "metade dos cenários acima",
+      "p90": "TIR otimista (P90)",
+      "p90Hint": "1 em 10 cenários acima",
+      "belowCdi": "Chance de TIR < CDI",
+      "npvNeg": "VPL negativo em {p}",
+      "listTitle": "Principais riscos e como são mitigados",
+      "mitLabel": "Mitigação",
+      "mcTitle": "Distribuição do retorno · {n} cenários",
+      "mcSub": "Monte Carlo sorteia clima, custos, tarifa e inflação; as barras vermelhas ficam abaixo do CDI.",
+      "tornadoTitle": "O que mais mexe na TIR",
+      "tornadoSub": "Variação em pontos percentuais sobre a base de {v}."
+    },
+    "cond": {
+      "title": "Condições da oferta",
+      "softL": "Meta mínima",
+      "soft": "{n} cotas ({v}). Se não for atingida, o contrato devolve todo o valor.",
+      "withdrawL": "Desistência",
+      "withdraw": "Até 5 dias após cada aporte, com devolução integral.",
+      "custodyL": "Custódia",
+      "custody": "O pagamento (USDT) fica no contrato da oferta até o encerramento; as cotas são entregues depois.",
+      "termL": "Prazo",
+      "term": "{n} anos de distribuição mensal da receita líquida.",
+      "periodL": "Período",
+      "period": "{a} a {b}.",
+      "periodTbd": "A definir.",
+      "liqL": "Liquidez",
+      "liq": "As cotas só circulam entre carteiras com KYC aprovado; não há garantia de recompra."
+    },
+    "ill": {
+      "t": "Projeto ilustrativo",
+      "d": "Local, regras regulatórias e recurso solar são reais; engenharia, CAPEX, subscrição e tokenização são hipóteses de mercado para demonstrar a plataforma."
+    },
+    "op": {
+      "t": "Em operação desde {d}",
+      "d": "Os indicadores consideram o fluxo desde a emissão das cotas ({y}). O retorno de quem entra agora depende do preço pago pela cota."
+    },
+    "ng": {
+      "t": "Não é garantia de rentabilidade",
+      "d": "Projeções de modelos, antes de impostos do investidor. Há risco de geração abaixo do esperado, mudança regulatória, inadimplência de assinantes e perda do capital."
+    },
+    "prot": {
+      "title": "Como seu dinheiro é protegido",
+      "lead": "Regras escritas em contratos públicos na BNB Chain, explicadas em linguagem simples. Proteção não é garantia de retorno.",
+      "flowTitle": "O caminho do seu aporte",
+      "step": "Etapa {n}",
+      "s1": {
+        "t": "Você aporta pela sua carteira",
+        "d": "USDT sai direto da sua carteira; nada passa por conta da empresa."
+      },
+      "s2": {
+        "t": "Fica em custódia no contrato",
+        "d": "O valor espera no contrato da oferta até o encerramento, com desistência em até 5 dias."
+      },
+      "s3": {
+        "t": "Cotas na sua carteira",
+        "d": "Com a meta atingida, você recebe tokens restritos a carteiras com KYC."
+      },
+      "s4": {
+        "t": "Renda distribuída on-chain",
+        "d": "A receita líquida da usina é dividida mensalmente, na proporção das suas cotas."
+      },
+      "refundT": "E se a oferta não fechar?",
+      "refundD": "Meta mínima não atingida, oferta cancelada ou não encerrada no prazo: cada investidor resgata 100% do valor direto no contrato.",
+      "c1": {
+        "t": "Custódia em contrato",
+        "d": "Durante a captação o dinheiro fica num contrato público, não numa conta da empresa."
+      },
+      "c2": {
+        "t": "Devolução se a meta falhar",
+        "d": "Se a meta mínima de {n} cotas não for atingida, cada investidor resgata o valor integral."
+      },
+      "c3": {
+        "t": "Token com KYC",
+        "d": "A cota só transfere entre carteiras verificadas no registro de identidade on-chain."
+      },
+      "c4": {
+        "t": "Sua chave, seus ativos",
+        "d": "Plataforma não-custodial: aprovação de USDT só no valor exato e toda transação é simulada antes de você assinar."
+      },
+      "c5": {
+        "t": "Contratos imutáveis e auditados",
+        "d": "Sem proxy de atualização: o código publicado é o que roda. Admin em multisig com atraso de 2 dias."
+      },
+      "c6": {
+        "t": "Dados auditáveis",
+        "d": "Cada análise tem impressão digital SHA-256 ({h}…) impressa no PDF e verificável por qualquer pessoa."
+      },
+      "onchainTitle": "Transparência on-chain",
+      "onchainSub": "Contratos e documentos registrados na BNB Chain.",
+      "explorer": "Ver contrato do token na BscScan",
+      "auditTitle": "Auditoria dos contratos",
+      "auditD": "A auditoria interna nº 2 (dez/2026) não encontrou achados críticos, altos ou médios; os achados baixos foram corrigidos ou mitigados, com testes de propriedade e análise estática.",
+      "auditNote": "Revisão interna não substitui uma auditoria externa, recomendada antes da captação na rede principal.",
+      "more": "Segurança e contratos em detalhe"
+    },
+    "tec": {
+      "lead": "Equipamentos, local, fontes de dados e premissas do modelo — para quem quer conferir cada número."
+    },
+    "doc": {
+      "lead": "Relatórios gerados na hora a partir desta análise, com impressão digital verificável.",
+      "hashTitle": "Impressão digital desta análise",
+      "hashD": "O JSON canônico vai anexado aos PDFs e reproduz este SHA-256: se um número mudar, o hash muda.",
+      "verify": "Verificar a autenticidade de um relatório →"
+    },
+    "load": {
+      "title": "Montando o painel da usina…",
+      "msg": "Consultando NASA POWER, PVGIS, IBGE e Banco Central e rodando os modelos."
+    }
   }
 };
 

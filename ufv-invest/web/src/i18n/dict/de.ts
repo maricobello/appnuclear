@@ -750,5 +750,361 @@ export const de: Dict = {
   },
   "sec": {
     "botFailed": "Wir konnten nicht bestätigen, dass Sie kein Roboter sind. Bitte erneut senden."
+  },
+  "pd": {
+    "nav": {
+      "aria": "Abschnitte des Park-Dashboards",
+      "sobre": "Überblick",
+      "performance": "Leistung",
+      "retorno": "Rendite",
+      "riscos": "Risiken",
+      "protecao": "Schutz",
+      "tecnico": "Technische Daten",
+      "documentos": "Dokumente"
+    },
+    "hero": {
+      "since": "in Betrieb seit {d}",
+      "cod": "Inbetriebnahme geplant {d}"
+    },
+    "seal": {
+      "aria": "Prüfsiegel",
+      "data": "Prüfbare Daten (SHA-256)",
+      "onchain": "On-Chain prüfbarer Vertrag",
+      "onchainSoon": "On-Chain-Vertrag wird zum Start veröffentlicht",
+      "kyc": "KYC erforderlich",
+      "escrow": "Treuhand im Vertrag (Escrow)"
+    },
+    "art": "Illustration von {name} (kein echtes Foto)",
+    "asideAria": "In diesen Park investieren",
+    "sum": {
+      "title": "Entscheidungsübersicht",
+      "irr": "Prognostizierte Rendite (IRR)",
+      "irrUnit": "pro Jahr · nominal · geschätzt, vor Steuern",
+      "rangeAria": "Wahrscheinliche IRR-Spanne {lo} bis {hi}; CDI bei {cdi}",
+      "range": "Wahrscheinliche Spanne (P10–P90): {lo} bis {hi}",
+      "cdi": "CDI heute {v}",
+      "belowCdi": "In {n} Monte-Carlo-Simulationen lagen {p} der Szenarien unter dem CDI.",
+      "monthly": "Geschätztes Einkommen pro Anteil",
+      "monthlyHint": "pro Monat, Laufzeitdurchschnitt",
+      "payback": "Amortisation",
+      "paybackHint": "geschätzt (Basisszenario)",
+      "price": "Anteilspreis",
+      "min": "Mindestinvestition {v}",
+      "term": "Ertragslaufzeit",
+      "termHint": "monatliche Ausschüttung",
+      "invest": "Jetzt investieren",
+      "simulate": "Ertrag simulieren",
+      "report": "Bericht herunterladen (PDF)",
+      "note": "Alle Zahlen sind Modellprognosen und Schätzungen vor Steuern des Anlegers – keine Renditegarantie. Es besteht das Risiko geringerer Erzeugung, regulatorischer Änderungen und des Kapitalverlusts."
+    },
+    "win": {
+      "open": "Endet in {n} Tagen · {d}",
+      "openToday": "Letzte Chance: endet heute",
+      "openNoEnd": "Angebot offen",
+      "upcoming": "Startet in {n} Tagen · {d}",
+      "closed": "Zeitraum endete am {d}",
+      "tbd": "Angebotszeitraum folgt"
+    },
+    "fund": {
+      "title": "Kapitalaufnahme",
+      "onchain": "aus dem Vertrag gelesen",
+      "demo": "Beispielwert",
+      "of": "von {v} Ziel",
+      "cotas": "{s} von {t} Anteilen ({p} %)",
+      "softOk": "Mindestziel erreicht",
+      "softLeft": "noch {n} Anteile bis zum Mindestziel",
+      "investors": "{n} Anleger"
+    },
+    "ch": {
+      "p50": "P50 (am wahrscheinlichsten)",
+      "p90": "P90 (konservativ)",
+      "genAria": "Geschätzte monatliche Erzeugung P50 und P90 in MWh",
+      "ghi": "Globalstrahlung horizontal",
+      "ghiAria": "Durchschnittliche tägliche Globalstrahlung je Monat",
+      "inv": "Inv.",
+      "cfNet": "Netto-Cashflow",
+      "cfCum": "Kumulierter Cashflow",
+      "cfView": "Cashflow-Ansicht",
+      "annual": "Jährlich",
+      "cumulative": "Kumuliert",
+      "cfAria": "Prognostizierter Anleger-Cashflow ({m}) in Reais",
+      "irrNominal": "Nominale IRR",
+      "runs": "Simulationen",
+      "scenarios": "Szenarien",
+      "ofRuns": "{v} von {n}",
+      "mcAria": "IRR-Verteilung aus Monte-Carlo-Simulation; rote Balken liegen unter dem CDI",
+      "unfavorable": "Ungünstiges Szenario",
+      "favorable": "Günstiges Szenario",
+      "irr": "IRR",
+      "base": "Basis",
+      "tornadoAria": "IRR-Sensitivität je Variable in Prozentpunkten (Tornado)",
+      "final1000": "Endwert von 1.000 R$",
+      "bmAria": "Vergleich des geschätzten Endwerts von 1.000 R$ zwischen Anlagen",
+      "forecastEnergy": "Prognostizierte Energie",
+      "forecastTip": "Energie {e} MWh · Einstrahlung {g} kWh/m² · Wolken {c} % · max. {t} °C",
+      "forecastAria": "Erzeugungsprognose für die nächsten Tage"
+    },
+    "sens": {
+      "generation": "Energieerzeugung",
+      "tariff": "Stromtarif",
+      "capex": "CAPEX (Baukosten)",
+      "opex": "OPEX (Betrieb, Versicherung, Pacht)",
+      "discount": "Diskontsatz",
+      "clientDiscount": "Abonnentenrabatt",
+      "fioB": "Netzentgelt „Fio B“ (Gesetz 14.300/2022)"
+    },
+    "bm": {
+      "ufv": "Dieser Park (nur Erträge)",
+      "ufvCdi": "Dieser Park + Erträge im CDI",
+      "cdi": "CDI (CDB 100 %)",
+      "ipca": "Staatsanleihe IPCA+",
+      "poup": "Sparbuch"
+    },
+    "gen": {
+      "p90": "P90 (konservativ)",
+      "compare": "Verlauf vs. Prognose",
+      "ariaCompare": "geschätzter Verlauf im Vergleich zur P50-Prognose",
+      "totalP50": "P50-Prognose · Jahr 1",
+      "totalP90": "Konservatives P90 · Jahr 1",
+      "vsP50": "{v} vs. P50",
+      "noHistory": "noch nicht verfügbar",
+      "cmpNote": "Vergleich über die {n} Monate von {y} mit Verlauf."
+    },
+    "live": {
+      "title": "Gerade im Park",
+      "sub": "Echtzeit-Schätzung und Prognose der nächsten Tage",
+      "unavailable": "Live-Bedingungen derzeit nicht verfügbar (Open-Meteo antwortet nicht). Die Analyse nutzt historische Daten.",
+      "where": "{c} · {h} (Brasília-Zeit)",
+      "power": "Geschätzte Leistung",
+      "load": "{p} der AC-Leistung",
+      "poa": "auf den Modulen",
+      "clouds": "{p} % Bewölkung",
+      "forecast": "Erzeugungsprognose — nächste {n} Tage",
+      "note": "Schätzung des Parkmodells aus stündlichen Open-Meteo-Prognosen (keine Wechselrichtermessung)."
+    },
+    "sim": {
+      "qty": "Anzahl der Anteile",
+      "min": "mindestens {n}",
+      "valueText": "{n} Anteile, {v}",
+      "qtyNum": "Anzahl der Anteile (Zahl)",
+      "invest": "Investition",
+      "share": "{p} Anteil am Park",
+      "monthly": "Durchschnittliches Monatseinkommen*",
+      "y1": "Einkommen im 1. Jahr*",
+      "total": "Summe über {n} Jahre*",
+      "multiple": "{v}× des investierten Betrags",
+      "payback": "Amortisation*",
+      "cmp": "Im gleichen Zeitraum: Erträge im CDI wieder angelegt, würden {inv} auf {ufv} wachsen; alles direkt im CDI (nach Steuern) auf {cdi}.",
+      "cta": "Mit {n} Anteilen investieren",
+      "note": "*Prognose des Basisszenarios (P50) in nominalen Reais vor Steuern des Anlegers. Keine Ertragsgarantie."
+    },
+    "perf": {
+      "lead": "Wie viel der Park erzeugen dürfte, mit welcher Sicherheit, und wie die Prognose im Vergleich zum per Satellit gemessenen Wetter abschneidet.",
+      "p50": "Jahreserzeugung P50",
+      "p50Hint": "am wahrscheinlichsten · Jahr 1",
+      "p90": "Jahreserzeugung P90",
+      "p90Hint": "90 % Wahrscheinlichkeit, mehr zu erzeugen",
+      "yield": "Spezifischer Ertrag",
+      "yieldHint": "kWh pro kWp und Jahr",
+      "pr": "Performance Ratio",
+      "prHint": "Systemeffizienz",
+      "cf": "Kapazitätsfaktor",
+      "cfHint": "Energie ÷ Maximalleistung",
+      "co2": "Vermiedenes CO₂",
+      "co2Hint": "pro Jahr (brasilianischer Netzfaktor)",
+      "excTitle": "Überschreitungswahrscheinlichkeit",
+      "excSub": "Wahrscheinlichkeit, dass der Park in einem Jahr mindestens diesen Wert erzeugt.",
+      "chance": "{p} % Wahrscheinlichkeit",
+      "unc": "Gesamtunsicherheit {t} (Wetterschwankung {i}, Solardaten {r}, Modell {m}).",
+      "cross": "Gegengeprüft mit {s}: {v} MWh/Jahr ({dev})."
+    },
+    "exc": {
+      "p50": "P50 · am wahrscheinlichsten",
+      "p75": "P75",
+      "p90y10": "P90 · 10-Jahres-Mittel",
+      "p90": "P90 · einzelnes Jahr",
+      "p99": "P99 · Extremszenario"
+    },
+    "ret": {
+      "lead": "Szenarien, Kennzahlen, Simulation und Vergleich mit festverzinslichen Anlagen – alles Modellschätzungen vor Steuern.",
+      "energy": "Erzeugung bei {p} von P50",
+      "irrYear": "prognostizierte IRR p. a.",
+      "monthly": "{v} pro Monat und Anteil",
+      "scenNote": "Konservativ nutzt die P90-Erzeugung; optimistisch spiegelt sie um P50. Gleiche Kosten und Tarife wie die Basis.",
+      "npv": "Kapitalwert (NPV)",
+      "npvHint": "Diskontsatz {v} p. a.",
+      "irrReal": "Reale IRR",
+      "irrRealHint": "über der Inflation (IPCA)",
+      "moic": "Kapitalmultiplikator",
+      "moicHint": "Ausschüttungen ÷ Einlage über {n} Jahre",
+      "y1": "Rendite im 1. Jahr",
+      "y1Hint": "Laufzeitdurchschnitt {v}",
+      "simTitle": "Simulieren Sie Ihre Investition",
+      "simSub": "Wählen Sie die Anzahl der Anteile und sehen Sie das geschätzte Einkommen im Basisszenario.",
+      "bmTitle": "Was aus 1.000 R$ in {n} Jahren wird",
+      "bmSub": "Geschätzte Endwerte im Vergleich zu CDI, Staatsanleihe IPCA+ und Sparbuch.",
+      "bmHow": "Wie jeder Wert berechnet wurde",
+      "bmNote": "Der Wert dieses Parks ist brutto (Besteuerung des Tokens mit Steuerberater prüfen); CDI und Staatsanleihe sind netto nach 15 % Steuer.",
+      "cfTitle": "Prognostizierter Anleger-Cashflow",
+      "cfMeta": "Volumen {c} · Kapital zurück nach {p}",
+      "cfSub": "Kumuliert: Kreuzt die Kurve die Null, ist das Kapital zurück (Schätzung Basisszenario)."
+    },
+    "scen": {
+      "conservador": "Konservativ (P90)",
+      "base": "Basis (P50)",
+      "otimista": "Optimistisch"
+    },
+    "risk": {
+      "lead": "Was schiefgehen kann, wie stark das die prognostizierte Rendite belastet und was jedes Risiko mindert.",
+      "stress": "Stresstest: IRR {v} ({pp} Pp.)",
+      "gen": {
+        "t": "Geringere Erzeugung als erwartet",
+        "d": "Weniger Sonne, verschmutzte Module oder mehr Ausfälle als geplant senken die verkaufte Energie.",
+        "m": "P50-Prognose mit ausgewiesener Unsicherheit von {u}; das konservative Szenario (P90) wird ebenfalls gezeigt.",
+        "mCross": "Modell mit {s} abgeglichen ({dev})."
+      },
+      "reg": {
+        "t": "Regulatorische oder tarifliche Änderung",
+        "d": "Neue Regeln für dezentrale Erzeugung oder geringere Tariferhöhungen verändern die Erlöse.",
+        "m": "Der Übergang des „Fio B“ nach Gesetz 14.300/2022 ist bereits im Cashflow; der Stresstest zeigt die Wirkung einer vorgezogenen vollen Erhebung."
+      },
+      "demand": {
+        "t": "Zahlungsausfälle und Nachfrage",
+        "d": "Nicht zahlende Abonnenten, nicht verrechnete Energie oder höhere Rabatte zur Kundengewinnung senken die Erlöse.",
+        "m": "{p} Erlösverlust sind im Modell bereits abgezogen.",
+        "mPpa": "Für den Strom besteht ein aktiver Abnahmevertrag (PPA)."
+      },
+      "cost": {
+        "t": "Höhere Kosten als erwartet",
+        "d": "Teurere Wartung, Versicherung, Pacht oder Wechselrichtertausch mindern die Ausschüttungen.",
+        "m": "Betrieb, Versicherung, Pacht und Wechselrichtertausch sind bereits im Cashflow.",
+        "mBuild": "Park im Bau: Wird das Mindestziel verfehlt, erstattet der Vertrag das Geld; Betrieb, Versicherung und Wechselrichter sind bereits im Cashflow."
+      },
+      "liq": {
+        "t": "Liquidität",
+        "d": "Anteile sind nur zwischen KYC-geprüften Wallets übertragbar; kein garantierter Markt, kein Rückkauf.",
+        "m": "Erträge werden {n} Jahre monatlich ausgeschüttet: Die prognostizierte Rendite hängt nicht vom Weiterverkauf ab."
+      },
+      "tech": {
+        "t": "Smart Contract und Wallet",
+        "d": "Ein Codefehler oder der Verlust Ihres Wallet-Schlüssels kann den Zugriff auf die Anteile beeinträchtigen.",
+        "m": "Unveränderliche Verträge, internes Audit ohne kritische, hohe oder mittlere Befunde und Invarianten-Tests; kompromittierte Wallets kann Compliance wiederherstellen. Externes Audit vor dem Mainnet empfohlen."
+      },
+      "pay": {
+        "t": "Zahlungswährung (USDT)",
+        "d": "Die Einlage erfolgt in USDT (BEP-20) eines Drittemittenten; der USDT/BRL-Kurs schwankt.",
+        "m": "Der Anteilspreis ist im Angebotsvertrag fixiert, das Geld bleibt bis zum Abschluss treuhänderisch verwahrt; Freigabe nur in exakter Kaufhöhe."
+      },
+      "p10": "Pessimistische IRR (P10)",
+      "p10Hint": "9 von 10 Szenarien darüber",
+      "p50": "Median-IRR (P50)",
+      "p50Hint": "Hälfte der Szenarien darüber",
+      "p90": "Optimistische IRR (P90)",
+      "p90Hint": "1 von 10 Szenarien darüber",
+      "belowCdi": "Wahrscheinlichkeit IRR < CDI",
+      "npvNeg": "negativer Kapitalwert in {p}",
+      "listTitle": "Hauptrisiken und ihre Minderung",
+      "mitLabel": "Minderung",
+      "mcTitle": "Renditeverteilung · {n} Szenarien",
+      "mcSub": "Monte Carlo variiert Wetter, Kosten, Tarif und Inflation; rote Balken liegen unter dem CDI.",
+      "tornadoTitle": "Was die IRR am stärksten bewegt",
+      "tornadoSub": "Veränderung in Prozentpunkten ggü. der Basis von {v}."
+    },
+    "cond": {
+      "title": "Angebotsbedingungen",
+      "softL": "Mindestziel",
+      "soft": "{n} Anteile ({v}). Wird es verfehlt, erstattet der Vertrag den vollen Betrag.",
+      "withdrawL": "Widerruf",
+      "withdraw": "Bis 5 Tage nach jeder Einlage, mit voller Erstattung.",
+      "custodyL": "Verwahrung",
+      "custody": "Die Zahlung (USDT) bleibt bis zum Abschluss im Angebotsvertrag; Anteile werden danach geliefert.",
+      "termL": "Laufzeit",
+      "term": "{n} Jahre monatliche Ausschüttung der Nettoerlöse.",
+      "periodL": "Zeitraum",
+      "period": "{a} bis {b}.",
+      "periodTbd": "Wird bekanntgegeben.",
+      "liqL": "Liquidität",
+      "liq": "Anteile nur zwischen KYC-geprüften Wallets übertragbar; kein garantierter Rückkauf."
+    },
+    "ill": {
+      "t": "Beispielprojekt",
+      "d": "Standort, Regulierung und Solarressource sind real; Technik, CAPEX, Zeichnung und Tokenisierung sind Marktannahmen zur Demonstration der Plattform."
+    },
+    "op": {
+      "t": "In Betrieb seit {d}",
+      "d": "Die Kennzahlen betrachten die Zahlungen seit Ausgabe der Anteile ({y}). Die Rendite für neue Anleger hängt vom gezahlten Preis ab."
+    },
+    "ng": {
+      "t": "Keine Renditegarantie",
+      "d": "Modellprognosen vor Steuern des Anlegers. Risiken: geringere Erzeugung, regulatorische Änderungen, Zahlungsausfälle und Kapitalverlust."
+    },
+    "prot": {
+      "title": "Wie Ihr Geld geschützt ist",
+      "lead": "Regeln in öffentlichen Verträgen auf der BNB Chain, einfach erklärt. Schutz ist keine Renditegarantie.",
+      "flowTitle": "Der Weg Ihrer Einlage",
+      "step": "Schritt {n}",
+      "s1": {
+        "t": "Sie investieren aus Ihrer Wallet",
+        "d": "USDT verlässt direkt Ihre Wallet; nichts läuft über ein Firmenkonto."
+      },
+      "s2": {
+        "t": "Treuhänderisch im Vertrag",
+        "d": "Das Geld bleibt bis zum Abschluss im Angebotsvertrag, Widerruf binnen 5 Tagen."
+      },
+      "s3": {
+        "t": "Anteile in Ihrer Wallet",
+        "d": "Bei erreichtem Ziel erhalten Sie auf KYC-Wallets beschränkte Token."
+      },
+      "s4": {
+        "t": "Erträge on-chain ausgeschüttet",
+        "d": "Die Nettoerlöse des Parks werden monatlich anteilig verteilt."
+      },
+      "refundT": "Und wenn das Angebot nicht zustande kommt?",
+      "refundD": "Mindestziel verfehlt, Angebot storniert oder nicht rechtzeitig abgeschlossen: Jeder Anleger holt 100 % direkt aus dem Vertrag zurück.",
+      "c1": {
+        "t": "Treuhand im Vertrag",
+        "d": "Während der Zeichnung liegt das Geld in einem öffentlichen Vertrag, nicht auf einem Firmenkonto."
+      },
+      "c2": {
+        "t": "Erstattung bei verfehltem Ziel",
+        "d": "Wird das Minimum von {n} Anteilen verfehlt, erhält jeder Anleger den vollen Betrag zurück."
+      },
+      "c3": {
+        "t": "KYC-beschränkter Token",
+        "d": "Anteile sind nur zwischen im On-Chain-Identitätsregister geprüften Wallets übertragbar."
+      },
+      "c4": {
+        "t": "Ihr Schlüssel, Ihre Werte",
+        "d": "Nicht verwahrende Plattform: USDT-Freigabe nur in exakter Höhe, jede Transaktion wird vor der Signatur simuliert."
+      },
+      "c5": {
+        "t": "Unveränderliche, geprüfte Verträge",
+        "d": "Kein Upgrade-Proxy: Der veröffentlichte Code ist der laufende. Admin per Multisig mit 2 Tagen Verzögerung."
+      },
+      "c6": {
+        "t": "Prüfbare Daten",
+        "d": "Jede Analyse hat einen SHA-256-Fingerabdruck ({h}…) im PDF, für jeden prüfbar."
+      },
+      "onchainTitle": "On-Chain-Transparenz",
+      "onchainSub": "Auf der BNB Chain registrierte Verträge und Dokumente.",
+      "explorer": "Token-Vertrag auf BscScan ansehen",
+      "auditTitle": "Vertragsprüfung",
+      "auditD": "Das interne Audit Nr. 2 (Dez. 2026) fand keine kritischen, hohen oder mittleren Befunde; niedrige wurden behoben oder gemindert, mit Property-Tests und statischer Analyse.",
+      "auditNote": "Eine interne Prüfung ersetzt kein externes Audit, das vor einer Zeichnung im Mainnet empfohlen wird.",
+      "more": "Sicherheit und Verträge im Detail"
+    },
+    "tec": {
+      "lead": "Ausrüstung, Standort, Datenquellen und Modellannahmen – für alle, die jede Zahl prüfen möchten."
+    },
+    "doc": {
+      "lead": "Aus dieser Analyse sofort erzeugte Berichte mit prüfbarem Fingerabdruck.",
+      "hashTitle": "Fingerabdruck dieser Analyse",
+      "hashD": "Das kanonische JSON ist den PDFs beigefügt und ergibt diesen SHA-256: Ändert sich eine Zahl, ändert sich der Hash.",
+      "verify": "Echtheit eines Berichts prüfen →"
+    },
+    "load": {
+      "title": "Park-Dashboard wird erstellt…",
+      "msg": "NASA POWER, PVGIS, IBGE und Zentralbank werden abgefragt und die Modelle berechnet."
+    }
   }
 };

@@ -750,5 +750,361 @@ export const en: Dict = {
   },
   "sec": {
     "botFailed": "We couldn’t confirm you’re not a robot. Please try sending again."
+  },
+  "pd": {
+    "nav": {
+      "aria": "Plant dashboard sections",
+      "sobre": "Overview",
+      "performance": "Performance",
+      "retorno": "Returns",
+      "riscos": "Risks",
+      "protecao": "Protection",
+      "tecnico": "Technical data",
+      "documentos": "Documents"
+    },
+    "hero": {
+      "since": "operating since {d}",
+      "cod": "operation expected {d}"
+    },
+    "seal": {
+      "aria": "Verification seals",
+      "data": "Auditable data (SHA-256)",
+      "onchain": "Contract verifiable on-chain",
+      "onchainSoon": "On-chain contract published at launch",
+      "kyc": "KYC required",
+      "escrow": "Escrow held by the contract"
+    },
+    "art": "Illustration of {name} (not a real photo)",
+    "asideAria": "Invest in this plant",
+    "sum": {
+      "title": "Decision summary",
+      "irr": "Projected return (IRR)",
+      "irrUnit": "per year · nominal · estimated, before taxes",
+      "rangeAria": "Likely IRR range from {lo} to {hi}; CDI at {cdi}",
+      "range": "Likely range (P10–P90): {lo} to {hi}",
+      "cdi": "CDI today {v}",
+      "belowCdi": "In {n} Monte Carlo simulations, {p} of scenarios fell below the CDI rate.",
+      "monthly": "Estimated income per share",
+      "monthlyHint": "per month, term average",
+      "payback": "Payback",
+      "paybackHint": "estimated (base case)",
+      "price": "Share price",
+      "min": "minimum investment {v}",
+      "term": "Income term",
+      "termHint": "monthly distributions",
+      "invest": "Invest now",
+      "simulate": "Simulate income",
+      "report": "Download report (PDF)",
+      "note": "All figures are model projections and estimates, before investor taxes — not a guarantee of returns. There is a risk of lower-than-expected generation, regulatory change and loss of capital."
+    },
+    "win": {
+      "open": "Closes in {n} days · {d}",
+      "openToday": "Last chance: closes today",
+      "openNoEnd": "Offer open",
+      "upcoming": "Opens in {n} days · {d}",
+      "closed": "Period ended on {d}",
+      "tbd": "Offer period to be announced"
+    },
+    "fund": {
+      "title": "Funding",
+      "onchain": "read from the contract",
+      "demo": "illustrative figure",
+      "of": "of a {v} target",
+      "cotas": "{s} of {t} shares ({p}%)",
+      "softOk": "minimum target reached",
+      "softLeft": "{n} shares to the minimum target",
+      "investors": "{n} investors"
+    },
+    "ch": {
+      "p50": "P50 (most likely)",
+      "p90": "P90 (conservative)",
+      "genAria": "Estimated monthly generation P50 and P90 in MWh",
+      "ghi": "Global horizontal irradiance",
+      "ghiAria": "Average daily global horizontal irradiance by month",
+      "inv": "Inv.",
+      "cfNet": "Net cash flow",
+      "cfCum": "Cumulative cash flow",
+      "cfView": "Cash flow view",
+      "annual": "Annual",
+      "cumulative": "Cumulative",
+      "cfAria": "Projected investor cash flow ({m}), in reais",
+      "irrNominal": "Nominal IRR",
+      "runs": "simulations",
+      "scenarios": "Scenarios",
+      "ofRuns": "{v} of {n}",
+      "mcAria": "IRR distribution from Monte Carlo simulation; red bars are below the CDI",
+      "unfavorable": "Unfavorable case",
+      "favorable": "Favorable case",
+      "irr": "IRR",
+      "base": "Base",
+      "tornadoAria": "IRR sensitivity by variable, in percentage points (tornado)",
+      "final1000": "Final value of R$ 1,000",
+      "bmAria": "Comparison of the estimated final value of R$ 1,000 across investments",
+      "forecastEnergy": "Forecast energy",
+      "forecastTip": "Energy {e} MWh · irradiance {g} kWh/m² · clouds {c}% · max {t} °C",
+      "forecastAria": "Generation forecast for the coming days"
+    },
+    "sens": {
+      "generation": "Energy generation",
+      "tariff": "Energy tariff",
+      "capex": "CAPEX (build cost)",
+      "opex": "OPEX (O&M, insurance, land)",
+      "discount": "Discount rate",
+      "clientDiscount": "Subscriber discount",
+      "fioB": "Grid fee “Fio B” (Law 14,300/2022)"
+    },
+    "bm": {
+      "ufv": "This plant (income only)",
+      "ufvCdi": "This plant + income in CDI",
+      "cdi": "CDI (100% CDB)",
+      "ipca": "Treasury IPCA+ bond",
+      "poup": "Savings account"
+    },
+    "gen": {
+      "p90": "P90 (conservative)",
+      "compare": "History vs projection",
+      "ariaCompare": "estimated history compared with the P50 projection",
+      "totalP50": "P50 projection · year 1",
+      "totalP90": "Conservative P90 · year 1",
+      "vsP50": "{v} vs P50",
+      "noHistory": "not available yet",
+      "cmpNote": "Compared over the {n} months of {y} with history."
+    },
+    "live": {
+      "title": "Right now at the plant",
+      "sub": "Real-time estimate and forecast for the coming days",
+      "unavailable": "Live conditions are unavailable right now (Open-Meteo did not respond). The analysis uses historical data.",
+      "where": "{c} · {h} (Brasília time)",
+      "power": "Estimated power",
+      "load": "{p} of AC capacity",
+      "poa": "on the modules",
+      "clouds": "{p}% cloud cover",
+      "forecast": "Generation forecast — next {n} days",
+      "note": "Estimated by the plant model from Open-Meteo hourly forecasts (not an inverter reading)."
+    },
+    "sim": {
+      "qty": "Number of shares",
+      "min": "minimum {n}",
+      "valueText": "{n} shares, {v}",
+      "qtyNum": "Number of shares (numeric)",
+      "invest": "Investment",
+      "share": "{p} stake in the plant",
+      "monthly": "Average monthly income*",
+      "y1": "Year-1 income*",
+      "total": "Total over {n} years*",
+      "multiple": "{v}× the amount invested",
+      "payback": "Payback*",
+      "cmp": "Over the same term: reinvesting the income in CDI, {inv} would reach {ufv}; putting it all straight into CDI (after income tax), {cdi}.",
+      "cta": "Invest with {n} shares",
+      "note": "*Base-case (P50) projection in nominal reais, before investor taxes. Not a guarantee of income."
+    },
+    "perf": {
+      "lead": "How much the plant should generate, with what confidence, and how the projection compares with satellite-measured weather.",
+      "p50": "Annual generation P50",
+      "p50Hint": "most likely · year 1",
+      "p90": "Annual generation P90",
+      "p90Hint": "90% chance of exceeding",
+      "yield": "Specific yield",
+      "yieldHint": "kWh per kWp per year",
+      "pr": "Performance ratio",
+      "prHint": "system efficiency",
+      "cf": "Capacity factor",
+      "cfHint": "energy ÷ maximum output",
+      "co2": "CO₂ avoided",
+      "co2Hint": "per year (Brazilian grid factor)",
+      "excTitle": "Exceedance probability",
+      "excSub": "Chance that the plant generates at least this much in a year.",
+      "chance": "{p}% chance",
+      "unc": "Total uncertainty {t} (weather variability {i}, solar data {r}, model {m}).",
+      "cross": "Cross-checked with {s}: {v} MWh/year ({dev})."
+    },
+    "exc": {
+      "p50": "P50 · most likely",
+      "p75": "P75",
+      "p90y10": "P90 · 10-year average",
+      "p90": "P90 · single year",
+      "p99": "P99 · extreme case"
+    },
+    "ret": {
+      "lead": "Scenarios, metrics, simulation and comparison with fixed income — all model estimates, before taxes.",
+      "energy": "generation at {p} of P50",
+      "irrYear": "projected IRR per year",
+      "monthly": "{v} per month per share",
+      "scenNote": "Conservative uses P90 generation; optimistic mirrors it around P50. Same costs and tariffs as the base case.",
+      "npv": "NPV",
+      "npvHint": "discount rate {v} p.a.",
+      "irrReal": "Real IRR",
+      "irrRealHint": "above inflation (IPCA)",
+      "moic": "Capital multiple",
+      "moicHint": "distributions ÷ investment over {n} years",
+      "y1": "Year-1 yield",
+      "y1Hint": "term average {v}",
+      "simTitle": "Simulate your investment",
+      "simSub": "Choose the number of shares and see the estimated base-case income.",
+      "bmTitle": "What R$ 1,000 becomes in {n} years",
+      "bmSub": "Estimated final values, compared with CDI, Treasury IPCA+ and savings.",
+      "bmHow": "How each value was calculated",
+      "bmNote": "This plant’s value is gross (token taxation should be checked with an accountant); CDI and Treasury are net of 15% income tax.",
+      "cfTitle": "Projected investor cash flow",
+      "cfMeta": "raise {c} · capital back in {p}",
+      "cfSub": "Cumulative: when the curve crosses zero, the invested capital is back (base-case estimate)."
+    },
+    "scen": {
+      "conservador": "Conservative (P90)",
+      "base": "Base (P50)",
+      "otimista": "Optimistic"
+    },
+    "risk": {
+      "lead": "What could go wrong, how much it weighs on the projected return and what reduces each risk.",
+      "stress": "Stress test: IRR {v} ({pp} pp)",
+      "gen": {
+        "t": "Lower-than-expected generation",
+        "d": "Less sun, dirtier modules or more downtime than planned reduce the energy sold.",
+        "m": "P50 projection with a stated {u} uncertainty; the conservative (P90) case is also shown.",
+        "mCross": "Model cross-checked with {s} ({dev})."
+      },
+      "reg": {
+        "t": "Regulatory or tariff change",
+        "d": "New distributed-generation rules or lower-than-expected tariff adjustments change revenue.",
+        "m": "The “Fio B” transition set by Law 14,300/2022 is already in the cash flow; the stress test shows the effect of full early charging."
+      },
+      "demand": {
+        "t": "Defaults and demand",
+        "d": "Subscribers who don’t pay, uncompensated energy or larger discounts to attract customers reduce revenue.",
+        "m": "A {p} revenue loss is already deducted in the model.",
+        "mPpa": "The energy has an active purchase agreement (PPA)."
+      },
+      "cost": {
+        "t": "Higher-than-expected costs",
+        "d": "More expensive maintenance, insurance, land or inverter replacement lowers the income distributed.",
+        "m": "O&M, insurance, land lease and inverter replacement are already in the cash flow.",
+        "mBuild": "Plant under construction: if the minimum target is not reached, the contract refunds the money; O&M, insurance and inverter replacement are already in the flow."
+      },
+      "liq": {
+        "t": "Liquidity",
+        "d": "Shares only move between KYC-approved wallets; there is no guaranteed market or buyback.",
+        "m": "Income is paid monthly for {n} years: the projected return does not depend on reselling the share."
+      },
+      "tech": {
+        "t": "Smart contract and wallet",
+        "d": "A code bug or losing your wallet key could affect access to the shares.",
+        "m": "Immutable contracts, internal audit with no critical, high or medium findings and invariant tests; a compromised wallet can be recovered by compliance. An external audit is recommended before mainnet."
+      },
+      "pay": {
+        "t": "Payment currency (USDT)",
+        "d": "You invest in USDT (BEP-20), issued by a third party; the USDT/BRL rate varies.",
+        "m": "The share price is fixed in the offering contract and funds stay in escrow until closing; approvals only for the exact purchase amount."
+      },
+      "p10": "Pessimistic IRR (P10)",
+      "p10Hint": "9 in 10 scenarios above",
+      "p50": "Median IRR (P50)",
+      "p50Hint": "half of scenarios above",
+      "p90": "Optimistic IRR (P90)",
+      "p90Hint": "1 in 10 scenarios above",
+      "belowCdi": "Chance IRR < CDI",
+      "npvNeg": "negative NPV in {p}",
+      "listTitle": "Main risks and how they are mitigated",
+      "mitLabel": "Mitigation",
+      "mcTitle": "Return distribution · {n} scenarios",
+      "mcSub": "Monte Carlo draws weather, costs, tariff and inflation; red bars fall below the CDI rate.",
+      "tornadoTitle": "What moves the IRR most",
+      "tornadoSub": "Change in percentage points from the {v} base."
+    },
+    "cond": {
+      "title": "Offer terms",
+      "softL": "Minimum target",
+      "soft": "{n} shares ({v}). If not reached, the contract refunds the full amount.",
+      "withdrawL": "Withdrawal",
+      "withdraw": "Up to 5 days after each investment, with a full refund.",
+      "custodyL": "Custody",
+      "custody": "Payment (USDT) stays in the offering contract until closing; shares are delivered afterwards.",
+      "termL": "Term",
+      "term": "{n} years of monthly net revenue distributions.",
+      "periodL": "Period",
+      "period": "{a} to {b}.",
+      "periodTbd": "To be announced.",
+      "liqL": "Liquidity",
+      "liq": "Shares only move between KYC-approved wallets; no buyback is guaranteed."
+    },
+    "ill": {
+      "t": "Illustrative project",
+      "d": "Location, regulatory rules and solar resource are real; engineering, CAPEX, subscription and tokenization are market assumptions to demonstrate the platform."
+    },
+    "op": {
+      "t": "Operating since {d}",
+      "d": "Metrics consider cash flows since the shares were issued ({y}). The return for new investors depends on the price paid per share."
+    },
+    "ng": {
+      "t": "Returns are not guaranteed",
+      "d": "Model projections, before investor taxes. There is a risk of lower generation, regulatory change, subscriber defaults and loss of capital."
+    },
+    "prot": {
+      "title": "How your money is protected",
+      "lead": "Rules written in public contracts on BNB Chain, explained in plain language. Protection is not a guarantee of returns.",
+      "flowTitle": "Where your money goes",
+      "step": "Step {n}",
+      "s1": {
+        "t": "You invest from your wallet",
+        "d": "USDT leaves your wallet directly; nothing goes through a company account."
+      },
+      "s2": {
+        "t": "Held in escrow by the contract",
+        "d": "Funds wait in the offering contract until closing, with withdrawal within 5 days."
+      },
+      "s3": {
+        "t": "Shares in your wallet",
+        "d": "Once the target is met, you receive tokens restricted to KYC wallets."
+      },
+      "s4": {
+        "t": "Income paid on-chain",
+        "d": "The plant’s net revenue is shared monthly, in proportion to your shares."
+      },
+      "refundT": "What if the offer doesn’t close?",
+      "refundD": "Minimum not reached, offer cancelled or not closed in time: each investor withdraws 100% of the amount directly from the contract.",
+      "c1": {
+        "t": "Contract escrow",
+        "d": "During the raise the money stays in a public contract, not a company account."
+      },
+      "c2": {
+        "t": "Refund if the target fails",
+        "d": "If the minimum of {n} shares is not reached, each investor withdraws the full amount."
+      },
+      "c3": {
+        "t": "KYC-restricted token",
+        "d": "Shares only transfer between wallets verified in the on-chain identity registry."
+      },
+      "c4": {
+        "t": "Your key, your assets",
+        "d": "Non-custodial platform: USDT approvals only for the exact amount, and every transaction is simulated before you sign."
+      },
+      "c5": {
+        "t": "Immutable, audited contracts",
+        "d": "No upgrade proxy: the published code is what runs. Admin held by a multisig with a 2-day delay."
+      },
+      "c6": {
+        "t": "Auditable data",
+        "d": "Each analysis has a SHA-256 fingerprint ({h}…) printed on the PDF and verifiable by anyone."
+      },
+      "onchainTitle": "On-chain transparency",
+      "onchainSub": "Contracts and documents recorded on BNB Chain.",
+      "explorer": "View the token contract on BscScan",
+      "auditTitle": "Contract audit",
+      "auditD": "Internal audit no. 2 (Dec 2026) found no critical, high or medium issues; low findings were fixed or mitigated, with property-based tests and static analysis.",
+      "auditNote": "An internal review does not replace an external audit, which is recommended before raising on mainnet.",
+      "more": "Security and contracts in detail"
+    },
+    "tec": {
+      "lead": "Equipment, site, data sources and model assumptions — for those who want to check every number."
+    },
+    "doc": {
+      "lead": "Reports generated on the fly from this analysis, with a verifiable fingerprint.",
+      "hashTitle": "This analysis’s fingerprint",
+      "hashD": "The canonical JSON is attached to the PDFs and reproduces this SHA-256: if any number changes, the hash changes.",
+      "verify": "Verify a report’s authenticity →"
+    },
+    "load": {
+      "title": "Building the plant dashboard…",
+      "msg": "Querying NASA POWER, PVGIS, IBGE and the Central Bank and running the models."
+    }
   }
 };
