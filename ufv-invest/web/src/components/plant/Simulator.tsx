@@ -1,14 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
-import { brl, num, pct, usdt, years } from "@/lib/fmt";
+import { ArrowRight } from "lucide-react";
 import type { CashFlowYear } from "@/lib/types";
+import { track } from "@/lib/analytics";
+import { useT } from "@/i18n/client";
+import { buttonClass, cx } from "@/components/ui";
+import { simulateCotas } from "./dashboard/kpis";
 
 /**
- * Simulador de cotas: a renda é proporcional à participação (cotas / total) no fluxo líquido
- * projetado da SPE (cenário P50). Mesma regra de `projectCotas` do modelo financeiro.
+ * Simulador de cotas embutido no painel: a renda é proporcional à participação (cotas / total)
+ * no fluxo líquido projetado da SPE (cenário P50) — mesma regra de `projectCotas` do modelo.
  */
 export function Simulator({
+  slug,
   cashFlows,
   totalCotas,
   cotaPriceBRL,
@@ -16,7 +22,9 @@ export function Simulator({
   minCotas,
   cdiNetFinalOf1000,
   ufvReinvestedFinalOf1000,
+  canInvest = true,
 }: {
+  slug: string;
   cashFlows: CashFlowYear[];
   totalCotas: number;
   cotaPriceBRL: number;
@@ -24,38 +32,23 @@ export function Simulator({
   minCotas: number;
   cdiNetFinalOf1000?: number;
   ufvReinvestedFinalOf1000?: number;
+  canInvest?: boolean;
 }) {
-  const [cotas, setCotas] = useState(Math.max(minCotas, 50));
-  const r = useMemo(() => {
-    const share = cotas / totalCotas;
-    const ops = cashFlows.filter((c) => c.year > 0);
-    const incomes = ops.map((c) => c.netCashFlowBRL * share);
-    const invested = cotas * cotaPriceBRL;
-    let cum = -invested;
-    let payback: number | null = null;
-    for (let i = 0; i < incomes.length; i++) {
-      const before = cum;
-      cum += incomes[i];
-      if (payback === null && before < 0 && cum >= 0) payback = i + (-before / incomes[i]);
-    }
-    const total = incomes.reduce((a, b) => a + b, 0);
-    return {
-      invested,
-      firstYear: incomes[0] ?? 0,
-      avgMonthly: total / Math.max(1, incomes.length * 12),
-      total,
-      payback,
-      cdiFinal: cdiNetFinalOf1000 ? (cdiNetFinalOf1000 / 1000) * invested : undefined,
-      ufvFinal: ufvReinvestedFinalOf1000 ? (ufvReinvestedFinalOf1000 / 1000) * invested : undefined,
-    };
-  }, [cotas, totalCotas, cashFlows, cotaPriceBRL, cdiNetFinalOf1000, ufvReinvestedFinalOf1000]);
+  const { d, t, f } = useT();
+  const x = d.pd.sim;
+  const step = Math.max(1, minCotas);
+  const max = Math.max(step, Math.min(totalCotas, 2000));
+  const [cotas, setCotas] = useState(Math.min(max, Math.max(minCotas, 10)));
+  const r = useMemo(() => simulateCotas(cashFlows, cotas, totalCotas, cotaPriceBRL), [cotas, totalCotas, cashFlows, cotaPriceBRL]);
+  const clamp = (n: number) => Math.max(minCotas, Math.min(totalCotas, Math.floor(Number.isFinite(n) ? n : minCotas)));
+  const cdiFinal = cdiNetFinalOf1000 ? (cdiNetFinalOf1000 / 1000) * r.invested : undefined;
+  const ufvFinal = ufvReinvestedFinalOf1000 ? (ufvReinvestedFinalOf1000 / 1000) * r.invested : undefined;
 
-  const max = Math.min(totalCotas, 20000);
   return (
     <div>
       <label htmlFor="sim-cotas" className="flex items-baseline justify-between text-[14px] text-ink-2">
-        <span>Quantidade de cotas</span>
-        <span className="tnum text-[13px] text-muted">mínimo {num(minCotas)}</span>
+        <span>{x.qty}</span>
+        <span className="tnum text-[12px] text-muted">{t(x.min, { n: f.num(minCotas) })}</span>
       </label>
       <div className="mt-2 flex items-center gap-3">
         <input
@@ -63,50 +56,59 @@ export function Simulator({
           type="range"
           min={minCotas}
           max={max}
-          step={minCotas}
-          value={cotas}
-          onChange={(e) => setCotas(Number(e.target.value))}
-          className="h-2 flex-1 cursor-pointer accent-[var(--brand)]"
+          step={step}
+          value={Math.min(cotas, max)}
+          onChange={(e) => setCotas(clamp(Number(e.target.value)))}
+          onPointerUp={() => track("simulate", { slug, cotas, source: "usina-painel" })}
+          className="h-2 min-w-0 flex-1 cursor-pointer accent-[var(--brand)]"
+          aria-valuetext={t(x.valueText, { n: f.num(cotas), v: f.brl(r.invested, 0) })}
         />
         <input
           type="number"
           min={minCotas}
           max={totalCotas}
           value={cotas}
-          onChange={(e) => setCotas(Math.max(minCotas, Math.min(totalCotas, Math.floor(Number(e.target.value) || minCotas))))}
-          className="w-28 rounded-lg border border-line-strong bg-surface-2 px-3 py-2 text-right tnum text-ink"
-          aria-label="Quantidade de cotas (número)"
+          onChange={(e) => setCotas(clamp(Number(e.target.value)))}
+          className="w-24 rounded-lg border border-line-strong bg-surface-2 px-3 py-2 text-right tnum text-ink"
+          aria-label={x.qtyNum}
         />
       </div>
-      <div className="mt-1 text-[13px] text-muted">
-        Investimento: <b className="text-ink">{brl(r.invested)}</b> ≈ {usdt(cotas * cotaPriceUSDT)} · participação {pct((cotas / totalCotas) * 100, 3)}
-      </div>
+      <p className="mt-1.5 text-[13px] text-muted">
+        {x.invest}: <b className="text-ink tnum">{f.brl(r.invested, 0)}</b> ≈ {f.usdt(cotas * cotaPriceUSDT)} · {t(x.share, { p: f.pct(r.share * 100, 3) })}
+      </p>
 
-      <dl className="mt-5 grid grid-cols-2 gap-4">
-        <div className="rounded-xl border border-line bg-surface-2 p-3">
-          <dt className="text-[12px] text-muted">Renda média por mês</dt>
-          <dd className="mt-1 text-[20px] font-semibold text-brand tnum">{brl(r.avgMonthly)}</dd>
+      <dl className="mt-4 grid grid-cols-2 gap-3" aria-live="polite">
+        <div className="rounded-xl border border-good/25 bg-brand-soft p-3">
+          <dt className="text-[12px] text-ink-2">{x.monthly}</dt>
+          <dd className="mt-1 text-[20px] font-semibold text-good tnum">{f.brl(r.avgMonthly)}</dd>
         </div>
         <div className="rounded-xl border border-line bg-surface-2 p-3">
-          <dt className="text-[12px] text-muted">Renda no 1º ano</dt>
-          <dd className="mt-1 text-[20px] font-semibold text-ink tnum">{brl(r.firstYear)}</dd>
+          <dt className="text-[12px] text-muted">{x.y1}</dt>
+          <dd className="mt-1 text-[20px] font-semibold text-ink tnum">{f.brl(r.firstYear)}</dd>
         </div>
         <div className="rounded-xl border border-line bg-surface-2 p-3">
-          <dt className="text-[12px] text-muted">Total em {cashFlows.length - 1} anos</dt>
-          <dd className="mt-1 text-[20px] font-semibold text-ink tnum">{brl(r.total, 0)}</dd>
+          <dt className="text-[12px] text-muted">{t(x.total, { n: r.years })}</dt>
+          <dd className="mt-1 text-[20px] font-semibold text-ink tnum">{f.brl(r.total, 0)}</dd>
+          <dd className="text-[12px] text-muted tnum">{t(x.multiple, { v: f.num(r.multiple, 2) })}</dd>
         </div>
         <div className="rounded-xl border border-line bg-surface-2 p-3">
-          <dt className="text-[12px] text-muted">Retorno do capital</dt>
-          <dd className="mt-1 text-[16px] font-semibold text-ink">{years(r.payback)}</dd>
+          <dt className="text-[12px] text-muted">{x.payback}</dt>
+          <dd className="mt-1 text-[16px] font-semibold text-ink">{f.years(r.payback)}</dd>
         </div>
       </dl>
-      {r.cdiFinal !== undefined && r.ufvFinal !== undefined && (
-        <p className="mt-3 text-[13px] text-muted">
-          Comparação no mesmo prazo: reinvestindo a renda das cotas no CDI, {brl(r.invested, 0)} chegariam a <b className="text-ink-2">{brl(r.ufvFinal, 0)}</b>; aplicando
-          tudo direto no CDI (líquido de IR), a <b className="text-ink-2">{brl(r.cdiFinal, 0)}</b>.
-        </p>
+      {cdiFinal !== undefined && ufvFinal !== undefined && (
+        <p className="mt-3 text-[13px] text-muted">{t(x.cmp, { inv: f.brl(r.invested, 0), ufv: f.brl(ufvFinal, 0), cdi: f.brl(cdiFinal, 0) })}</p>
       )}
-      <p className="mt-2 text-[12px] text-muted">Projeção P50 em reais nominais, antes de impostos do investidor. Não é garantia de rendimento.</p>
+      {canInvest && (
+        <Link
+          href={`/usinas/${slug}/investir`}
+          onClick={() => track("cta_click", { source: "usina-painel-simulador", slug, cotas })}
+          className={cx(buttonClass.primary, "mt-4 w-full py-3 sm:w-auto")}
+        >
+          {t(x.cta, { n: f.num(cotas) })} <ArrowRight className="size-4" aria-hidden />
+        </Link>
+      )}
+      <p className="mt-3 text-[12px] text-muted">{x.note}</p>
     </div>
   );
 }
