@@ -29,7 +29,10 @@ export function useDomainCheck(): { ok: boolean; host: string; official: string 
   const mounted = useMounted();
   const official = officialHosts();
   const host = mounted ? window.location.host.toLowerCase() : (official[0] ?? "");
-  return { ok: !mounted || official.includes(host), host, official: official[0] ?? "" };
+  // nó local de desenvolvimento/teste: qualquer porta de loopback serve se o oficial também é loopback
+  const loop = (h: string) => /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(h);
+  const ok = !mounted || official.includes(host) || (loop(host) && official.some(loop));
+  return { ok, host, official: official[0] ?? "" };
 }
 
 /**

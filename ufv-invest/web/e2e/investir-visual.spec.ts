@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ACCOUNT, WEB_DIR } from "./support/env";
 import { expect, test, waitTx } from "./support/fixtures";
-import { currentStepName } from "./support/invest";
+import { currentStepName, muteAnalyticsBeacons } from "./support/invest";
 
 /**
  * Capturas do fluxo de investimento para revisão visual (desktop 1440 px e celular 390 px,
@@ -18,6 +18,7 @@ for (const vp of [
   test.describe(`capturas ${vp.name}`, () => {
     test.skip(!process.env.E2E_SCREENSHOTS, "defina E2E_SCREENSHOTS=1 para gerar as capturas");
     test.use({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1 });
+    test.beforeEach(({ page }) => muteAnalyticsBeacons(page));
 
     test(`fluxo on-chain (${vp.name})`, async ({ page, chain, useWallet }) => {
       fs.mkdirSync(OUT, { recursive: true });

@@ -65,8 +65,9 @@ export function InvestBox(p: {
       >
         {b.invest}
       </Link>
-      <p className="mt-2 flex items-center justify-center gap-1 text-[11px] text-muted">
-        <ShieldCheck className="size-3.5 text-good" aria-hidden /> {d.ix.box.safe}
+      <p className="mt-2 text-center text-[11px] leading-snug text-muted">
+        <ShieldCheck className="mr-1 inline size-3.5 align-[-2px] text-good" aria-hidden />
+        {d.ix.box.safe}
       </p>
       <InterestButton usina={{ slug: p.slug, name: p.name }} cotas={n} source="usina" label={b.talk} className={cx(buttonClass.ghost, "mt-1 w-full")} />
       {deployed ? <SoldBar slug={p.slug} total={p.totalCotas} demoSold={p.demoSold} status={p.status} className="mt-4" /> : <p className="mt-4 rounded-lg border border-line bg-surface-2 px-3 py-2 text-[12px] text-ink-2">{d.ix.box.soon}</p>}
