@@ -865,6 +865,7 @@ export const fr: Dict = {
     "resume": "Bon retour : nous reprenons votre investissement de {n} là où vous l’aviez laissé.",
     "resumeReset": "Recommencer",
     "proof": "{n} investisseurs · {p} % levés",
+    "proof1": "1 investisseur · {p} % levés",
     "siweBtn": "Se connecter par signature (gratuit)",
     "siweNote": "Votre portefeuille affichera un message texte d’Aferi Capital. Signer n’autorise aucune transaction et ne déplace aucun fonds.",
     "connectNote": "Pas encore de portefeuille ? La fenêtre de connexion liste ceux recommandés — installez-les uniquement depuis le site officiel.",

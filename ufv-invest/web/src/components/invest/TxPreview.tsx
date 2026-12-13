@@ -32,9 +32,9 @@ export function TxPreview(p: {
         <Eye className="size-3.5" aria-hidden /> {p.title}
       </div>
       <dl className="mt-2 space-y-1.5">
-        <div className="flex flex-wrap justify-between gap-x-3">
+        <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-x-3">
           <dt className="text-muted">{pv.contract}</dt>
-          <dd className="flex items-center gap-1.5 text-right">
+          <dd className="flex flex-wrap items-center gap-1.5 sm:justify-end sm:text-right">
             <span className="text-ink-2">{p.contractLabel}</span>
             <a href={explorerUrl("address", p.contract, p.chainId)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-[12px] text-ink-2 underline-offset-2 hover:underline">
               {shortAddr(p.contract, 5)} <ExternalLink className="size-3" aria-hidden />
@@ -46,25 +46,25 @@ export function TxPreview(p: {
             )}
           </dd>
         </div>
-        <div className="flex flex-wrap justify-between gap-x-3">
+        <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-x-3">
           <dt className="text-muted">{pv.action}</dt>
-          <dd className="text-right text-ink">{p.action}</dd>
+          <dd className="sm:text-right text-ink">{p.action}</dd>
         </div>
         {p.pay && (
-          <div className="flex flex-wrap justify-between gap-x-3">
+          <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-x-3">
             <dt className="text-muted">{pv.pay}</dt>
-            <dd className="text-right font-semibold text-ink tnum">{p.pay}</dd>
+            <dd className="sm:text-right font-semibold text-ink tnum">{p.pay}</dd>
           </div>
         )}
         {p.get && (
-          <div className="flex flex-wrap justify-between gap-x-3">
+          <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-x-3">
             <dt className="text-muted">{pv.get}</dt>
-            <dd className="text-right text-good">{p.get}</dd>
+            <dd className="sm:text-right text-good">{p.get}</dd>
           </div>
         )}
-        <div className="flex flex-wrap justify-between gap-x-3">
+        <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-x-3">
           <dt className="text-muted">{pv.gas}</dt>
-          <dd className="text-right text-ink-2 tnum">{t(d.ix.cost.gas, { v: formatBnb(p.gasWei, f.tag) })}</dd>
+          <dd className="sm:text-right text-ink-2 tnum">{t(d.ix.cost.gas, { v: formatBnb(p.gasWei, f.tag) })}</dd>
         </div>
       </dl>
       <p className="mt-2 text-[11px] leading-snug text-muted">{pv.check}</p>

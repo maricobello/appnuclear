@@ -865,6 +865,7 @@ export const es: Dict = {
     "resume": "Bienvenido de nuevo: retomamos tu aporte de {n} donde lo dejaste.",
     "resumeReset": "Empezar de nuevo",
     "proof": "{n} inversores · {p}% captado",
+    "proof1": "1 inversor · {p}% captado",
     "siweBtn": "Entrar con firma (gratis)",
     "siweNote": "Tu billetera mostrará un mensaje de texto de Aferi Capital. Firmar no autoriza transacciones ni mueve fondos.",
     "connectNote": "¿Aún no tienes billetera? En la ventana de conexión están las recomendadas; instálalas solo desde el sitio oficial.",

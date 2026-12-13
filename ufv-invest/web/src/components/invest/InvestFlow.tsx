@@ -324,21 +324,26 @@ function LiveFlow(p: InvestFlowProps & { expected: ExpectedContracts; decimals: 
     }
   }
 
+  // preço da cota em reais a partir do preço on-chain (os atalhos batem com o "Equivalente")
+  const cotaBRL = price !== undefined && p.usdtBrl > 0 ? Number(formatUnits(price, dec)) * p.usdtBrl : p.cotaPriceBRL;
+  const picker = (
+    <AmountPicker
+      slug={slug}
+      value={st.value}
+      onChange={st.setValue}
+      minCotas={minCotas}
+      maxCotas={maxPerInvestor ? Math.max(minCotas, Number(maxPerInvestor) - myCotas) : undefined}
+      cotaPriceBRL={cotaBRL}
+      monthlyPerCotaBRL={p.monthlyPerCotaBRL}
+      irrPct={p.irrPct}
+      disabled={tx.busy}
+      issue={issueText}
+      label={t(ip.cotasLabel, { min: num(minCotas), max: maxPerInvestor ? t(ip.cotasMax, { n: num(Number(maxPerInvestor)) }) : "" })}
+    />
+  );
   const checkout = (
     <div className="space-y-4">
-      <AmountPicker
-        slug={slug}
-        value={st.value}
-        onChange={st.setValue}
-        minCotas={minCotas}
-        maxCotas={maxPerInvestor ? Math.max(minCotas, Number(maxPerInvestor) - myCotas) : undefined}
-        cotaPriceBRL={p.cotaPriceBRL}
-        monthlyPerCotaBRL={p.monthlyPerCotaBRL}
-        irrPct={p.irrPct}
-        disabled={tx.busy}
-        issue={issueText}
-        label={t(ip.cotasLabel, { min: num(minCotas), max: maxPerInvestor ? t(ip.cotasMax, { n: num(Number(maxPerInvestor)) }) : "" })}
-      />
+      {picker}
       <dl className="space-y-1 rounded-xl border border-line bg-surface-2 p-3 text-[13px]">
         <div className="flex justify-between">
           <dt className="text-muted">{ip.total}</dt>
@@ -417,7 +422,8 @@ function LiveFlow(p: InvestFlowProps & { expected: ExpectedContracts; decimals: 
     switch (step) {
       case "connect":
         return (
-          <div className="space-y-3">
+          <div className="space-y-4">
+            {picker}
             <p className="text-ink-2">{L.ix.s.connect.d}</p>
             <ConnectButton full />
             <p className="text-[12px] text-muted">{L.ix.connectNote}</p>
@@ -538,7 +544,7 @@ function LiveFlow(p: InvestFlowProps & { expected: ExpectedContracts; decimals: 
                 {investorCount !== undefined && investorCount > 0n && (
                   <span className="inline-flex items-center gap-1 tnum">
                     <Users className="size-3.5" aria-hidden />
-                    {t(L.ix.proof, { n: num(Number(investorCount)), p: num(progress, 1) })}
+                    {t(investorCount === 1n ? L.ix.proof1 : L.ix.proof, { n: num(Number(investorCount)), p: num(progress, 1) })}
                   </span>
                 )}
                 <a href={explorerUrl("address", off, x.chainId)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-[12px] hover:text-ink">

@@ -865,6 +865,7 @@ export const zh: Dict = {
     "resume": "欢迎回来：已从您上次停下的地方继续 {n} 的投资。",
     "resumeReset": "重新开始",
     "proof": "{n} 位投资者 · 已募集 {p}%",
+    "proof1": "1 位投资者 · 已募集 {p}%",
     "siweBtn": "签名登录（免费）",
     "siweNote": "钱包会显示一条来自 Aferi Capital 的文本消息。签名不会授权交易，也不会动用资金。",
     "connectNote": "还没有钱包？连接窗口中列出了推荐钱包——请只从官方网站安装。",

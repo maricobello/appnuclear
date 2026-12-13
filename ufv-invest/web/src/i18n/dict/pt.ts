@@ -863,6 +863,7 @@ export const pt = {
     "resume": "Bem-vindo de volta: retomamos seu aporte de {n} de onde você parou.",
     "resumeReset": "Começar de novo",
     "proof": "{n} investidores · {p}% captado",
+    "proof1": "1 investidor · {p}% captado",
     "siweBtn": "Entrar com assinatura (grátis)",
     "siweNote": "A carteira mostrará uma mensagem de texto da Aferi Capital. Assinar não autoriza transações nem movimenta fundos.",
     "connectNote": "Ainda não tem carteira? Na janela de conexão estão as recomendadas — instale só pelo site oficial.",

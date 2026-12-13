@@ -44,7 +44,7 @@ export function SecurityCard({ contracts, wiring, className }: { contracts: Expe
     ? [
         [d.ix.pv.offering, contracts.offering],
         [d.ix.pv.usdt, contracts.paymentToken],
-        [s.registry, contracts.identityRegistry],
+        [d.oc.registry, contracts.identityRegistry],
         [d.oc.token, contracts.token],
       ]
     : [];

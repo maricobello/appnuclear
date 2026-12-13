@@ -865,6 +865,7 @@ export const de: Dict = {
     "resume": "Willkommen zurück: Wir machen mit Ihrer Investition von {n} dort weiter, wo Sie aufgehört haben.",
     "resumeReset": "Neu beginnen",
     "proof": "{n} Investoren · {p} % eingeworben",
+    "proof1": "1 Investor · {p} % eingeworben",
     "siweBtn": "Mit Signatur anmelden (kostenlos)",
     "siweNote": "Ihre Wallet zeigt eine Textnachricht von Aferi Capital. Die Signatur erlaubt keine Transaktion und bewegt kein Geld.",
     "connectNote": "Noch keine Wallet? Im Verbindungsfenster stehen die empfohlenen – nur von der offiziellen Seite installieren.",
