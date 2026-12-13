@@ -1,0 +1,100 @@
+==============================================================================
+BASE ECONOMICA (modelo do site, 7 usinas do catalogo, fixture de analise)
+  carteira 17.28 MWp | captacao R$ 4.093 mi/MWp | receita SPE ano1 R$ 1052 mil/MWp
+  gestao ano1 R$ 84.2 mil/MWp | distribuicao ano1 R$ 764 mil/MWp (18.7 % da captacao)
+  TIR nominal do cotista (P50, carteira media, 25 anos): 20.22 %  | real 16.16 %
+  Vale Verde na fixture: TIR 24.28 %, dist. ano1 R$ 21.07/cota/mes, media 25a R$ 30.94
+  TIR do cotista por cenario de geracao/inadimplencia: pessimista 17.5 %, base 19.2 %, otimista 20.2 %
+
+  NAV de uma cota comprada por R$ 1.000 (fluxo P50) conforme a taxa exigida pelo mercado secundario:
+   r= 20.2 %: ano0    1000 | ano2    1037 | ano5    1116 | ano10    1214
+   r= 18.0 %: ano0    1133 | ano2    1173 | ano5    1255 | ano10    1349
+   r= 16.0 %: ano0    1282 | ano2    1324 | ano5    1408 | ano10    1492
+   r= 14.0 %: ano0    1470 | ano2    1513 | ano5    1595 | ano10    1661
+  Re-rating: inicial compra a R$1.000, vende no ano 2 a R$ 1324 (r=16 %) -> TIR 32.5 %; comprador tardio que paga isso fica com TIR 16.0 %
+
+==============================================================================
+PLATAFORMA - cenarios deterministicos (R$ mi)
+  pessimista AUM ano10   50.3 MWp | captacao acum. R$   244.9 | taxas ano10 R$  5.52 (gestao 3.99) | lucro liq. ano10 R$ -1.05 | acum. R$ -11.08 | lucro sustentado desde None
+  base       AUM ano10  266.0 MWp | captacao acum. R$  1352.8 | taxas ano10 R$ 35.28 (gestao 20.55) | lucro liq. ano10 R$  1.78 | acum. R$  -1.73 | lucro sustentado desde 2034
+  otimista   AUM ano10 1047.2 MWp | captacao acum. R$  5442.1 | taxas ano10 R$ 154.38 (gestao 77.80) | lucro liq. ano10 R$ 13.85 | acum. R$  30.45 | lucro sustentado desde 2031
+
+PLATAFORMA - Monte Carlo (10.000 trajetorias; P10/P50/P90 no ano 10)
+  AUM MWp          P10   34.13 | P50  194.01 | P90  654.10
+  taxas R$ mi      P10    3.35 | P50   24.39 | P90   91.98
+  gestao R$ mi     P10    3.23 | P50   15.23 | P90   46.72
+  lucro liq. R$ mi P10   -1.15 | P50    0.72 | P90    6.78
+  prob. de lucro liquido acumulado 10a < 0: 69 %
+
+==============================================================================
+A) SO COTAS + recompra/cancelamento com 20 % da taxa de gestao
+  Recomprar e cancelar cotas a NAV equivale a devolver 1.6 % da receita ao cotista: TIR 20.22 % -> 20.64 % (+42 bp)
+  Cenario base: caixa de recompra ano5 R$ 785 mil, ano10 R$ 4109 mil; acumulado R$ 13.90 mi = 1.03 % da captacao acumulada
+  Custo para a plataforma: lucro liquido acumulado base R$ -1.73 mi -> -15.63 mi
+
+==============================================================================
+B) TOKEN DE PLATAFORMA AFR (supply fixo 100 mi)
+  Alocacao: Tesouraria (bloqueada; queima por marcos) 25 %; Equipe (cliff 1a + 4a linear) 15 %; Seed/early (cliff 1a + 2a linear) 10 %; Oferta limitada publica 10 %; Incentivos a cotistas (8 anos, pro rata cota-mes) 30 %; Liquidez/market making 10 %
+  pessimista recompra ano1 R$   113 mil, ano10 R$ 0.83 mi | PV total R$  1.09 mi -> valor justo/token ano0 R$ 0.014, ano10 R$ 0.200 | queimados 59.2 mi (79 % do circulante) | TIR seed   2.9 %, publico  -4.0 % | % do valor vindo da estruturacao (dinheiro novo) 51 %
+  base       recompra ano1 R$   225 mil, ano10 R$ 5.29 mi | PV total R$  4.60 mi -> valor justo/token ano0 R$ 0.061, ano10 R$ 0.845 | queimados 51.1 mi (68 % do circulante) | TIR seed  18.9 %, publico  10.9 % | % do valor vindo da estruturacao (dinheiro novo) 53 %
+  otimista   recompra ano1 R$   422 mil, ano10 R$ 23.16 mi | PV total R$ 16.13 mi -> valor justo/token ano0 R$ 0.215, ano10 R$ 2.964 | queimados 45.2 mi (60 % do circulante) | TIR seed  34.8 %, publico  25.7 % | % do valor vindo da estruturacao (dinheiro novo) 56 %
+
+  PROVA - queima da tesouraria (base, PV total do caixa de recompra = R$ 4.60 mi):
+   (i) tesouraria fica bloqueada para sempre : valor/token = 0.0613 | valor da empresa nos tokens = 0
+   (ii) tesouraria queimada                   : valor/token = 0.0613  (identico: token que nunca circula nao dilui)
+   (iii) tesouraria vendida a mercado         : valor/token = 0.0460 | holders antigos perdem R$ 1.15 mi e a empresa recebe R$ 1.15 mi -> soma = R$ 4.60 mi em todos os casos
+   => queimar so troca valor entre empresa e holders; o valor total e sempre o PV do caixa real de recompra.
+
+  TESTE DE PONZI (sem novos MWp apos o ano 1): valor justo AFR ano0 R$ 0.0058 vs base R$ 0.0613 (9 % do base); TIR do seed -6.1 %
+  Mesmo teste para a COTA: TIR 19.2 % (identica com ou sem crescimento: o caixa vem da energia).
+  Plataforma sem crescimento: lucro liq. acumulado R$ -13.51 mi (nao paga a estrutura fixa)
+
+  MC valor justo AFR/token ano0: P10 R$ 0.016 | P50 R$ 0.048 | P90 R$ 0.135 | P(valor < preco seed R$ 0.15) = 92 % | P(< publico R$ 0.3) = 99 %
+  MC TIR 10a (marcado ao valor justo): seed P10/P50/P90 [ 4.11634141 16.09862112 28.68070383] | publico [-2.85601851  8.32384378 20.06334205]
+  Especulativo: se o mercado pagar 2x o valor justo no ano 3 (R$ 0.337), o comprador tardio tem TIR 7a de 14.0 % ao convergir ao fundamental
+
+==============================================================================
+C) HIBRIDO: cotas fundadoras + fidelidade on-chain (nao transferivel) + fundo de liquidez
+  TIR fundador (bonus 1,5 % + gestao 6,5 % por 5a): 20.73 %  (+50 bp)
+  TIR fundador + fundo de liquidez (10 % da gestao, recompra a 90 % NAV): 20.97 % (+74 bp)
+  TIR investidor tardio (termos padrao + fundo de liquidez): 20.46 % | sem fundo 20.22 %
+  DRIP 10a (R$1.000 iniciais, valor em caixa anos 11-25 + residual a 16 %): sem desconto 20.75x | com fidelidade (-2 p.p.) 21.35x
+  Custo para a plataforma (base): bonus R$ 1.21 mi + gestao reduzida R$ 1.59 mi + fundo de liquidez R$ 6.95 mi (10a) vs lucro liq. acumulado R$ -1.73 mi
+  Fundo de liquidez absorve ~0.20 % do estoque operacional por ano (ano10) -> piso de liquidez, nao motor de preco
+
+==============================================================================
+B') AFR com recompra = 20 % da taxa de GESTAO, so quando o lucro liquido do ano anterior > 0
+  pessimista recompra acum. R$   0.00 mi | 1o ano com recompra None | valor justo/token ano0 R$ 0.0000 | TIR seed -92.7 % | dependencia de dinheiro novo 0 %
+  base       recompra acum. R$   7.17 mi | 1o ano com recompra 2035 | valor justo/token ano0 R$ 0.0230 | TIR seed   7.8 % | dependencia de dinheiro novo 0 %
+  otimista   recompra acum. R$  40.87 mi | 1o ano com recompra 2032 | valor justo/token ano0 R$ 0.1156 | TIR seed  26.7 % | dependencia de dinheiro novo 0 %
+
+CUSTO/IMPACTO POR ARQUITETURA (cenario base, 10 anos, R$ mi)
+  Plataforma sem mecanismo: lucro liq. acum.  -1.73
+  A (20 % gestao -> recompra+cancelamento): custo  13.90 -> lucro -15.63
+  B (15 % taxas brutas -> buyback AFR)     : custo  19.50 -> lucro -21.23 (+ venda de tokens seed/publico R$ 4.5 mi de caixa para a empresa)
+  C (bonus fundador + gestao 6,5 % 5a)     : custo   2.80 -> lucro  -4.54; fundo de liquidez (10 % gestao, 6.95) compra cotas a <=90 % NAV e as MANTEM -> ativo, nao despesa
+  C: bonus fundador = 38 % da estruturacao da coorte fundadora; desconto de fidelidade de 2 p.p. no reinvestimento ~ CAC+KYC evitado (1.85 % do ticket)
+  Re-rating por liquidez/de-risking (r 20.2 % -> 18 %): NAV de cota de R$1.000 no ano 2 = R$ 1173
+  Re-rating por liquidez/de-risking (r 20.2 % -> 16 %): NAV de cota de R$1.000 no ano 2 = R$ 1324
+
+==============================================================================
+SENSIBILIDADE
+  AFR valor ano0 | Crescimento captacao 10 %/40 %  : R$ 0.036 .. R$ 0.112 (base 0.061)
+  AFR valor ano0 | MWp ano1 4/15                   : R$ 0.031 .. R$ 0.115 (base 0.061)
+  AFR valor ano0 | Taxa de desconto 40 %/20 %      : R$ 0.034 .. R$ 0.139 (base 0.061)
+  AFR valor ano0 | % recompra 10 %/25 %            : R$ 0.041 .. R$ 0.102 (base 0.061)
+  AFR valor ano0 | Geracao P90 (0,91)/P50 (1,0)    : R$ 0.059 .. R$ 0.062 (base 0.061)
+  AFR valor ano0 | Gestao 6 %/10 %                 : R$ 0.054 .. R$ 0.069 (base 0.061)
+  TIR cota | geracao P90 0,91 inadimpl. extra 0 %:  18.3 %
+  TIR cota | geracao P90 0,91 inadimpl. extra 5 %:  17.3 %
+  TIR cota | geracao 0,95     inadimpl. extra 0 %:  19.2 %
+  TIR cota | geracao 0,95     inadimpl. extra 5 %:  18.1 %
+  TIR cota | geracao P50 1,00 inadimpl. extra 0 %:  20.2 %
+  TIR cota | geracao P50 1,00 inadimpl. extra 5 %:  19.2 %
+  TIR cota | geracao 1,05     inadimpl. extra 0 %:  21.3 %
+  TIR cota | geracao 1,05     inadimpl. extra 5 %:  20.2 %
+
+Graficos:
+  /tmp/claude-0/s/241531376594/scratchpad/tokenomics/fig1_plataforma_mc.png
+  /tmp/claude-0/s/241531376594/scratchpad/tokenomics/fig2_afr_valor.png
+  /tmp/claude-0/s/241531376594/scratchpad/tokenomics/fig3_tir_e_sensibilidade.png
