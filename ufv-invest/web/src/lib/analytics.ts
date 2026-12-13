@@ -1,5 +1,6 @@
 /**
- * Instrumentação do funil (first-party, LGPD): landing → vitrine → usina → simulador → interesse/investir.
+ * Instrumentação do funil (first-party, LGPD): landing → vitrine → usina → simulador → interesse/investir
+ * → etapas do investimento (conectar → rede → login → KYC → valor → aprovação → aporte → recibo).
  *
  *  - Sem cookies e sem scripts de terceiros: os eventos vão por `navigator.sendBeacon` para a rota
  *    própria `/api/evento`, que valida, não guarda IP e só registra em memória / encaminha a um
@@ -24,6 +25,17 @@ export const FUNNEL_EVENTS = [
   "invest_start",
   "invest_success",
   "report_download",
+  // fluxo de investimento em etapas (/usinas/[slug]/investir): ver src/lib/invest/
+  /** abriu o fluxo de investimento (props.mode: "demo" sem contratos publicados, "onchain" com) */
+  "invest_view",
+  /** chegou a uma etapa (props.tipo: connect, network, siwe, kyc, amount, approve, commit, receipt) */
+  "invest_step",
+  /** erro numa transação/assinatura (props.tipo: rejected, gas, balance, nonce, network, revert…) */
+  "invest_error",
+  /** voltou a um fluxo salvo neste navegador (recuperação de abandono) */
+  "invest_resume",
+  /** transação/fluxo bloqueado pela conferência de contratos (props.tipo: motivo) */
+  "invest_blocked",
 ] as const;
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];
 
@@ -34,7 +46,7 @@ export interface EventProps {
   cotas?: number;
   /** onde o evento nasceu (ex.: "landing-hero", "usina-sticky") */
   source?: string;
-  /** tipo do formulário (interesse, suporte, simulacao) ou etapa da compra (approve, commit) */
+  /** tipo do formulário (interesse, suporte, simulacao), etapa da compra (approve, commit…) ou categoria de erro */
   tipo?: string;
   /** modo do portfólio */
   mode?: "demo" | "onchain";
