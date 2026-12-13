@@ -1,13 +1,16 @@
 import type { Abi } from "viem";
-import { identityRegistryAbi, offeringAbi } from "../src/lib/web3/abi";
+import { erc20Abi, identityRegistryAbi, offeringAbi } from "../src/lib/web3/abi";
 import { ACCOUNT } from "./support/env";
 import { connectFromHeader, expect, test, waitTx } from "./support/fixtures";
+import { currentStepName, funnelEvents, recordFunnel } from "./support/invest";
 
 /**
  * (a) Jornada do investidor na "BSC testnet" (nó local): conectar a carteira → login SIWE →
  * KYC aprovado na hora pelo relayer do site → faucet de USDT → aprovação → aporte → posição no
  * portfólio → desistência dentro do prazo de 5 dias. No meio, a carteira troca de rede por conta
- * própria e o site precisa pedir a volta para a BNB Chain.
+ * própria e o site precisa pedir a volta para a BNB Chain. O indicador de etapas acompanha cada passo,
+ * a aprovação de USDT é do valor EXATO (conferido na chain), o recibo aparece no fim e os eventos do
+ * funil cobrem todas as etapas sem nunca carregar o endereço da carteira.
  */
 const SLUG = "ufv-horizonte-azul";
 const PLANT = "Usina Horizonte Azul";
@@ -20,9 +23,11 @@ test("investidor: conecta, faz KYC, investe, vê no portfólio e desiste", async
   await syncClock();
   // a carteira começa na BSC principal (56): o próprio connect do site pede a troca para a 97
   const wallet = await useWallet(me, 56);
+  await recordFunnel(page);
 
   await page.goto(`/usinas/${SLUG}/investir`);
   await expect(page.getByText("Aberta", { exact: true })).toBeVisible();
+  await expect.poll(() => currentStepName(page)).toContain("Conectar carteira");
 
   // ─── conectar + SIWE ────────────────────────────────────────────────────────────────────
   await connectFromHeader(page);
@@ -53,20 +58,38 @@ test("investidor: conecta, faz KYC, investe, vê no portfólio e desiste", async
   // o painel relê o registro e libera o aporte
   const cotas = page.getByRole("spinbutton", { name: /^Cotas \(mín\./ });
   await expect(cotas).toBeVisible({ timeout: 40_000 });
+  await expect.poll(() => currentStepName(page)).toContain("Valor do aporte");
   expect(await chain.read<boolean>(state.deployments.identityRegistry, identityRegistryAbi as Abi, "isVerified", [me])).toBe(true);
 
   // ─── faucet → aprovação → aporte ────────────────────────────────────────────────────────
   await cotas.fill("10");
   await page.getByRole("button", { name: "Pegar USDT de teste (faucet)" }).click();
   await waitTx(page, "Faucet de USDT de teste");
+  await expect.poll(() => currentStepName(page)).toContain("Autorizar USDT");
+  await expect(page.getByRole("region", { name: /Prévia da transação 1 de 2/ })).toContainText("conferido");
   await page.getByRole("button", { name: /^Aprovar / }).click();
   await waitTx(page, "Aprovação de USDT");
+  // aprovação EXATA: allowance = 10 cotas × preço (nunca ilimitada)
+  const price = await chain.read<bigint>(offering, offeringAbi as Abi, "pricePerCota");
+  expect(await chain.read<bigint>(state.deployments.paymentToken, erc20Abi as Abi, "allowance", [me, offering])).toBe(price * 10n);
+  await expect.poll(() => currentStepName(page)).toContain("Confirmar aporte");
   await page.getByRole("button", { name: "Passo 2 de 2: Investir em 10 cotas" }).click();
   await waitTx(page, "Investimento");
-  await expect(page.getByText("Sua reserva")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Aporte confirmado" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ver no meu portfólio" })).toBeVisible();
+  await expect(page.getByText("Sua reserva", { exact: true })).toBeVisible();
   await expect(page.getByText(/^10 cotas · /)).toBeVisible();
   const [committed] = await chain.read<readonly [bigint]>(offering, offeringAbi as Abi, "commitmentOf", [me]);
   expect(committed).toBe(10n);
+
+  // ─── funil: todas as etapas medidas, sem endereço de carteira ──────────────────────────
+  const events = await funnelEvents(page);
+  expect(events.some((e) => e.e === "invest_view" && e.props?.mode === "onchain")).toBe(true);
+  const steps = events.filter((e) => e.e === "invest_step").map((e) => e.props?.tipo);
+  for (const s of ["connect", "kyc", "amount", "approve", "commit", "receipt"]) expect(steps).toContain(s);
+  expect(events.filter((e) => e.e === "invest_start").map((e) => e.props?.tipo)).toEqual(["approve", "commit"]);
+  expect(events.some((e) => e.e === "invest_success" && e.props?.cotas === 10)).toBe(true);
+  expect(JSON.stringify(events).toLowerCase()).not.toContain(me.slice(2).toLowerCase());
 
   // ─── portfólio ──────────────────────────────────────────────────────────────────────────
   await page.goto("/portfolio");
