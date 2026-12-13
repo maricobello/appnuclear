@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { useChainId, useConnection, useDisconnect, useReadContracts, useSwitchChain } from "wagmi";
+import { useConnection, useDisconnect, useReadContracts, useSwitchChain } from "wagmi";
 import { AlertTriangle, ArrowLeftRight, ChevronDown, FileText, KeyRound, LayoutDashboard, LogOut, ShieldCheck, User, Wallet } from "lucide-react";
 import { chainName, TARGET_CHAIN_ID } from "@/lib/web3/chains";
+import { useWrongNetwork } from "@/lib/web3/useNetwork";
 import { networkDeployment } from "@/lib/web3/deployments";
 import { identityRegistryAbi, roles } from "@/lib/web3/abi";
 import { useMounted } from "@/lib/useNow";
@@ -21,7 +22,7 @@ import { useT } from "@/i18n/client";
 export function AccountButton() {
   const mounted = useMounted();
   const { isConnected } = useConnection();
-  const chainId = useChainId();
+  const wrongChain = useWrongNetwork();
   const switchChain = useSwitchChain();
   const disconnect = useDisconnect();
   const siwe = useSiwe();
@@ -71,7 +72,6 @@ export function AccountButton() {
     );
   }
 
-  const wrongChain = chainId !== TARGET_CHAIN_ID;
   const item = "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[14px] text-ink-2 hover:bg-surface-2 hover:text-ink";
 
   return (

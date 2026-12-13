@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useChainId, useConnection, useDisconnect, useSwitchChain } from "wagmi";
+import { useConnection, useDisconnect, useSwitchChain } from "wagmi";
 import { Check, ChevronDown, Copy, ExternalLink, KeyRound, LogOut, Wallet } from "lucide-react";
 import { chainName, explorerUrl, TARGET_CHAIN_ID } from "@/lib/web3/chains";
+import { useWrongNetwork } from "@/lib/web3/useNetwork";
 import { shortAddr } from "@/lib/fmt";
 import { buttonClass, cx } from "@/components/ui";
 import { WalletModal } from "./WalletModal";
@@ -13,7 +14,7 @@ import { useT } from "@/i18n/client";
 
 export function ConnectButton({ full = false }: { full?: boolean }) {
   const { address, isConnected, connector } = useConnection();
-  const chainId = useChainId();
+  const wrongChain = useWrongNetwork();
   const disconnect = useDisconnect();
   const switchChain = useSwitchChain();
   const siwe = useSiwe();
@@ -43,7 +44,6 @@ export function ConnectButton({ full = false }: { full?: boolean }) {
     );
   }
 
-  const wrongChain = chainId !== TARGET_CHAIN_ID;
   if (wrongChain) {
     return (
       <button className={cx(buttonClass.primary, "bg-warning", full && "w-full")} onClick={() => switchChain.mutate({ chainId: TARGET_CHAIN_ID })} disabled={switchChain.isPending}>
