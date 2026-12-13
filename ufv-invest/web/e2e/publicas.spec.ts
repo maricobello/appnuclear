@@ -1,0 +1,81 @@
+import { expect, test } from "./support/fixtures";
+
+/**
+ * (d) Páginas públicas: carregam sem erro de console, sem exceção não tratada e sem erro de
+ * hidratação (React #418/#423/#425), no celular (360 px) e no desktop (1280 px), com os contratos
+ * implantados no nó local (as telas leem a rede de verdade).
+ */
+const PAGES = [
+  "/",
+  "/usinas",
+  "/usinas/ufv-horizonte-azul",
+  "/usinas/ufv-horizonte-azul/investir",
+  "/simulador",
+  "/como-funciona",
+  "/seguranca",
+  "/sobre",
+  "/verificar",
+  "/carteira",
+  "/portfolio",
+  "/admin",
+];
+/** conta de teste do Hardhat que nenhum outro cenário usa */
+const ACCOUNT_VAZAMENTO = 15;
+const HYDRATION = /hydrat|did not match|#418|#423|#425|server rendered HTML/i;
+
+for (const width of [360, 1280]) {
+  test.describe(`${width} px`, () => {
+    test.use({ viewport: { width, height: width < 600 ? 780 : 900 } });
+
+    for (const path of PAGES) {
+      test(`${path} carrega limpa`, async ({ page, chain, consoleErrors }) => {
+        void chain; // volta ao snapshot: a página lê os contratos do nó
+        const res = await page.goto(path, { waitUntil: "load" });
+        expect(res?.status(), `HTTP de ${path}`).toBeLessThan(400);
+        await page.waitForLoadState("networkidle");
+        await expect(page.locator("main, h1").first()).toBeVisible();
+        expect(consoleErrors.filter((e) => HYDRATION.test(e)), "erros de hidratação").toEqual([]);
+        expect(consoleErrors, "erros de console / exceções").toEqual([]);
+        // nada vaza para os lados no celular
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow, "rolagem horizontal").toBeLessThanOrEqual(1);
+      });
+    }
+  });
+}
+
+/**
+ * Regressão: o estado da carteira de um visitante (cookie `wagmi.store`) não pode passar para o
+ * HTML renderizado para o próximo. Com um config do wagmi único no servidor, a requisição com
+ * cookie deixava a conexão gravada no processo, e a visita anônima seguinte recebia a tela em
+ * "reconectando" (erro de hidratação #418 e endereço alheio no SSR).
+ */
+test("estado da carteira não vaza entre requisições no SSR", async ({ page, chain, consoleErrors, state }) => {
+  void chain;
+  const path = "/usinas/ufv-horizonte-azul/investir";
+  const alheio = state.accounts[ACCOUNT_VAZAMENTO];
+  const store = {
+    state: {
+      connections: {
+        __type: "Map",
+        value: [["e2e", { accounts: [alheio], chainId: 97, connector: { id: "dev.aferi.e2e", name: "Carteira E2E", type: "injected", uid: "e2e" } }]],
+      },
+      chainId: 97,
+      current: "e2e",
+    },
+    version: 2,
+  };
+  const comCookie = await page.request.get(path, { headers: { cookie: `wagmi.store=${JSON.stringify(store)}` } });
+  expect(comCookie.status()).toBe(200);
+
+  const anonimo = await page.context().request.get(path, { headers: { cookie: "" } });
+  const html = await anonimo.text();
+  expect(html.toLowerCase(), "endereço do visitante anterior no HTML").not.toContain(alheio.slice(2, 10).toLowerCase());
+
+  await page.goto(path, { waitUntil: "load" });
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("main").getByRole("button", { name: "Conectar carteira" })).toBeVisible();
+  expect(consoleErrors.filter((e) => HYDRATION.test(e)), "erros de hidratação").toEqual([]);
+  expect(consoleErrors, "erros de console / exceções").toEqual([]);
+});
+

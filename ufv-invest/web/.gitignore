@@ -52,3 +52,9 @@ next-env.d.ts
 
 # prontuários emitidos localmente (npm run prontuario): documentos confidenciais
 /prontuarios
+
+# testes E2E (Playwright): estado temporário, relatórios e traces
+/e2e/.tmp
+/test-results
+/playwright-report
+/blob-report

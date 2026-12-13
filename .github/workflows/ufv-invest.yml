@@ -2,7 +2,7 @@ name: UFV Invest
 
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
     paths: ["ufv-invest/**", ".github/workflows/ufv-invest.yml"]
   pull_request:
     paths: ["ufv-invest/**", ".github/workflows/ufv-invest.yml"]
@@ -10,15 +10,20 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ufv-invest-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   web:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: ufv-invest/web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -31,15 +36,72 @@ jobs:
 
   contracts:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: ufv-invest/contracts
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.4.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: ufv-invest/contracts/package-lock.json
       - run: npm ci
       - run: npm test
+
+  # ABI do front (web/src/lib/web3/abi.ts) igual ao dos contratos compilados
+  abi-drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            ufv-invest/web/package-lock.json
+            ufv-invest/contracts/package-lock.json
+      - run: npm ci
+        working-directory: ufv-invest/contracts
+      - run: npm ci
+        working-directory: ufv-invest/web
+      # ABI_DRIFT_REQUIRED=1: sem as dependências de contracts/ o teste falha em vez de ser pulado
+      - run: npx vitest run tests/abi-drift.test.ts
+        working-directory: ufv-invest/web
+        env:
+          ABI_DRIFT_REQUIRED: "1"
+
+  # ponta a ponta: nó Hardhat (chainId 97) + deploy + next build/start + Chromium (web/e2e/README.md)
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            ufv-invest/web/package-lock.json
+            ufv-invest/contracts/package-lock.json
+      - run: npm ci
+        working-directory: ufv-invest/contracts
+      - run: npm ci
+        working-directory: ufv-invest/web
+      - run: npx playwright install --with-deps chromium
+        working-directory: ufv-invest/web
+      - run: npm run test:e2e
+        working-directory: ufv-invest/web
+      - name: Relatório e traces do Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: playwright-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ufv-invest/web/playwright-report/
+            ufv-invest/web/test-results/
+            ufv-invest/web/e2e/.tmp/*.log
+          retention-days: 7
+          if-no-files-found: ignore

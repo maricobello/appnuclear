@@ -31,6 +31,8 @@ async function main() {
     allowCustomPaymentToken: envFlag("ALLOW_CUSTOM_PAYMENT_TOKEN"),
     webFile: writeWeb ? env("WEB_DEPLOYMENTS_FILE") : null,
     recordFile: env("DEPLOYMENTS_RECORD_FILE"),
+    // alternativa ao config/plants.json (ex.: testes E2E do site com datas relativas ao nó local)
+    plantsFile: env("PLANTS_FILE"),
     confirmations: chainId === 56 ? 2 : 1,
   });
 }
