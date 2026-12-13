@@ -10,6 +10,14 @@ são ligados por variáveis de ambiente; sem nenhuma delas o app se comporta exa
 | [Workers (OpenNext)](#3-publicar-na-cloudflare-workers-opennext) | espelho/alternativa à Vercel | `npm run cf:deploy` ou o workflow manual | **Workers Paid** (o bundle passa de 3 MB) |
 | [Borda/WAF](#4-domínio-atrás-da-cloudflare-waf-rate-limiting-bots-cache) | WAF, rate limiting, bots e cache na frente do domínio | DNS na Cloudflare com proxy | Free funciona; Pro+ libera mais regras |
 
+### Estado atual da Aferi
+
+| Recurso | Situação |
+| --- | --- |
+| Turnstile | ligado na Vercel: widget Managed para `ufv-invest.vercel.app`; site key pública `0x4AAAAAAGtnHMH4pHFVGv46` e secret em Production |
+| Web Analytics | ligado na Vercel: site `ufv-invest.vercel.app`, `NEXT_PUBLIC_CF_BEACON_TOKEN` em Production/Preview |
+| Workers (espelho) | `aferi-capital.matheusricobello.workers.dev`, publicado pelo workflow a cada push (segredo `CLOUDFLARE_API_TOKEN` no GitHub) |
+
 Links do painel usam o formato `https://dash.cloudflare.com/?to=/:account/...`: a Cloudflare troca
 `:account` e `:zone` pela conta/zona selecionada.
 
