@@ -140,8 +140,17 @@ Domains & Routes → *Add Custom Domain* (o domínio precisa estar na Cloudflare
 
 ### Workflow do GitHub (`.github/workflows/cloudflare.yml`)
 
-- Disparo **manual** (Actions → *Cloudflare (espelho)* → *Run workflow*), modo `preview`
-  (`opennextjs-cloudflare upload`: nova versão com URL própria, sem trocar a produção) ou `producao`.
+- Disparo **automático** a cada push no branch de desenvolvimento que mexa em `ufv-invest/web/**`
+  (publica em `https://aferi-capital.matheusricobello.workers.dev`) e **manual** (Actions →
+  *Cloudflare (espelho)* → *Run workflow*), modo `preview` (`opennextjs-cloudflare upload`: nova
+  versão com URL própria, sem trocar a produção) ou `producao`. Sem o segredo `CLOUDFLARE_API_TOKEN`
+  o job termina verde sem publicar nada.
+- Usa `npm run cf:build` (copia as fontes dos PDFs para os assets antes do build OpenNext).
+- Na primeira publicação gera o `SESSION_SECRET` do espelho (`openssl rand -hex 32` direto no
+  `wrangler secret put`, sem passar pelo log) se o Worker ainda não tiver um.
+- Por que não publicar do ambiente do Claude Code: o envio dos assets usa um JWT de sessão no
+  cabeçalho `Authorization`, e o proxy desse ambiente troca o cabeçalho pelo token salvo (401).
+  O GitHub Actions não tem essa limitação.
 - Permissões `contents: read`; actions fixadas por SHA; `persist-credentials: false`; roda `npm test`
   antes do build; usa o environment **cloudflare** (Settings → Environments: adicione *Required
   reviewers* para exigir aprovação antes de publicar).

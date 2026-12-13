@@ -1,18 +1,26 @@
 # Publicação do app web na Cloudflare Workers (OpenNext) — espelho/alternativa à Vercel.
-# Só roda manualmente (Actions → "Cloudflare (espelho)" → Run workflow). Guia: ufv-invest/web/docs/cloudflare.md
+# Roda manualmente (Actions → "Cloudflare (espelho)" → Run workflow) e a cada push no branch de
+# desenvolvimento que mexa no app web — mas só publica se o segredo CLOUDFLARE_API_TOKEN existir
+# (sem ele o job termina verde, sem fazer nada). Guia: ufv-invest/web/docs/cloudflare.md
 #
 # Segredos do repositório (Settings → Secrets and variables → Actions → Secrets), de preferência no
 # environment "cloudflare" (Settings → Environments), que pode exigir aprovação antes do deploy:
 #   CLOUDFLARE_API_TOKEN   token com "Workers Scripts: Edit" (+ "Account Settings: Read") só nesta conta
-#   CLOUDFLARE_ACCOUNT_ID  ID da conta (painel → Workers & Pages → lado direito)
+#   CLOUDFLARE_ACCOUNT_ID  opcional; padrão: a conta da Aferi (e431f91e…, não é segredo)
 # Variáveis públicas (aba Variables; viram parte do bundle no build):
 #   CF_SITE_URL, NEXT_PUBLIC_CHAIN_ID, NEXT_PUBLIC_TURNSTILE_SITE_KEY, NEXT_PUBLIC_CF_BEACON_TOKEN,
 #   NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID
-# Segredos de EXECUÇÃO (SESSION_SECRET, TURNSTILE_SECRET_KEY, KYC_*, UPSTASH_*) NÃO passam por aqui:
-# cadastre uma vez com `npx wrangler secret put NOME` (ficam cifrados na Cloudflare).
+# Segredos de EXECUÇÃO (TURNSTILE_SECRET_KEY, KYC_*, UPSTASH_*) NÃO passam por aqui: cadastre uma vez
+# com `npx wrangler secret put NOME` (ficam cifrados na Cloudflare). O SESSION_SECRET do espelho é
+# gerado aqui na primeira publicação (aleatório, nunca impresso, diferente do da Vercel) se ainda não existir.
 name: Cloudflare (espelho)
 
 on:
+  push:
+    branches: [claude/modest-hypatia-xq9i4r]
+    paths:
+      - "ufv-invest/web/**"
+      - ".github/workflows/cloudflare.yml"
   workflow_dispatch:
     inputs:
       modo:
@@ -39,34 +47,57 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       WRANGLER_SEND_METRICS: "false"
-      NEXT_PUBLIC_SITE_URL: ${{ vars.CF_SITE_URL }}
+      HAS_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+      # push = publica o espelho; manual = o modo escolhido
+      MODO: ${{ inputs.modo || 'producao' }}
+      NEXT_PUBLIC_SITE_URL: ${{ vars.CF_SITE_URL || 'https://aferi-capital.matheusricobello.workers.dev' }}
       NEXT_PUBLIC_CHAIN_ID: ${{ vars.NEXT_PUBLIC_CHAIN_ID || '97' }}
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
       NEXT_PUBLIC_CF_BEACON_TOKEN: ${{ vars.NEXT_PUBLIC_CF_BEACON_TOKEN }}
       NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID: ${{ vars.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID }}
     steps:
+      - name: Sem CLOUDFLARE_API_TOKEN — nada a publicar
+        if: env.HAS_CF_TOKEN != 'true'
+        working-directory: .
+        run: echo "::notice::Cadastre o segredo CLOUDFLARE_API_TOKEN (Settings → Secrets and variables → Actions) para publicar o espelho."
       # actions fixadas por SHA de commit (tag em comentário): uma tag movida não troca o código executado
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: env.HAS_CF_TOKEN == 'true'
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: env.HAS_CF_TOKEN == 'true'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: ufv-invest/web/package-lock.json
-      - run: npm ci
-      - run: npm test
-      - name: Build OpenNext (.open-next/)
-        run: npx opennextjs-cloudflare build
+      - if: env.HAS_CF_TOKEN == 'true'
+        run: npm ci
+      - if: env.HAS_CF_TOKEN == 'true'
+        run: npm test
+      - name: Build OpenNext (.open-next/) com as fontes dos PDFs nos assets
+        if: env.HAS_CF_TOKEN == 'true'
+        run: npm run cf:build
       - name: Versão de preview (não altera a produção)
-        if: inputs.modo == 'preview'
+        if: env.HAS_CF_TOKEN == 'true' && env.MODO == 'preview'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'e431f91efec24bbd273561f2b401ba11' }}
         run: npx opennextjs-cloudflare upload
       - name: Publicar na produção
-        if: inputs.modo == 'producao'
+        if: env.HAS_CF_TOKEN == 'true' && env.MODO == 'producao'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'e431f91efec24bbd273561f2b401ba11' }}
         run: npx opennextjs-cloudflare deploy
+      - name: SESSION_SECRET do espelho (gera só se ainda não existir; o valor nunca aparece no log)
+        if: env.HAS_CF_TOKEN == 'true' && env.MODO == 'producao'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'e431f91efec24bbd273561f2b401ba11' }}
+        run: |
+          if npx wrangler secret list --format json | grep -q '"SESSION_SECRET"'; then
+            echo "SESSION_SECRET já cadastrado no Worker"
+          else
+            openssl rand -hex 32 | npx wrangler secret put SESSION_SECRET
+          fi
