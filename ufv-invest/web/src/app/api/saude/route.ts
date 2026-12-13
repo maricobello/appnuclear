@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 15;
 
 export async function GET(req: NextRequest) {
-  const limited = rateLimit(req, "saude", 30, 60_000);
+  const limited = await rateLimit(req, "saude", 30, 60_000);
   if (limited) return limited;
   try {
     const report = await cachedHealth();

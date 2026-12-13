@@ -7,6 +7,8 @@ import type { PlantSummary } from "@/lib/analysis";
 import { plantTokenAbi, offeringAbi } from "@/lib/web3/abi";
 import { TARGET_CHAIN_ID } from "@/lib/web3/chains";
 import { networkDeployment, plantContracts } from "@/lib/web3/deployments";
+import { demoAsOf, demoPortfolio } from "@/lib/advisor/demo";
+import { useNowSec } from "@/lib/useNow";
 
 /**
  * Dados do portfólio. Fonte real: contratos na BNB Chain (saldo de cotas, reservas em custódia,
@@ -50,6 +52,8 @@ export type PortfolioData = {
   /** fim de cada mês (ISO) e patrimônio acumulado; o rótulo é formatado no idioma da interface */
   series: { date: string; value: number }[];
   totals: { invested: number; cotas: number; received: number; monthly: number; claimable: number };
+  /** instante de referência dos dados (ISO) */
+  asOf: string;
   loading: boolean;
   logsNote: "note1" | "note2" | null;
   refetch: () => void;
@@ -95,8 +99,7 @@ export function useDemo() {
   );
 }
 
-function buildSeries(positions: Position[], txs: Tx[], months = 12) {
-  const now = new Date();
+function buildSeries(positions: Position[], txs: Tx[], now: Date, months = 12) {
   const out: { date: string; value: number }[] = [];
   for (let k = months - 1; k >= 0; k--) {
     const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - k + 1, 1));
@@ -113,38 +116,24 @@ function buildSeries(positions: Position[], txs: Tx[], months = 12) {
   return out;
 }
 
-function demoData(items: PlantSummary[]): Omit<PortfolioData, "loading" | "refetch" | "logsNote"> {
-  const plan: [string, number, number][] = [
-    ["ufv-horizonte-azul", 10, 9],
-    ["ufv-vale-verde", 5, 11],
-    ["ufv-serra-dourada", 7, 4],
-    ["ufv-sol-do-cerrado", 3, 7],
-  ];
-  const now = new Date();
-  const txs: Tx[] = [];
-  const positions: Position[] = [];
-  for (const [slug, cotas, monthsAgo] of plan) {
-    const p = items.find((i) => i.slug === slug);
-    if (!p) continue;
-    const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - monthsAgo, 12));
-    const invested = cotas * p.cotaPriceBRL;
-    txs.push({ at: start.toISOString(), kind: "aporte", slug, plant: p.name, cotas, amountBRL: invested });
-    let received = 0;
-    if (p.status === "operacao") {
-      for (let m = 1; m < monthsAgo; m++) {
-        const v = cotas * p.monthlyPerCotaBRL * (0.88 + 0.24 * Math.abs(Math.sin(m * 1.7 + cotas)));
-        received += v;
-        txs.push({ at: new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + m, 10)).toISOString(), kind: "distribuicao", slug, plant: p.name, amountBRL: v });
-      }
-    }
-    positions.push({ slug, name: p.name, municipio: p.municipio, uf: p.uf, status: p.status, cotas, pendingCotas: 0, investedBRL: invested, receivedBRL: received, claimableBRL: 0, monthlyEstBRL: cotas * p.monthlyPerCotaBRL, irrPct: p.irrNominalPct });
-  }
-  txs.sort((a, b) => b.at.localeCompare(a.at));
+function demoData(items: PlantSummary[], asOf: Date): Omit<PortfolioData, "loading" | "refetch" | "logsNote" | "asOf"> {
+  // mesma carteira fictícia do PDF de demonstração (lib/advisor), ancorada no dia corrente
+  const demo = demoPortfolio(items, asOf);
+  const txs: Tx[] = demo.txs.map((t) => ({ at: t.at, kind: t.kind, slug: t.slug, plant: t.plant, cotas: t.cotas, amountBRL: t.amountBRL }));
+  const positions: Position[] = demo.positions.map(({ plant: p, ...x }) => ({
+    ...x,
+    name: p.name,
+    municipio: p.municipio,
+    uf: p.uf,
+    status: p.status,
+    monthlyEstBRL: x.cotas * p.monthlyPerCotaBRL,
+    irrPct: p.irrNominalPct,
+  }));
   return {
     mode: "demo",
     positions,
     txs,
-    series: buildSeries(positions, txs),
+    series: buildSeries(positions, txs, asOf),
     totals: {
       invested: positions.reduce((s, p) => s + p.investedBRL, 0),
       cotas: positions.reduce((s, p) => s + p.cotas, 0),
@@ -173,6 +162,10 @@ export function usePortfolio(): PortfolioData {
   const deployed = useMemo(() => items.map((p) => ({ p, c: plantContracts(p.slug) })).filter((x) => x.c), [items]);
   const me = address ?? ZERO;
   const usdtBrl = items[0]?.usdtBrl ?? 5.5;
+  const nowSec = useNowSec();
+  // âncora da demonstração (muda uma vez por dia) e instante de referência do relatório
+  const demoDay = demoAsOf(new Date((nowSec || 0) * 1000)).toISOString();
+  const asOf = new Date(Math.floor((nowSec || 0) / 60) * 60_000).toISOString();
   const dec = net.paymentTokenDecimals;
 
   const reads = useReadContracts({
@@ -238,7 +231,7 @@ export function usePortfolio(): PortfolioData {
   }, [demo, isConnected, address, client, deployed, dec, usdtBrl]);
 
   return useMemo<PortfolioData>(() => {
-    if (demo) return { ...demoData(items), loading: false, logsNote: null, refetch: () => {} };
+    if (demo) return { ...demoData(items, new Date(demoDay)), asOf: demoDay, loading: false, logsNote: null, refetch: () => {} };
     const d = reads.data ?? [];
     const positions: Position[] = [];
     deployed.forEach(({ p, c }, k) => {
@@ -272,7 +265,8 @@ export function usePortfolio(): PortfolioData {
       mode: "onchain",
       positions,
       txs,
-      series: buildSeries(positions, txs),
+      series: buildSeries(positions, txs, new Date(asOf)),
+      asOf,
       totals: {
         invested: positions.reduce((s, p) => s + p.investedBRL, 0),
         cotas: positions.reduce((s, p) => s + p.cotas + p.pendingCotas, 0),
@@ -284,7 +278,7 @@ export function usePortfolio(): PortfolioData {
       logsNote: logs.note,
       refetch: () => void reads.refetch(),
     };
-  }, [demo, items, reads, deployed, logs, dec, usdtBrl]);
+  }, [demo, items, reads, deployed, logs, dec, usdtBrl, demoDay, asOf]);
 }
 
 export const deployedCount = () => 0;

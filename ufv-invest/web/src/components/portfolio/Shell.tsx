@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useConnection, useDisconnect } from "wagmi";
-import { ArrowLeftRight, FileText, Headset, LayoutDashboard, LogOut, PlayCircle, User, Wallet } from "lucide-react";
+import { ArrowLeftRight, ClipboardCheck, FileText, Headset, LayoutDashboard, LogOut, PlayCircle, User, Wallet } from "lucide-react";
 import { useSiwe } from "@/components/wallet/useSiwe";
 import { useProfile } from "@/components/wallet/useProfile";
 import { ConnectButton } from "@/components/wallet/ConnectButton";
@@ -16,6 +16,7 @@ import { useT } from "@/i18n/client";
 
 const ITEMS = [
   { href: "/portfolio", k: "portfolio", icon: LayoutDashboard },
+  { href: "/portfolio/relatorio", k: "report", icon: ClipboardCheck },
   { href: "/portfolio/transacoes", k: "tx", icon: ArrowLeftRight },
   { href: "/portfolio/documentos", k: "docs", icon: FileText },
   { href: "/portfolio/perfil", k: "profile", icon: User },

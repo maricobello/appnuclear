@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, Download, FileJson, FileText, MapPin, ShieldCheck } from "lucide-react";
+import { BadgeCheck, ChevronRight, Download, ExternalLink, FileCheck, FileJson, FileText, MapPin, Scale, ScanSearch, ShieldCheck } from "lucide-react";
 import { plants } from "@/data/plants";
 import { getPlantAnalysis, plantScale } from "@/lib/analysis";
 import { brl, brlCompact, dateBR, MONTHS, num, pct, years } from "@/lib/fmt";
@@ -13,6 +13,10 @@ import { Gallery } from "@/components/aferi/Gallery";
 import { Tabs } from "@/components/aferi/Tabs";
 import { GenerationOverview } from "@/components/aferi/GenerationOverview";
 import { InvestBox } from "@/components/aferi/InvestBox";
+import { MobileInvestBar } from "@/components/conversion/MobileInvestBar";
+import { TrackView } from "@/components/conversion/Track";
+import { plantContracts } from "@/lib/web3/deployments";
+import { explorerUrl } from "@/lib/web3/chains";
 import { getT } from "@/i18n/server";
 import { OG_IMAGE } from "@/lib/og";
 import type { Plant } from "@/lib/types";
@@ -490,6 +494,7 @@ export default async function PlantPage({ params }: PageProps<"/usinas/[slug]">)
     [pg.f.start, fm.date(t.commissioning)],
   ];
   const about = locale === "pt" ? plant.about : aboutText(plant, L, tt, fm);
+  const contracts = plantContracts(plant.slug);
 
   return (
     <Container className="page-in pt-5">
@@ -582,7 +587,7 @@ export default async function PlantPage({ params }: PageProps<"/usinas/[slug]">)
           </details>
         </div>
 
-        <aside className="lg:sticky lg:top-24 lg:self-start">
+        <aside id="investir" className="scroll-mt-24 space-y-4 lg:sticky lg:top-24 lg:self-start">
           <InvestBox
             slug={plant.slug}
             name={plant.name}
@@ -593,8 +598,50 @@ export default async function PlantPage({ params }: PageProps<"/usinas/[slug]">)
             totalCotas={plant.token.totalCotas}
             demoSold={plant.token.demoSoldCotas ?? 0}
           />
+          <section aria-labelledby="confianca" className="glass rounded-2xl p-5">
+            <h2 id="confianca" className="text-[14px] font-semibold text-ink">
+              {L.cv.trust.title}
+            </h2>
+            <ul className="mt-3 space-y-2.5 text-[13px] text-ink-2">
+              <li className="flex items-start gap-2">
+                <BadgeCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />
+                {contracts ? (
+                  <a href={explorerUrl("token", contracts.token, contracts.chainId)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-good hover:underline">
+                    {L.cv.trust.contract} <ExternalLink className="size-3" aria-hidden />
+                  </a>
+                ) : (
+                  <span>{L.cv.trust.contractSoon}</span>
+                )}
+              </li>
+              <li className="flex items-start gap-2">
+                <FileCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />
+                <a href={`/api/usinas/${plant.slug}/relatorio`} className="hover:text-good hover:underline">
+                  {L.cv.trust.report}
+                </a>
+              </li>
+              <li className="flex items-start gap-2">
+                <ScanSearch className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />
+                <Link href="/verificar" className="hover:text-good hover:underline">
+                  {L.cv.trust.verify}
+                </Link>
+              </li>
+              <li className="flex items-start gap-2">
+                <Scale className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />
+                <Link href="/seguranca" className="hover:text-good hover:underline">
+                  {L.cv.trust.cvm}
+                </Link>
+              </li>
+            </ul>
+          </section>
         </aside>
       </div>
+      <TrackView event="view_plant" props={{ slug: plant.slug }} />
+      {plant.status !== "encerrada" && (
+        <>
+          <div className="h-20 lg:hidden" aria-hidden />
+          <MobileInvestBar slug={plant.slug} cotaPriceBRL={plant.token.cotaPriceBRL} monthlyPerCotaBRL={f.perCota.avgMonthlyIncomeBRL} minCotas={plant.token.minCotas} />
+        </>
+      )}
     </Container>
   );
 }

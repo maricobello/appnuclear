@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
@@ -10,6 +11,7 @@ import { useT } from "@/i18n/client";
 import { LangSwitcher } from "@/components/i18n/LangSwitcher";
 import { cx } from "@/components/ui";
 import hero from "@/assets/lp/hero.jpg";
+import { track } from "@/lib/analytics";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -36,7 +38,7 @@ const MOTES = [
  *
  * Fundo: `src/assets/lp/hero.jpg` (16:9, sol à direita). Para trocar a foto, substitua o arquivo.
  */
-export function Landing() {
+export function Landing({ proof }: { proof?: ReactNode }) {
   const router = useRouter();
   const { d } = useT();
   const reduce = useReducedMotion();
@@ -63,7 +65,8 @@ export function Landing() {
     router.prefetch("/usinas");
   }, [router]);
 
-  const go = () => {
+  const go = (source: string) => {
+    track("cta_click", { source });
     const r = btn.current?.getBoundingClientRect();
     if (reduce || !r) return router.push("/usinas");
     setLeaving({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
@@ -143,7 +146,7 @@ export function Landing() {
         </span>
         <div className="flex items-center gap-2">
           <LangSwitcher tone="overlay" />
-          <button onClick={go} className="rounded-full px-4 py-2 text-[14px] text-white/80 ring-1 ring-white/20 backdrop-blur-md transition hover:bg-white/10 hover:text-white">
+          <button onClick={() => go("landing-header")} className="rounded-full px-4 py-2 text-[14px] text-white/80 ring-1 ring-white/20 backdrop-blur-md transition hover:bg-white/10 hover:text-white">
             {d.lp.enter}
           </button>
         </div>
@@ -169,10 +172,10 @@ export function Landing() {
         >
           {d.lp.h1}
         </motion.h1>
-        <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.95, duration: 0.9, ease }} className="mt-12">
+        <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.95, duration: 0.9, ease }} className="mt-12 flex flex-col items-center gap-3 sm:flex-row sm:gap-4">
           <button
             ref={btn}
-            onClick={go}
+            onClick={() => go("landing-hero")}
             className="group relative inline-flex items-center gap-3 overflow-hidden rounded-full bg-white py-3.5 pl-8 pr-3.5 text-[16px] font-semibold text-[#06090e] shadow-[0_0_60px_-12px_rgba(245,181,68,0.7)] transition-shadow duration-500 hover:shadow-[0_0_80px_-8px_rgba(245,181,68,0.9)]"
           >
             <span className="relative z-10">{d.lp.cta}</span>
@@ -181,7 +184,19 @@ export function Landing() {
             </span>
             <span aria-hidden className="absolute inset-0 -translate-x-full bg-[linear-gradient(110deg,transparent_30%,rgba(245,181,68,0.3)_50%,transparent_70%)] transition-transform duration-700 group-hover:translate-x-full" />
           </button>
+          <Link
+            href="/simulador"
+            onClick={() => track("cta_click", { source: "landing-simulate" })}
+            className="rounded-full px-6 py-3.5 text-[15px] font-semibold text-white/85 ring-1 ring-white/25 backdrop-blur-md transition hover:bg-white/10 hover:text-white focus-visible:outline-white"
+          >
+            {d.cv.lp.simulate}
+          </Link>
         </motion.div>
+        {proof && (
+          <motion.div className="mt-6 max-w-2xl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.3, duration: 1 }}>
+            {proof}
+          </motion.div>
+        )}
       </div>
 
       <motion.p

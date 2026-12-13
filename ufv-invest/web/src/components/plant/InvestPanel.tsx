@@ -12,6 +12,7 @@ import { useTx } from "@/lib/web3/useTx";
 import { useNowSec } from "@/lib/useNow";
 import { shortAddr } from "@/lib/fmt";
 import { useT } from "@/i18n/client";
+import { track } from "@/lib/analytics";
 import { ConnectButton } from "@/components/wallet/ConnectButton";
 import { KycForm } from "@/components/wallet/KycForm";
 import { Badge, buttonClass, cx, Notice } from "@/components/ui";
@@ -300,7 +301,11 @@ export function InvestPanel({
                   <button
                     className={cx(buttonClass.primary, "w-full")}
                     disabled={tx.busy || (balance !== undefined && balance < cost)}
-                    onClick={async () => (await tx.run(ip.lbl.approve, { address: c.paymentToken!, abi: erc20Abi, functionName: "approve", args: [offering, cost] })) && after()}
+                    onClick={async () => {
+                      // início do funil de compra: primeira transação (aprovação do USDT)
+                      track("invest_start", { slug, cotas, tipo: "approve" });
+                      if (await tx.run(ip.lbl.approve, { address: c.paymentToken!, abi: erc20Abi, functionName: "approve", args: [offering, cost] })) after();
+                    }}
                   >
                     {t(ip.approve, { v: fmtU(cost) })}
                   </button>
@@ -309,7 +314,13 @@ export function InvestPanel({
                 <button
                   className={cx(buttonClass.primary, "w-full")}
                   disabled={tx.busy || cotas < minCotas || cost === undefined || (balance !== undefined && balance < cost)}
-                  onClick={async () => (await tx.run(ip.lbl.invest, { address: offering, abi: offeringAbi, functionName: "commit", args: [BigInt(cotas)] })) && after()}
+                  onClick={async () => {
+                    track("invest_start", { slug, cotas, tipo: "commit" });
+                    if (await tx.run(ip.lbl.invest, { address: offering, abi: offeringAbi, functionName: "commit", args: [BigInt(cotas)] })) {
+                      track("invest_success", { slug, cotas });
+                      after();
+                    }
+                  }}
                 >
                   {allowance !== undefined && cost !== undefined && allowance >= cost ? ip.step2 : ""}
                   {t(ip.investN, { n: num(cotas) })}

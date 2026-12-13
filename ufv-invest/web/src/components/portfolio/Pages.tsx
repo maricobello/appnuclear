@@ -249,7 +249,7 @@ export function SupportPage() {
           </Link>
         </Card>
       </div>
-      <InterestDialog open={open} onClose={() => setOpen(false)} tipo="suporte" />
+      <InterestDialog open={open} onClose={() => setOpen(false)} tipo="suporte" source="suporte" />
     </div>
   );
 }

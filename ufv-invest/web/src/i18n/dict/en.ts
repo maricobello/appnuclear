@@ -461,7 +461,8 @@ export const en: Dict = {
       "tx": "Transactions",
       "docs": "Documents",
       "profile": "Profile",
-      "support": "Support"
+      "support": "Support",
+      "report": "Report"
     },
     "logout": "Sign out",
     "demoName": "Investor (demo)",
@@ -672,6 +673,80 @@ export const en: Dict = {
     "title": "Something went wrong",
     "text": "This page couldn’t load right now. Please try again shortly.",
     "retry": "Try again"
+  },
+  "rel": {
+    "meta": "Performance report",
+    "title": "Performance report",
+    "sub": "Your advisor explains how your portfolio is doing and suggests next steps.",
+    "download": "Download PDF report",
+    "downloading": "Generating PDF…",
+    "downloaded": "Report downloaded.",
+    "signIn": "Confirm session and download PDF",
+    "signInHint": "For security, the portfolio PDF is only generated after you sign the login message (SIWE), with no gas fee.",
+    "demoPdf": "The demo PDF uses sample data and is marked as such on every page.",
+    "errAuth": "Session expired. Confirm the session with your wallet and try again.",
+    "errRate": "Too many requests. Please wait a minute.",
+    "errGeneric": "Could not generate the PDF right now. Please try again shortly.",
+    "loading": "Reading your wallet…"
+  },
+  "cv": {
+    "lp": {
+      "cta": "Invest now",
+      "simulate": "Simulate returns"
+    },
+    "proof": {
+      "aria": "Verifiable platform facts",
+      "plants": "{n} plants listed",
+      "illustrative": "illustrative projects",
+      "mwp": "{v} MWp of capacity",
+      "open": "{n} open offerings",
+      "contracts": "Contracts verifiable on BNB Chain",
+      "contractsSoon": "Contracts on BNB Chain, addresses published at launch",
+      "audit": "Auditable report with SHA-256",
+      "cvm": "Notices and rules under CVM Resolution 88"
+    },
+    "vit": {
+      "simulate": "Simulate an investment"
+    },
+    "sticky": {
+      "aria": "Invest in this plant",
+      "price": "Share at {v}",
+      "monthly": "≈ {v}/month per share",
+      "invest": "Invest",
+      "simulate": "Simulate"
+    },
+    "trust": {
+      "title": "Transparency and security",
+      "contract": "Token contract verifiable on BscScan",
+      "contractSoon": "Contract addresses published here at deployment",
+      "report": "Audit report with SHA-256 hash",
+      "verify": "Check authenticity on Verify",
+      "cvm": "Withdrawal within 5 days, modelled on CVM Resolution 88"
+    },
+    "lm": {
+      "title": "Get this simulation by email",
+      "text": "We send the simulation summary with the plant’s audit report. No commitment, no spam.",
+      "email": "Your email",
+      "consent": "I authorize Aferi Capital to send me this simulation and contact me about it. I can ask for my data to be deleted at any time.",
+      "submit": "Send it to me",
+      "done": "Done! The simulation will be sent to {email}.",
+      "download": "Download the plant report now (PDF)"
+    },
+    "form": {
+      "errEmail": "Enter a valid email, such as name@example.com.",
+      "errName": "Use at least 2 letters or leave it blank.",
+      "errPhone": "Use only digits, spaces and ( ) + -.",
+      "errCotas": "Enter a whole number from 1.",
+      "errConsent": "Tick the authorization so we can reply.",
+      "required": "Only email and authorization are required.",
+      "nameOpt": "What should we call you?",
+      "more": "Add phone and message",
+      "sending": "Sending…",
+      "next": "Meanwhile, you can:",
+      "nextSim": "Simulate returns",
+      "nextReport": "Download the plant report",
+      "nextPlants": "See open plants"
+    }
   },
   "sec": {
     "botFailed": "We couldn’t confirm you’re not a robot. Please try sending again."

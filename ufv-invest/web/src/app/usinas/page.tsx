@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getAllAnalyses, summarize } from "@/lib/analysis";
-import { Container } from "@/components/ui";
+import { buttonClass, Container, cx } from "@/components/ui";
 import { PlantCard } from "@/components/aferi/PlantCard";
 import { UsinasExplorer } from "@/components/aferi/UsinasExplorer";
 import { WalletBanner } from "@/components/aferi/WalletBanner";
 import { PageBackdrop } from "@/components/PageBackdrop";
+import { TrustStrip } from "@/components/conversion/TrustStrip";
+import { TrackLink } from "@/components/conversion/Track";
 import { getT } from "@/i18n/server";
 import hero from "@/assets/lp/hero.jpg";
 
@@ -30,8 +32,14 @@ export default async function UsinasPage() {
             <h1 className="text-gradient mt-2 text-[44px] font-semibold leading-none tracking-[-0.03em] sm:text-[56px]">{d.vit.h1}</h1>
             <p className="mt-3 text-[16px] text-ink-2">{d.vit.sub}</p>
           </div>
-          <p className="text-[13px] text-muted tnum">{t(d.vit.count, { n: all.length })}</p>
+          <div className="flex flex-col items-start gap-2 sm:items-end">
+            <TrackLink href="/simulador" source="vitrine-simulate" className={cx(buttonClass.secondary, "py-2")}>
+              {d.cv.vit.simulate}
+            </TrackLink>
+            <p className="text-[13px] text-muted tnum">{t(d.vit.count, { n: all.length })}</p>
+          </div>
         </div>
+        <TrustStrip className="mt-5" />
         <div className="mt-8">
           <Suspense fallback={<div className="h-[640px]" />}>
             <UsinasExplorer items={all} cards={cards} />

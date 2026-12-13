@@ -13,6 +13,8 @@ import { Stepper } from "./Stepper";
 import { PhotoPlaceholder } from "./PhotoPlaceholder";
 import { FlowSteps } from "./FlowSteps";
 import { InterestDialog } from "./InterestDialog";
+import { LeadMagnet } from "@/components/conversion/LeadMagnet";
+import { track } from "@/lib/analytics";
 
 
 export function SimulatorView({ items }: { items: PlantSummary[] }) {
@@ -124,6 +126,7 @@ export function SimulatorView({ items }: { items: PlantSummary[] }) {
                 className={cx(buttonClass.primary, "mt-5 w-full py-3")}
                 onClick={() => {
                   setSimulated(true);
+                  track("simulate", { slug: p.slug, cotas: n });
                   router.replace(`/simulador?usina=${p.slug}&cotas=${n}`, { scroll: false });
                   setTimeout(() => results.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
                 }}
@@ -177,8 +180,9 @@ export function SimulatorView({ items }: { items: PlantSummary[] }) {
             {sm.withWallet}
           </a>
         </Card>
+        <LeadMagnet key={p.slug} slug={p.slug} name={p.name} cotas={n} totalBRL={total} monthlyBRL={monthly} />
       </aside>
-      <InterestDialog open={interest} onClose={() => setInterest(false)} usina={{ slug: p.slug, name: p.name }} cotas={n} />
+      <InterestDialog open={interest} onClose={() => setInterest(false)} usina={{ slug: p.slug, name: p.name }} cotas={n} source="simulador" />
     </div>
   );
 }
