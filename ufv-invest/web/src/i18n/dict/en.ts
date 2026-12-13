@@ -81,7 +81,9 @@ export const en: Dict = {
   },
   "sold": {
     "label": "{p}% sold",
-    "aria": "{p}% of shares acquired"
+    "aria": "{p}% of shares acquired",
+    "soon": "Funding opens at launch",
+    "closed": "Offering closed"
   },
   "exp": {
     "searchLabel": "Search plant or city",
@@ -1182,7 +1184,7 @@ export const en: Dict = {
       "many": "{n} shares",
       "projTitle": "Projected return for this amount",
       "monthly": "Projected monthly income",
-      "year": "Over 12 months (projected)",
+      "year": "Per year (projected average)",
       "irr": "Projected yield",
       "irrV": "{r} p.a.",
       "cvm": "Projection from the plant’s generation model, before taxes. Not a promise or guarantee of returns.",
@@ -1258,7 +1260,7 @@ export const en: Dict = {
       "unknown": "The operation could not be completed. Try again; if it persists, contact the team."
     },
     "box": {
-      "year": "Over 12 months (projected)*",
+      "year": "Per year (projected average)*",
       "soon": "Contracts being published: simulate now and get notified at launch.",
       "safe": "Paid straight from your wallet · exact-amount approval"
     },

@@ -83,7 +83,7 @@ export async function DecisionSummary({ a, now, live }: { a: PlantAnalysis; now:
 
           <div className="grid min-w-0 grid-cols-2 gap-3 content-start">
             <Kpi label={x.monthly} value={f.brl(fin.perCota.avgMonthlyIncomeBRL)} hint={x.monthlyHint} tone="good" />
-            <Kpi label={x.payback} value={fin.paybackYears != null ? f.nYears(Math.ceil(fin.paybackYears)) : "—"} hint={x.paybackHint} />
+            <Kpi label={x.payback} value={fin.paybackYears != null ? f.years(fin.paybackYears) : "—"} hint={x.paybackHint} />
             <Kpi label={x.price} value={f.brl(tok.cotaPriceBRL, 0)} hint={t(x.min, { v: f.brl(minCotas * tok.cotaPriceBRL, 0) })} />
             <Kpi label={x.term} value={f.nYears(plant.finance.horizonYears)} hint={x.termHint} />
           </div>

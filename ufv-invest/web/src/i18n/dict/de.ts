@@ -81,7 +81,9 @@ export const de: Dict = {
   },
   "sold": {
     "label": "{p} % verkauft",
-    "aria": "{p} % der Anteile erworben"
+    "aria": "{p} % der Anteile erworben",
+    "soon": "Zeichnung startet zum Launch",
+    "closed": "Angebot geschlossen"
   },
   "exp": {
     "searchLabel": "Park oder Stadt suchen",
@@ -1182,7 +1184,7 @@ export const de: Dict = {
       "many": "{n} Anteile",
       "projTitle": "Prognostizierte Rendite für diesen Betrag",
       "monthly": "Prognostiziertes Monatseinkommen",
-      "year": "In 12 Monaten (Prognose)",
+      "year": "Pro Jahr (prognostizierter Durchschnitt)",
       "irr": "Prognostizierte Rendite",
       "irrV": "{r} p. a.",
       "cvm": "Prognose aus dem Erzeugungsmodell des Parks, vor Steuern. Keine Zusage oder Garantie einer Rendite.",
@@ -1258,7 +1260,7 @@ export const de: Dict = {
       "unknown": "Der Vorgang konnte nicht abgeschlossen werden. Erneut versuchen; bei Fortbestehen das Team kontaktieren."
     },
     "box": {
-      "year": "In 12 Monaten (Prognose)*",
+      "year": "Pro Jahr (prognostizierter Durchschnitt)*",
       "soon": "Verträge werden veröffentlicht: jetzt simulieren und zum Start benachrichtigt werden.",
       "safe": "Zahlung direkt aus Ihrer Wallet · Freigabe des exakten Betrags"
     },

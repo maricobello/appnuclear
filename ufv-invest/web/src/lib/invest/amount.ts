@@ -69,7 +69,7 @@ export function amountIssue(p: {
 export interface Projection {
   /** renda média mensal projetada (R$) */
   monthly: number;
-  /** soma projetada em 12 meses (R$) */
+  /** renda anual média projetada (R$) = média mensal × 12; NÃO é a renda do 1º ano */
   year: number;
   /** valor investido (R$, pelo preço de referência da cota) */
   invested: number;

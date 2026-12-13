@@ -60,6 +60,8 @@ card.payback|Retorno em|Payback in|Retorno en|Retour en|Amortisation in|回本�
 card.ppa|PPA ativo|Active PPA|PPA activo|PPA actif|Aktiver PPA|PPA 生效中|PPA 締結済み
 sold.label|{p}% vendido|{p}% sold|{p}% vendido|{p} % vendu|{p} % verkauft|已售 {p}%|{p}% 販売済み
 sold.aria|{p}% das cotas adquiridas|{p}% of shares acquired|{p}% de las participaciones adquiridas|{p} % des parts acquises|{p} % der Anteile erworben|已认购 {p}% 份额|持分の {p}% が取得済み
+sold.soon|Captação abre no lançamento|Funding opens at launch|La captación abre en el lanzamiento|Collecte ouverte au lancement|Zeichnung startet zum Launch|募集将在上线时开放|募集は公開時に開始
+sold.closed|Oferta encerrada|Offering closed|Oferta cerrada|Offre clôturée|Angebot geschlossen|募集已结束|募集終了
 exp.searchLabel|Buscar usina ou cidade|Search plant or city|Buscar planta o ciudad|Rechercher une centrale ou une ville|Park oder Stadt suchen|搜索电站或城市|発電所・都市を検索
 exp.filters|Filtros|Filters|Filtros|Filtres|Filter|筛选|絞り込み
 exp.sortBy|Ordenar por|Sort by|Ordenar por|Trier par|Sortieren nach|排序方式|並び替え

@@ -16,6 +16,15 @@ export function SoldBar(p: Props & { className?: string }) {
   const s = useStats(p);
   const { d, t } = useT();
   const pct = Math.round(s.pct);
+  // Sem leitura do contrato publicado, não há venda real para mostrar: nada de "% vendido" ilustrativo
+  // (mesma regra do painel da usina e da caixa de investir).
+  if (s.source !== "onchain") {
+    return (
+      <div className={p.className}>
+        <span className="text-[12px] font-medium text-muted">{p.status === "encerrada" ? d.sold.closed : d.sold.soon}</span>
+      </div>
+    );
+  }
   return (
     <div className={p.className}>
       <div className="flex items-center gap-3">

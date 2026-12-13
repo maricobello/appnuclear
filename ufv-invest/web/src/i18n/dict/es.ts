@@ -81,7 +81,9 @@ export const es: Dict = {
   },
   "sold": {
     "label": "{p}% vendido",
-    "aria": "{p}% de las participaciones adquiridas"
+    "aria": "{p}% de las participaciones adquiridas",
+    "soon": "La captación abre en el lanzamiento",
+    "closed": "Oferta cerrada"
   },
   "exp": {
     "searchLabel": "Buscar planta o ciudad",
@@ -1182,7 +1184,7 @@ export const es: Dict = {
       "many": "{n} participaciones",
       "projTitle": "Retorno proyectado para este monto",
       "monthly": "Ingreso mensual proyectado",
-      "year": "En 12 meses (proyectado)",
+      "year": "Por año (promedio proyectado)",
       "irr": "Rentabilidad proyectada",
       "irrV": "{r} anual",
       "cvm": "Proyección del modelo de generación de la planta, antes de impuestos. No es promesa ni garantía de rentabilidad.",
@@ -1258,7 +1260,7 @@ export const es: Dict = {
       "unknown": "No se pudo completar la operación. Inténtalo de nuevo; si persiste, habla con el equipo."
     },
     "box": {
-      "year": "En 12 meses (proyectado)*",
+      "year": "Por año (promedio proyectado)*",
       "soon": "Contratos en publicación: simula ahora y recibe aviso en la apertura.",
       "safe": "Pago directo desde tu billetera · aprobación del monto exacto"
     },

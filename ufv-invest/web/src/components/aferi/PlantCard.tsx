@@ -70,7 +70,7 @@ export function PlantCard({ s, priority = false }: { s: PlantSummary; cta?: "out
           </div>
           <div className="bg-surface px-3 py-2.5">
             <dt className="text-muted">{d.card.payback}</dt>
-            <dd className="mt-0.5 font-semibold text-ink tnum">{s.paybackYears != null ? f.nYears(Math.ceil(s.paybackYears)) : "—"}</dd>
+            <dd className="mt-0.5 font-semibold text-ink tnum">{s.paybackYears != null ? f.years(s.paybackYears) : "—"}</dd>
           </div>
         </dl>
         <SoldBar slug={s.slug} total={s.totalCotas} demoSold={s.demoSoldCotas} status={s.status} className="mt-auto pt-5" />

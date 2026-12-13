@@ -26,7 +26,7 @@ export function Kpi({ label, value, hint, tone = "default", className }: { label
   return (
     <div className={cx("min-w-0 rounded-xl border border-line bg-surface-2/60 px-3.5 py-3", className)}>
       <div className="text-[12px] font-medium text-muted">{label}</div>
-      <div className={cx("mt-1 truncate text-[19px] font-semibold leading-tight tnum", tone === "good" ? "text-good" : tone === "warning" ? "text-warning" : "text-ink")}>{value}</div>
+      <div className={cx("mt-1 text-pretty text-[19px] font-semibold leading-tight tnum", tone === "good" ? "text-good" : tone === "warning" ? "text-warning" : "text-ink")}>{value}</div>
       {hint && <div className="mt-0.5 text-[12px] text-muted">{hint}</div>}
     </div>
   );

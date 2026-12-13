@@ -79,7 +79,9 @@ export const pt = {
   },
   "sold": {
     "label": "{p}% vendido",
-    "aria": "{p}% das cotas adquiridas"
+    "aria": "{p}% das cotas adquiridas",
+    "soon": "Captação abre no lançamento",
+    "closed": "Oferta encerrada"
   },
   "exp": {
     "searchLabel": "Buscar usina ou cidade",
@@ -1180,7 +1182,7 @@ export const pt = {
       "many": "{n} cotas",
       "projTitle": "Retorno projetado para este valor",
       "monthly": "Renda mensal projetada",
-      "year": "Em 12 meses (projetado)",
+      "year": "Por ano (média projetada)",
       "irr": "Rentabilidade projetada",
       "irrV": "{r} a.a.",
       "cvm": "Projeção do modelo de geração da usina, antes de impostos. Não é promessa nem garantia de rentabilidade.",
@@ -1256,7 +1258,7 @@ export const pt = {
       "unknown": "Não foi possível concluir a operação. Tente de novo; se persistir, fale com a equipe."
     },
     "box": {
-      "year": "Em 12 meses (projetado)*",
+      "year": "Por ano (média projetada)*",
       "soon": "Contratos em publicação: simule agora e seja avisado na abertura.",
       "safe": "Pagamento direto da sua carteira · aprovação do valor exato"
     },

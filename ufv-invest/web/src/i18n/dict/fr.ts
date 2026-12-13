@@ -81,7 +81,9 @@ export const fr: Dict = {
   },
   "sold": {
     "label": "{p} % vendu",
-    "aria": "{p} % des parts acquises"
+    "aria": "{p} % des parts acquises",
+    "soon": "Collecte ouverte au lancement",
+    "closed": "Offre clôturée"
   },
   "exp": {
     "searchLabel": "Rechercher une centrale ou une ville",
@@ -1182,7 +1184,7 @@ export const fr: Dict = {
       "many": "{n} parts",
       "projTitle": "Rendement projeté pour ce montant",
       "monthly": "Revenu mensuel projeté",
-      "year": "Sur 12 mois (projeté)",
+      "year": "Par an (moyenne projetée)",
       "irr": "Rentabilité projetée",
       "irrV": "{r} par an",
       "cvm": "Projection issue du modèle de production de la centrale, avant impôts. Ni promesse ni garantie de rendement.",
@@ -1258,7 +1260,7 @@ export const fr: Dict = {
       "unknown": "L’opération n’a pas pu aboutir. Réessayez ; si cela persiste, contactez l’équipe."
     },
     "box": {
-      "year": "Sur 12 mois (projeté)*",
+      "year": "Par an (moyenne projetée)*",
       "soon": "Contrats en cours de publication : simulez maintenant et soyez prévenu à l’ouverture.",
       "safe": "Paiement direct depuis votre portefeuille · approbation du montant exact"
     },
