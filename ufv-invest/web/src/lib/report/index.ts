@@ -65,7 +65,7 @@ const FONT_FILES = {
 type FontBytes = Record<keyof typeof FONT_FILES, Uint8Array>;
 let fontBytesPromise: Promise<FontBytes> | null = null;
 
-function loadFontBytes(): Promise<FontBytes> {
+export function loadFontBytes(): Promise<FontBytes> {
   if (!fontBytesPromise) {
     const dir = path.join(process.cwd(), "src/lib/report/fonts");
     fontBytesPromise = Promise.all(
@@ -233,7 +233,7 @@ function drawChrome(ctx: ReportContext): void {
 }
 
 /** Marca "Aferi Capital" com um sol estilizado */
-function drawLogo(l: Layout, x: number, cy: number): void {
+export function drawLogo(l: Layout, x: number, cy: number): void {
   // marca Aferi Capital: "A" geométrico (traços) com folha verde
   const h = 10;
   l.line(x + 1, cy + h / 2, x + 5.5, cy - h / 2, { color: C.white, width: 2.2, round: true });

@@ -464,7 +464,8 @@ export const de: Dict = {
       "tx": "Transaktionen",
       "docs": "Dokumente",
       "profile": "Profil",
-      "support": "Support"
+      "support": "Support",
+      "report": "Bericht"
     },
     "logout": "Abmelden",
     "demoName": "Anleger (Demo)",
@@ -670,5 +671,79 @@ export const de: Dict = {
     "title": "Etwas ist schiefgelaufen",
     "text": "Diese Seite konnte gerade nicht geladen werden. Bitte gleich erneut versuchen.",
     "retry": "Erneut versuchen"
+  },
+  "rel": {
+    "meta": "Performance-Bericht",
+    "title": "Performance-Bericht",
+    "sub": "Ihr Berater erklärt die Entwicklung Ihres Portfolios und schlägt nächste Schritte vor.",
+    "download": "PDF-Bericht herunterladen",
+    "downloading": "PDF wird erstellt…",
+    "downloaded": "Bericht heruntergeladen.",
+    "signIn": "Sitzung bestätigen und PDF laden",
+    "signInHint": "Aus Sicherheitsgründen wird das Portfolio-PDF erst nach Signatur der Login-Nachricht (SIWE) erstellt – ohne Gasgebühr.",
+    "demoPdf": "Das Demo-PDF nutzt Beispieldaten und ist auf jeder Seite so gekennzeichnet.",
+    "errAuth": "Sitzung abgelaufen. Bestätigen Sie die Sitzung mit Ihrer Wallet und versuchen Sie es erneut.",
+    "errRate": "Zu viele Anfragen. Bitte eine Minute warten.",
+    "errGeneric": "Das PDF konnte gerade nicht erstellt werden. Bitte gleich erneut versuchen.",
+    "loading": "Wallet wird gelesen…"
+  },
+  "cv": {
+    "lp": {
+      "cta": "Jetzt investieren",
+      "simulate": "Rendite berechnen"
+    },
+    "proof": {
+      "aria": "Überprüfbare Plattformdaten",
+      "plants": "{n} Solarparks im Angebot",
+      "illustrative": "Beispielprojekte",
+      "mwp": "{v} MWp Leistung",
+      "open": "{n} offene Angebote",
+      "contracts": "Auf der BNB Chain überprüfbare Verträge",
+      "contractsSoon": "Verträge auf der BNB Chain, Adressen werden zum Start veröffentlicht",
+      "audit": "Prüfbarer Bericht mit SHA-256",
+      "cvm": "Hinweise und Regeln gemäß CVM-Resolution 88"
+    },
+    "vit": {
+      "simulate": "Investition berechnen"
+    },
+    "sticky": {
+      "aria": "In diesen Solarpark investieren",
+      "price": "Anteil zu {v}",
+      "monthly": "≈ {v}/Monat pro Anteil",
+      "invest": "Investieren",
+      "simulate": "Berechnen"
+    },
+    "trust": {
+      "title": "Transparenz und Sicherheit",
+      "contract": "Token-Vertrag auf BscScan überprüfbar",
+      "contractSoon": "Vertragsadressen werden hier beim Deployment veröffentlicht",
+      "report": "Prüfbericht mit SHA-256-Hash",
+      "verify": "Echtheit unter „Prüfen“ kontrollieren",
+      "cvm": "Widerruf innerhalb von 5 Tagen nach dem Vorbild der CVM-Resolution 88"
+    },
+    "lm": {
+      "title": "Diese Simulation per E-Mail erhalten",
+      "text": "Wir senden die Zusammenfassung mit dem Prüfbericht des Solarparks. Unverbindlich und ohne Spam.",
+      "email": "Ihre E-Mail",
+      "consent": "Ich erlaube Aferi Capital, mir diese Simulation zu senden und mich dazu zu kontaktieren. Ich kann jederzeit die Löschung meiner Daten verlangen.",
+      "submit": "Per E-Mail erhalten",
+      "done": "Fertig! Die Simulation wird an {email} gesendet.",
+      "download": "Bericht des Solarparks jetzt laden (PDF)"
+    },
+    "form": {
+      "errEmail": "Geben Sie eine gültige E-Mail ein, z. B. name@beispiel.de.",
+      "errName": "Mindestens 2 Buchstaben oder leer lassen.",
+      "errPhone": "Nur Ziffern, Leerzeichen und ( ) + -.",
+      "errCotas": "Geben Sie eine ganze Zahl ab 1 ein.",
+      "errConsent": "Bitte die Einwilligung ankreuzen, damit wir antworten können.",
+      "required": "Nur E-Mail und Einwilligung sind Pflicht.",
+      "nameOpt": "Wie dürfen wir Sie nennen?",
+      "more": "Telefon und Nachricht hinzufügen",
+      "sending": "Wird gesendet…",
+      "next": "In der Zwischenzeit können Sie:",
+      "nextSim": "Rendite berechnen",
+      "nextReport": "Bericht des Solarparks laden",
+      "nextPlants": "Offene Solarparks ansehen"
+    }
   }
 };

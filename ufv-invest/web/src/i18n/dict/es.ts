@@ -464,7 +464,8 @@ export const es: Dict = {
       "tx": "Transacciones",
       "docs": "Documentos",
       "profile": "Perfil",
-      "support": "Soporte"
+      "support": "Soporte",
+      "report": "Informe"
     },
     "logout": "Salir",
     "demoName": "Inversor (demostración)",
@@ -670,5 +671,79 @@ export const es: Dict = {
     "title": "Algo salió mal",
     "text": "No se pudo cargar esta página ahora. Inténtalo de nuevo en unos instantes.",
     "retry": "Intentar de nuevo"
+  },
+  "rel": {
+    "meta": "Informe de desempeño",
+    "title": "Informe de desempeño",
+    "sub": "Tu asesor explica el desempeño de tu cartera y sugiere los próximos pasos.",
+    "download": "Descargar informe en PDF",
+    "downloading": "Generando el PDF…",
+    "downloaded": "Informe descargado.",
+    "signIn": "Confirmar sesión y descargar PDF",
+    "signInHint": "Por seguridad, el PDF de la cartera solo se genera tras firmar el mensaje de inicio de sesión (SIWE), sin costo de gas.",
+    "demoPdf": "El PDF de la demostración usa datos ficticios y está marcado como tal en todas las páginas.",
+    "errAuth": "Sesión expirada. Confirma la sesión con tu billetera e inténtalo de nuevo.",
+    "errRate": "Demasiadas solicitudes. Espera un minuto.",
+    "errGeneric": "No se pudo generar el PDF ahora. Inténtalo de nuevo en unos instantes.",
+    "loading": "Leyendo tu billetera…"
+  },
+  "cv": {
+    "lp": {
+      "cta": "Invertir ahora",
+      "simulate": "Simular rendimiento"
+    },
+    "proof": {
+      "aria": "Datos verificables de la plataforma",
+      "plants": "{n} plantas en la vitrina",
+      "illustrative": "proyectos ilustrativos",
+      "mwp": "{v} MWp de potencia",
+      "open": "{n} ofertas abiertas",
+      "contracts": "Contratos verificables en BNB Chain",
+      "contractsSoon": "Contratos en BNB Chain, direcciones publicadas en el lanzamiento",
+      "audit": "Informe auditable con SHA-256",
+      "cvm": "Avisos y reglas de la Resolución CVM 88"
+    },
+    "vit": {
+      "simulate": "Simular inversión"
+    },
+    "sticky": {
+      "aria": "Invertir en esta planta",
+      "price": "Participación de {v}",
+      "monthly": "≈ {v}/mes por participación",
+      "invest": "Invertir",
+      "simulate": "Simular"
+    },
+    "trust": {
+      "title": "Transparencia y seguridad",
+      "contract": "Contrato del token verificable en BscScan",
+      "contractSoon": "Direcciones de los contratos publicadas aquí al implementarse",
+      "report": "Informe de auditoría con hash SHA-256",
+      "verify": "Comprueba la autenticidad en Verificar",
+      "cvm": "Desistimiento en hasta 5 días, según el modelo de la Resolución CVM 88"
+    },
+    "lm": {
+      "title": "Recibe esta simulación por correo",
+      "text": "Enviamos el resumen de la simulación con el informe de auditoría de la planta. Sin compromiso y sin spam.",
+      "email": "Tu correo electrónico",
+      "consent": "Autorizo a Aferi Capital a enviarme esta simulación y a contactarme al respecto. Puedo pedir la eliminación de mis datos en cualquier momento.",
+      "submit": "Recibir por correo",
+      "done": "¡Listo! La simulación se enviará a {email}.",
+      "download": "Descargar ahora el informe de la planta (PDF)"
+    },
+    "form": {
+      "errEmail": "Indica un correo válido, como nombre@ejemplo.com.",
+      "errName": "Usa al menos 2 letras o déjalo en blanco.",
+      "errPhone": "Usa solo números, espacios y los signos ( ) + -.",
+      "errCotas": "Indica una cantidad entera desde 1.",
+      "errConsent": "Marca la autorización para que podamos responder.",
+      "required": "Solo el correo y la autorización son obligatorios.",
+      "nameOpt": "¿Cómo te llamamos?",
+      "more": "Agregar teléfono y mensaje",
+      "sending": "Enviando…",
+      "next": "Mientras tanto, puedes:",
+      "nextSim": "Simular el rendimiento",
+      "nextReport": "Descargar el informe de la planta",
+      "nextPlants": "Ver las plantas abiertas"
+    }
   }
 };

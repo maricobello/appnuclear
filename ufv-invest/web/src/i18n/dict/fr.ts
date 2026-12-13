@@ -464,7 +464,8 @@ export const fr: Dict = {
       "tx": "Transactions",
       "docs": "Documents",
       "profile": "Profil",
-      "support": "Assistance"
+      "support": "Assistance",
+      "report": "Rapport"
     },
     "logout": "Se déconnecter",
     "demoName": "Investisseur (démo)",
@@ -670,5 +671,79 @@ export const fr: Dict = {
     "title": "Une erreur est survenue",
     "text": "Impossible de charger cette page pour le moment. Réessayez dans un instant.",
     "retry": "Réessayer"
+  },
+  "rel": {
+    "meta": "Rapport de performance",
+    "title": "Rapport de performance",
+    "sub": "Votre conseiller explique la performance de votre portefeuille et propose les prochaines étapes.",
+    "download": "Télécharger le rapport PDF",
+    "downloading": "Génération du PDF…",
+    "downloaded": "Rapport téléchargé.",
+    "signIn": "Confirmer la session et télécharger le PDF",
+    "signInHint": "Par sécurité, le PDF du portefeuille n’est généré qu’après la signature du message de connexion (SIWE), sans frais de gaz.",
+    "demoPdf": "Le PDF de démonstration utilise des données fictives, signalées sur chaque page.",
+    "errAuth": "Session expirée. Confirmez la session avec votre portefeuille et réessayez.",
+    "errRate": "Trop de demandes. Patientez une minute.",
+    "errGeneric": "Impossible de générer le PDF pour le moment. Réessayez dans un instant.",
+    "loading": "Lecture de votre portefeuille…"
+  },
+  "cv": {
+    "lp": {
+      "cta": "Investir maintenant",
+      "simulate": "Simuler le rendement"
+    },
+    "proof": {
+      "aria": "Données vérifiables de la plateforme",
+      "plants": "{n} centrales au catalogue",
+      "illustrative": "projets illustratifs",
+      "mwp": "{v} MWc de puissance",
+      "open": "{n} offres ouvertes",
+      "contracts": "Contrats vérifiables sur BNB Chain",
+      "contractsSoon": "Contrats sur BNB Chain, adresses publiées au lancement",
+      "audit": "Rapport vérifiable avec SHA-256",
+      "cvm": "Avertissements et règles de la résolution CVM 88"
+    },
+    "vit": {
+      "simulate": "Simuler un investissement"
+    },
+    "sticky": {
+      "aria": "Investir dans cette centrale",
+      "price": "Part à {v}",
+      "monthly": "≈ {v}/mois par part",
+      "invest": "Investir",
+      "simulate": "Simuler"
+    },
+    "trust": {
+      "title": "Transparence et sécurité",
+      "contract": "Contrat du jeton vérifiable sur BscScan",
+      "contractSoon": "Adresses des contrats publiées ici au déploiement",
+      "report": "Rapport d’audit avec empreinte SHA-256",
+      "verify": "Vérifiez l’authenticité sur Vérifier",
+      "cvm": "Rétractation sous 5 jours, sur le modèle de la résolution CVM 88"
+    },
+    "lm": {
+      "title": "Recevez cette simulation par e-mail",
+      "text": "Nous envoyons le résumé de la simulation avec le rapport d’audit de la centrale. Sans engagement ni spam.",
+      "email": "Votre e-mail",
+      "consent": "J’autorise Aferi Capital à m’envoyer cette simulation et à me contacter à ce sujet. Je peux demander la suppression de mes données à tout moment.",
+      "submit": "Recevoir par e-mail",
+      "done": "C’est fait ! La simulation sera envoyée à {email}.",
+      "download": "Télécharger le rapport de la centrale (PDF)"
+    },
+    "form": {
+      "errEmail": "Saisissez un e-mail valide, par exemple nom@exemple.com.",
+      "errName": "Au moins 2 lettres, ou laissez vide.",
+      "errPhone": "Uniquement des chiffres, des espaces et ( ) + -.",
+      "errCotas": "Indiquez un nombre entier à partir de 1.",
+      "errConsent": "Cochez l’autorisation pour que nous puissions répondre.",
+      "required": "Seuls l’e-mail et l’autorisation sont obligatoires.",
+      "nameOpt": "Comment pouvons-nous vous appeler ?",
+      "more": "Ajouter téléphone et message",
+      "sending": "Envoi…",
+      "next": "En attendant, vous pouvez :",
+      "nextSim": "Simuler le rendement",
+      "nextReport": "Télécharger le rapport de la centrale",
+      "nextPlants": "Voir les centrales ouvertes"
+    }
   }
 };

@@ -41,7 +41,8 @@ export function geometricMeanPct(pathPct: number[]): number {
   return (g ** (1 / pathPct.length) - 1) * 100;
 }
 
-function poupancaAnnualPct(selicPct: number): number {
+/** Rendimento anual da poupança para uma Selic (Lei 12.703/2012, TR ≈ 0), % a.a. */
+export function poupancaAnnualPct(selicPct: number): number {
   return selicPct > POUPANCA_SELIC_THRESHOLD_PCT ? (1.005 ** 12 - 1) * 100 : 0.7 * selicPct;
 }
 

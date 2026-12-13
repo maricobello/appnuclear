@@ -464,7 +464,8 @@ export const zh: Dict = {
       "tx": "交易记录",
       "docs": "文件",
       "profile": "个人资料",
-      "support": "支持"
+      "support": "支持",
+      "report": "报告"
     },
     "logout": "退出",
     "demoName": "投资者（演示）",
@@ -670,5 +671,79 @@ export const zh: Dict = {
     "title": "出错了",
     "text": "暂时无法加载此页面，请稍后重试。",
     "retry": "重试"
+  },
+  "rel": {
+    "meta": "业绩报告",
+    "title": "业绩报告",
+    "sub": "您的顾问解读投资组合表现并建议下一步行动。",
+    "download": "下载 PDF 报告",
+    "downloading": "正在生成 PDF…",
+    "downloaded": "报告已下载。",
+    "signIn": "确认会话并下载 PDF",
+    "signInHint": "为了安全，只有在您签署登录消息（SIWE）后才会生成投资组合 PDF，无需 Gas 费用。",
+    "demoPdf": "演示 PDF 使用示例数据，并在每一页上标注。",
+    "errAuth": "会话已过期。请用钱包确认会话后重试。",
+    "errRate": "请求过多，请稍候一分钟。",
+    "errGeneric": "暂时无法生成 PDF，请稍后再试。",
+    "loading": "正在读取您的钱包…"
+  },
+  "cv": {
+    "lp": {
+      "cta": "立即投资",
+      "simulate": "模拟收益"
+    },
+    "proof": {
+      "aria": "可验证的平台数据",
+      "plants": "{n} 座电站在售",
+      "illustrative": "示例项目",
+      "mwp": "装机 {v} MWp",
+      "open": "{n} 个开放认购",
+      "contracts": "可在 BNB Chain 上验证的合约",
+      "contractsSoon": "BNB Chain 合约，上线时公布地址",
+      "audit": "带 SHA-256 的可审计报告",
+      "cvm": "依据 CVM 第 88 号决议的提示与规则"
+    },
+    "vit": {
+      "simulate": "模拟投资"
+    },
+    "sticky": {
+      "aria": "投资此电站",
+      "price": "每份 {v}",
+      "monthly": "每份约 {v}/月",
+      "invest": "投资",
+      "simulate": "模拟"
+    },
+    "trust": {
+      "title": "透明与安全",
+      "contract": "可在 BscScan 上验证的代币合约",
+      "contractSoon": "合约部署后将在此公布地址",
+      "report": "带 SHA-256 哈希的审计报告",
+      "verify": "在“验证”页面核对真伪",
+      "cvm": "参照 CVM 第 88 号决议，可在 5 天内撤回"
+    },
+    "lm": {
+      "title": "通过电子邮件接收此模拟",
+      "text": "我们将发送模拟摘要及电站审计报告。无任何义务，不发垃圾邮件。",
+      "email": "您的电子邮件",
+      "consent": "我授权 Aferi Capital 向我发送此模拟并就此联系我。我可随时要求删除我的数据。",
+      "submit": "通过邮件接收",
+      "done": "完成！模拟结果将发送至 {email}。",
+      "download": "立即下载电站报告（PDF）"
+    },
+    "form": {
+      "errEmail": "请输入有效的电子邮件，例如 name@example.com。",
+      "errName": "至少 2 个字符，或留空。",
+      "errPhone": "仅可使用数字、空格及 ( ) + -。",
+      "errCotas": "请输入不小于 1 的整数。",
+      "errConsent": "请勾选授权，以便我们回复。",
+      "required": "仅电子邮件和授权为必填项。",
+      "nameOpt": "我们该如何称呼您？",
+      "more": "添加电话和留言",
+      "sending": "发送中…",
+      "next": "与此同时，您可以：",
+      "nextSim": "模拟收益",
+      "nextReport": "下载电站报告",
+      "nextPlants": "查看开放电站"
+    }
   }
 };
