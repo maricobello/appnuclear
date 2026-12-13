@@ -1106,5 +1106,180 @@ export const de: Dict = {
       "title": "Park-Dashboard wird erstellt…",
       "msg": "NASA POWER, PVGIS, IBGE und Zentralbank werden abgefragt und die Modelle berechnet."
     }
+  },
+  "ix": {
+    "s": {
+      "connect": {
+        "t": "Wallet verbinden",
+        "d": "Wählen Sie Ihre Wallet (Binance Wallet, MetaMask, Rabby…). Die Seite liest nur die öffentliche Adresse.",
+        "why": "Die Anteile bleiben in Ihrer Wallet: Aferi hat nie Zugriff auf Ihre Schlüssel."
+      },
+      "network": {
+        "t": "BNB-Chain-Netzwerk",
+        "d": "Ihre Wallet muss im {c} sein. Wir wechseln mit einem Klick.",
+        "why": "Die Verträge existieren nur in diesem Netzwerk: Anderswo zu signieren würde scheitern oder Geld falsch senden."
+      },
+      "siwe": {
+        "t": "Anmeldung per Signatur",
+        "d": "Signieren Sie eine Textnachricht (SIWE). Keine Transaktion, kein Geld wird bewegt.",
+        "why": "Sie beweist, dass die Wallet Ihnen gehört, bevor Sie persönliche Daten senden."
+      },
+      "kyc": {
+        "t": "Identitätsprüfung",
+        "d": "Name, Ausweis und E-Mail. Nach Freigabe steht Ihre Wallet im Investorenregister.",
+        "why": "Gesetzliche Pflicht (Geldwäscheprävention): Nur geprüfte Wallets erhalten Anteile."
+      },
+      "amount": {
+        "t": "Investitionsbetrag",
+        "d": "Wählen Sie die Anzahl der Anteile und sehen Sie die prognostizierte Rendite.",
+        "why": "Sie sehen den USDT-Betrag und den Real-Gegenwert vor jeder Signatur."
+      },
+      "approve": {
+        "t": "USDT freigeben",
+        "d": "Erlaubt dem Angebotsvertrag, genau den Investitionsbetrag zu nutzen.",
+        "why": "Der Token-Standard (ERC-20) verlangt diese Freigabe; wir fragen nie nach unbegrenzter Freigabe."
+      },
+      "commit": {
+        "t": "Investition bestätigen",
+        "d": "Überweist die USDT in die Verwahrung des Vertrags und reserviert Ihre Anteile.",
+        "why": "Das Geld bleibt bis zum Abschluss im Vertrag; Sie haben 5 Tage Widerrufsrecht."
+      },
+      "receipt": {
+        "t": "Beleg",
+        "d": "Nachweis auf der Blockchain und nächste Schritte.",
+        "why": "Jede Investition wird öffentlich erfasst und ist auf BscScan prüfbar."
+      }
+    },
+    "cost": {
+      "free": "Kostenlos",
+      "noGas": "Kostenlos · ohne Gas",
+      "platform": "Kostenlos · Aferi zahlt das Gas",
+      "gas": "Gas ≈ {v}",
+      "testBnb": "Test-BNB ohne echten Wert"
+    },
+    "progress": "Schritt {n} von {t}",
+    "progressAria": "Investitionsfortschritt",
+    "allSteps": "Alle Schritte und Kosten ansehen",
+    "stepsTitle": "So funktioniert die Investition",
+    "why": "Warum?",
+    "doneAria": "erledigt",
+    "demo": {
+      "badge": "Demo-Modus",
+      "title": "Angebot in Vorbereitung im {c}",
+      "text": "Die Verträge dieses Solarparks sind noch nicht veröffentlicht. Sie können schon jetzt simulieren und sich bei Start benachrichtigen lassen – unverbindlich und kostenlos.",
+      "cta": "Bei Start benachrichtigen",
+      "after": "Zum Start folgt die Investition diesen Schritten, direkt aus Ihrer Wallet."
+    },
+    "amt": {
+      "quick": "Schnellauswahl",
+      "one": "1 Anteil",
+      "many": "{n} Anteile",
+      "projTitle": "Prognostizierte Rendite für diesen Betrag",
+      "monthly": "Prognostiziertes Monatseinkommen",
+      "year": "In 12 Monaten (Prognose)",
+      "irr": "Prognostizierte Rendite",
+      "irrV": "{r} p. a.",
+      "cvm": "Prognose aus dem Erzeugungsmodell des Parks, vor Steuern. Keine Zusage oder Garantie einer Rendite.",
+      "issue": {
+        "zero": "Geben Sie die Anzahl der Anteile ein.",
+        "belowMin": "Mindestens {n} Anteile pro Investition.",
+        "aboveCap": "Höchstens {n} Anteile pro Investor (alle Investitionen zusammen).",
+        "soldOut": "In diesem Angebot sind noch {n} Anteile frei.",
+        "balance": "Nicht genug USDT für diesen Betrag."
+      },
+      "gasFaucet": "Kein Test-BNB für Gas? Hol es dir am offiziellen BNB-Chain-Faucet"
+    },
+    "pv": {
+      "title1": "Transaktionsvorschau 1 von 2 · Freigabe",
+      "title2": "Transaktionsvorschau 2 von 2 · Investition",
+      "contract": "Vertrag",
+      "action": "Aktion",
+      "approveAction": "Dem Angebot genau {v} freigeben",
+      "pay": "Sie zahlen",
+      "get": "Sie erhalten",
+      "getV": "{n} {s}-Anteile zum Angebotsabschluss",
+      "gas": "Netzwerkgebühr",
+      "verified": "geprüft",
+      "usdt": "USDT-Token",
+      "offering": "Angebot des Solarparks",
+      "check": "Ihre Wallet muss genau diesen Vertrag und Betrag anzeigen. Weicht etwas ab, lehnen Sie ab."
+    },
+    "sec": {
+      "title": "Ihre Sicherheit",
+      "domain": "Offizielle Domain: {h}. Prüfen Sie die Adressleiste.",
+      "domainBad": "Achtung: Diese Adresse ({h}) ist nicht die offizielle Domain ({o}). Verbinden Sie Ihre Wallet nicht.",
+      "seed": "Wir fragen nie nach Ihrer Wiederherstellungsphrase (Seed) oder Ihrem privaten Schlüssel.",
+      "sim": "Jede Transaktion wird vor dem Öffnen der Wallet simuliert, die Freigabe gilt immer für den exakten Betrag.",
+      "contracts": "Verträge mit der offiziellen Liste abgeglichen",
+      "checking": "Verträge werden im Netzwerk geprüft…",
+      "registry": "Investorenregister (KYC)",
+      "more": "So schützen wir Sie",
+      "blockedTitle": "Aus Sicherheitsgründen gesperrt",
+      "blockedText": "Der Angebotsvertrag im Netzwerk passt nicht zur offiziellen Adressliste. Es wird keine Transaktion angefordert. Kontaktieren Sie das Team, bevor Sie fortfahren."
+    },
+    "loadingKyc": "Ihre Registrierung wird auf der Blockchain geprüft…",
+    "resume": "Willkommen zurück: Wir machen mit Ihrer Investition von {n} dort weiter, wo Sie aufgehört haben.",
+    "resumeReset": "Neu beginnen",
+    "proof": "{n} Investoren · {p} % eingeworben",
+    "proof1": "1 Investor · {p} % eingeworben",
+    "siweBtn": "Mit Signatur anmelden (kostenlos)",
+    "siweNote": "Ihre Wallet zeigt eine Textnachricht von Aferi Capital. Die Signatur erlaubt keine Transaktion und bewegt kein Geld.",
+    "connectNote": "Noch keine Wallet? Im Verbindungsfenster stehen die empfohlenen – nur von der offiziellen Seite installieren.",
+    "rc": {
+      "title": "Investition bestätigt",
+      "sub": "Ihre Anteile sind reserviert und das Geld liegt in der Vertragsverwahrung.",
+      "cotas": "Reservierte Anteile",
+      "paid": "Gesendeter Betrag",
+      "tx": "Transaktion",
+      "block": "Block",
+      "withdraw": "Widerruf möglich bis",
+      "next": "Nächste Schritte",
+      "n1": "Verfolgen Sie das Angebot und Ihre Reservierung im Portfolio.",
+      "n2": "Nach Abschluss kommen die Anteile in Ihre Wallet und Erträge werden in USDT ausgeschüttet.",
+      "portfolio": "Im Portfolio ansehen",
+      "report": "Bericht des Solarparks laden (PDF)",
+      "more": "Mehr investieren"
+    },
+    "err": {
+      "rejected": "Sie haben in der Wallet abgebrochen. Nichts wurde gesendet, kein Geld hat Ihr Konto verlassen.",
+      "gas": "Nicht genug BNB für das Netzwerk-Gas. Fügen Sie etwas BNB hinzu und versuchen Sie es erneut.",
+      "balance": "Nicht genug USDT für diese Investition. Menge verringern oder USDT hinzufügen.",
+      "allowance": "Die USDT-Freigabe ist kleiner als die Investition. Geben Sie den exakten Betrag frei und versuchen Sie es erneut.",
+      "nonce": "In Ihrer Wallet hängt eine andere Transaktion. Warten Sie die Bestätigung ab (oder brechen Sie sie ab) und versuchen Sie es erneut.",
+      "wrongChain": "Ihre Wallet ist in einem anderen Netzwerk. Wechseln Sie zur BNB Chain und versuchen Sie es erneut.",
+      "network": "Netzwerkverbindung fehlgeschlagen. Prüfen Sie Ihre Internetverbindung und versuchen Sie es gleich erneut.",
+      "guard": "Gesperrt: Vertrag oder Betrag passen nicht zur offiziellen Liste. Nichts wurde gesendet.",
+      "unknown": "Der Vorgang konnte nicht abgeschlossen werden. Erneut versuchen; bei Fortbestehen das Team kontaktieren."
+    },
+    "box": {
+      "year": "In 12 Monaten (Prognose)*",
+      "soon": "Verträge werden veröffentlicht: jetzt simulieren und zum Start benachrichtigt werden.",
+      "safe": "Zahlung direkt aus Ihrer Wallet · Freigabe des exakten Betrags"
+    },
+    "mb": {
+      "from": "Ab {v}"
+    },
+    "banner": {
+      "seed": "Wir fragen nie nach Seed oder privatem Schlüssel"
+    }
+  },
+  "oc": {
+    "notDeployed": "Verträge noch nicht im {c} bereitgestellt.",
+    "soon": "Die Adressen werden hier veröffentlicht und sind auf BscScan prüfbar.",
+    "hash": "Fingerabdruck dieser Analyse (SHA-256):",
+    "issued": "Ausgegebene Anteile",
+    "issuedV": "{a} von {b}",
+    "distributed": "Ausgeschüttete Erträge",
+    "custody": "In Verwahrung im Angebot",
+    "investors": "Investoren",
+    "token": "Token",
+    "offering": "Angebot",
+    "registry": "KYC-Register",
+    "docs": "Im Vertrag registrierte Dokumente",
+    "noDocs": "Noch keine Dokumente registriert.",
+    "registered": "registriert am {d}",
+    "verify": "PDF-Bericht prüfen →",
+    "wiringOk": "Verträge mit der offiziellen Liste abgeglichen",
+    "wiringBad": "Achtung: Das Angebot im Netzwerk passt nicht zur offiziellen Adressliste."
   }
 };

@@ -1106,5 +1106,180 @@ export const fr: Dict = {
       "title": "Préparation du tableau de bord…",
       "msg": "Interrogation de NASA POWER, PVGIS, IBGE et de la Banque centrale, puis calcul des modèles."
     }
+  },
+  "ix": {
+    "s": {
+      "connect": {
+        "t": "Connecter le portefeuille",
+        "d": "Choisissez votre portefeuille (Binance Wallet, MetaMask, Rabby…). Le site ne lit que l’adresse publique.",
+        "why": "Les parts restent dans votre portefeuille : Aferi n’a jamais accès à vos clés."
+      },
+      "network": {
+        "t": "Réseau BNB Chain",
+        "d": "Votre portefeuille doit être sur {c}. Nous changeons en 1 clic.",
+        "why": "Les contrats n’existent que sur ce réseau : signer ailleurs échouerait ou enverrait les fonds au mauvais endroit."
+      },
+      "siwe": {
+        "t": "Connexion par signature",
+        "d": "Signez un message texte (SIWE). Ce n’est pas une transaction et aucun fonds ne bouge.",
+        "why": "Elle prouve que le portefeuille est à vous avant d’envoyer des données personnelles."
+      },
+      "kyc": {
+        "t": "Vérification d’identité",
+        "d": "Nom, pièce d’identité et e-mail. Une fois approuvé, votre portefeuille rejoint le registre des investisseurs.",
+        "why": "Obligation légale (lutte anti-blanchiment) : seuls les portefeuilles vérifiés reçoivent des parts."
+      },
+      "amount": {
+        "t": "Montant de l’investissement",
+        "d": "Choisissez le nombre de parts et voyez le rendement projeté.",
+        "why": "Vous voyez le total en USDT et l’équivalent en reais avant toute signature."
+      },
+      "approve": {
+        "t": "Autoriser l’USDT",
+        "d": "Autorise le contrat de l’offre à utiliser exactement le montant investi.",
+        "why": "La norme des jetons (ERC-20) exige cette autorisation ; nous ne demandons jamais d’approbation illimitée."
+      },
+      "commit": {
+        "t": "Confirmer l’investissement",
+        "d": "Envoie les USDT en dépôt dans le contrat et réserve vos parts.",
+        "why": "Les fonds restent dans le contrat jusqu’à la clôture ; vous avez 5 jours pour vous rétracter."
+      },
+      "receipt": {
+        "t": "Reçu",
+        "d": "Preuve sur la blockchain et prochaines étapes.",
+        "why": "Chaque investissement est enregistré publiquement et vérifiable sur BscScan."
+      }
+    },
+    "cost": {
+      "free": "Gratuit",
+      "noGas": "Gratuit · sans gaz",
+      "platform": "Gratuit · Aferi paie le gaz",
+      "gas": "Gaz ≈ {v}",
+      "testBnb": "BNB de test, sans valeur réelle"
+    },
+    "progress": "Étape {n} sur {t}",
+    "progressAria": "Progression de l’investissement",
+    "allSteps": "Voir toutes les étapes et les coûts",
+    "stepsTitle": "Comment se déroule l’investissement",
+    "why": "Pourquoi ?",
+    "doneAria": "terminée",
+    "demo": {
+      "badge": "Mode démonstration",
+      "title": "Offre en préparation sur {c}",
+      "text": "Les contrats de cette centrale ne sont pas encore publiés. Vous pouvez déjà simuler votre investissement et être averti à l’ouverture, sans engagement ni frais.",
+      "cta": "Prévenez-moi à l’ouverture",
+      "after": "À l’ouverture, l’investissement suit ces étapes, directement depuis votre portefeuille."
+    },
+    "amt": {
+      "quick": "Montants rapides",
+      "one": "1 part",
+      "many": "{n} parts",
+      "projTitle": "Rendement projeté pour ce montant",
+      "monthly": "Revenu mensuel projeté",
+      "year": "Sur 12 mois (projeté)",
+      "irr": "Rentabilité projetée",
+      "irrV": "{r} par an",
+      "cvm": "Projection issue du modèle de production de la centrale, avant impôts. Ni promesse ni garantie de rendement.",
+      "issue": {
+        "zero": "Indiquez le nombre de parts souhaité.",
+        "belowMin": "Minimum de {n} parts par investissement.",
+        "aboveCap": "Limite de {n} parts par investisseur (tous vos investissements cumulés).",
+        "soldOut": "Il reste {n} parts dans cette offre.",
+        "balance": "Solde USDT insuffisant pour ce montant."
+      },
+      "gasFaucet": "Pas de BNB de test pour le gaz ? Utilisez le faucet officiel de BNB Chain"
+    },
+    "pv": {
+      "title1": "Aperçu de la transaction 1 sur 2 · Autorisation",
+      "title2": "Aperçu de la transaction 2 sur 2 · Investissement",
+      "contract": "Contrat",
+      "action": "Action",
+      "approveAction": "Autoriser l’offre à utiliser exactement {v}",
+      "pay": "Vous payez",
+      "get": "Vous recevez",
+      "getV": "{n} parts {s} à la clôture de l’offre",
+      "gas": "Frais de réseau",
+      "verified": "vérifié",
+      "usdt": "Jeton USDT",
+      "offering": "Offre de la centrale",
+      "check": "Votre portefeuille doit afficher exactement ce contrat et ce montant. Si quelque chose diffère, refusez."
+    },
+    "sec": {
+      "title": "Votre sécurité",
+      "domain": "Domaine officiel : {h}. Vérifiez la barre d’adresse.",
+      "domainBad": "Attention : cette adresse ({h}) n’est pas le domaine officiel ({o}). Ne connectez pas votre portefeuille.",
+      "seed": "Nous ne demandons jamais votre phrase de récupération (seed) ni votre clé privée.",
+      "sim": "Chaque transaction est simulée avant l’ouverture du portefeuille, et l’approbation porte toujours sur le montant exact.",
+      "contracts": "Contrats vérifiés avec la liste officielle",
+      "checking": "Vérification des contrats sur le réseau…",
+      "registry": "Registre des investisseurs (KYC)",
+      "more": "Comment nous vous protégeons",
+      "blockedTitle": "Opération bloquée par sécurité",
+      "blockedText": "Le contrat de l’offre sur le réseau ne correspond pas à la liste officielle d’adresses. Aucune transaction ne sera demandée. Contactez l’équipe avant de continuer."
+    },
+    "loadingKyc": "Vérification de votre inscription sur la blockchain…",
+    "resume": "Bon retour : nous reprenons votre investissement de {n} là où vous l’aviez laissé.",
+    "resumeReset": "Recommencer",
+    "proof": "{n} investisseurs · {p} % levés",
+    "proof1": "1 investisseur · {p} % levés",
+    "siweBtn": "Se connecter par signature (gratuit)",
+    "siweNote": "Votre portefeuille affichera un message texte d’Aferi Capital. Signer n’autorise aucune transaction et ne déplace aucun fonds.",
+    "connectNote": "Pas encore de portefeuille ? La fenêtre de connexion liste ceux recommandés — installez-les uniquement depuis le site officiel.",
+    "rc": {
+      "title": "Investissement confirmé",
+      "sub": "Vos parts sont réservées et les fonds sont en dépôt dans le contrat.",
+      "cotas": "Parts réservées",
+      "paid": "Montant envoyé",
+      "tx": "Transaction",
+      "block": "Bloc",
+      "withdraw": "Rétractation possible jusqu’au",
+      "next": "Prochaines étapes",
+      "n1": "Suivez la levée et votre réservation dans le portefeuille.",
+      "n2": "À la clôture, les parts arrivent dans votre portefeuille et les revenus sont distribués en USDT.",
+      "portfolio": "Voir dans mon portefeuille",
+      "report": "Télécharger le rapport de la centrale (PDF)",
+      "more": "Investir davantage"
+    },
+    "err": {
+      "rejected": "Vous avez annulé dans le portefeuille. Rien n’a été envoyé, aucun fonds n’a quitté votre compte.",
+      "gas": "Solde BNB insuffisant pour payer le gaz. Ajoutez un peu de BNB et réessayez.",
+      "balance": "Solde USDT insuffisant pour cet investissement. Réduisez le montant ou ajoutez des USDT.",
+      "allowance": "L’autorisation USDT est inférieure à l’investissement. Autorisez le montant exact et réessayez.",
+      "nonce": "Une autre transaction est en attente dans votre portefeuille. Attendez sa confirmation (ou annulez-la) et réessayez.",
+      "wrongChain": "Votre portefeuille est sur un autre réseau. Passez sur BNB Chain et réessayez.",
+      "network": "Échec de connexion au réseau. Vérifiez votre connexion et réessayez dans un instant.",
+      "guard": "Opération bloquée : le contrat ou le montant ne correspond pas à la liste officielle. Rien n’a été envoyé.",
+      "unknown": "L’opération n’a pas pu aboutir. Réessayez ; si cela persiste, contactez l’équipe."
+    },
+    "box": {
+      "year": "Sur 12 mois (projeté)*",
+      "soon": "Contrats en cours de publication : simulez maintenant et soyez prévenu à l’ouverture.",
+      "safe": "Paiement direct depuis votre portefeuille · approbation du montant exact"
+    },
+    "mb": {
+      "from": "À partir de {v}"
+    },
+    "banner": {
+      "seed": "Nous ne demandons jamais votre seed ni votre clé privée"
+    }
+  },
+  "oc": {
+    "notDeployed": "Contrats pas encore déployés sur {c}.",
+    "soon": "Les adresses seront publiées ici et vérifiables sur BscScan.",
+    "hash": "Empreinte de cette analyse (SHA-256) :",
+    "issued": "Parts émises",
+    "issuedV": "{a} sur {b}",
+    "distributed": "Revenus distribués",
+    "custody": "En dépôt dans l’offre",
+    "investors": "Investisseurs",
+    "token": "Jeton",
+    "offering": "Offre",
+    "registry": "Registre KYC",
+    "docs": "Documents enregistrés dans le contrat",
+    "noDocs": "Aucun document enregistré pour l’instant.",
+    "registered": "enregistré le {d}",
+    "verify": "Vérifier un rapport PDF →",
+    "wiringOk": "Contrats vérifiés avec la liste officielle",
+    "wiringBad": "Attention : l’offre sur le réseau ne correspond pas à la liste officielle d’adresses."
   }
 };

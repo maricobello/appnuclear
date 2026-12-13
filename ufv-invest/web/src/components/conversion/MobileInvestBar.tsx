@@ -8,15 +8,30 @@ import { buttonClass, cx } from "@/components/ui";
 import { useT } from "@/i18n/client";
 
 /**
- * CTA fixo no celular (abaixo de lg) na página da usina: preço da cota, renda estimada e os dois
+ * CTA fixo no celular (abaixo de lg) na página da usina: aporte mínimo, renda estimada e os dois
  * próximos passos. Some quando a caixa de investimento (`#investir`) está visível ou já passou,
  * para não cobrir o formulário nem o rodapé. Renderizado num portal em <body>: ancestrais com
  * transform/filter (animações de entrada) quebrariam o `position: fixed`.
  */
 const noop = () => () => {};
-export function MobileInvestBar({ slug, cotaPriceBRL, monthlyPerCotaBRL, minCotas }: { slug: string; cotaPriceBRL: number; monthlyPerCotaBRL: number; minCotas: number }) {
+export function MobileInvestBar({
+  slug,
+  cotaPriceBRL,
+  monthlyPerCotaBRL,
+  minCotas,
+  cotas,
+}: {
+  slug: string;
+  cotaPriceBRL: number;
+  monthlyPerCotaBRL: number;
+  minCotas: number;
+  /** quantidade levada ao fluxo de investimento (padrão: a mínima) */
+  cotas?: number;
+}) {
   const { d, t, f } = useT();
   const [hidden, setHidden] = useState(false);
+  // sem quantidade explícita o fluxo usa a retomada salva ou o valor sugerido
+  const investCotas = cotas && cotas > 0 ? Math.max(1, minCotas, Math.floor(cotas)) : undefined;
   const mounted = useSyncExternalStore(noop, () => true, () => false);
 
   useEffect(() => {
@@ -41,7 +56,7 @@ export function MobileInvestBar({ slug, cotaPriceBRL, monthlyPerCotaBRL, minCota
     >
       <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
         <div className="min-w-0">
-          <div className="truncate text-[14px] font-semibold text-ink tnum">{t(d.cv.sticky.price, { v: f.brl(cotaPriceBRL, 0) })}</div>
+          <div className="truncate text-[14px] font-semibold text-ink tnum">{t(d.ix.mb.from, { v: f.brl(Math.max(1, minCotas) * cotaPriceBRL, 0) })}</div>
           <div className="truncate text-[12px] text-good tnum">{t(d.cv.sticky.monthly, { v: f.brl(monthlyPerCotaBRL) })}</div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -54,9 +69,9 @@ export function MobileInvestBar({ slug, cotaPriceBRL, monthlyPerCotaBRL, minCota
             {d.cv.sticky.simulate}
           </Link>
           <Link
-            href={`/usinas/${slug}/investir`}
+            href={`/usinas/${slug}/investir${investCotas ? `?cotas=${investCotas}` : ""}`}
             tabIndex={hidden ? -1 : undefined}
-            onClick={() => track("cta_click", { source: "usina-sticky-invest", slug })}
+            onClick={() => track("cta_click", { source: "usina-sticky-invest", slug, cotas: investCotas })}
             className={cx(buttonClass.primary, "px-4 py-2.5")}
           >
             {d.cv.sticky.invest}

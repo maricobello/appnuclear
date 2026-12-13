@@ -1106,5 +1106,180 @@ export const es: Dict = {
       "title": "Preparando el panel de la planta…",
       "msg": "Consultando NASA POWER, PVGIS, IBGE y el Banco Central y ejecutando los modelos."
     }
+  },
+  "ix": {
+    "s": {
+      "connect": {
+        "t": "Conectar billetera",
+        "d": "Elige tu billetera (Binance Wallet, MetaMask, Rabby…). El sitio solo lee la dirección pública.",
+        "why": "Las participaciones quedan en tu billetera: Aferi nunca accede a tus claves."
+      },
+      "network": {
+        "t": "Red BNB Chain",
+        "d": "Tu billetera debe estar en {c}. La cambiamos con 1 clic.",
+        "why": "Los contratos solo existen en esta red: firmar en otra fallaría o enviaría fondos al lugar equivocado."
+      },
+      "siwe": {
+        "t": "Inicio de sesión por firma",
+        "d": "Firma un mensaje de texto (SIWE). No es una transacción y no mueve fondos.",
+        "why": "Demuestra que la billetera es tuya antes de enviar datos personales."
+      },
+      "kyc": {
+        "t": "Verificación de identidad",
+        "d": "Nombre, documento y correo. Aprobada, tu billetera entra en el registro de inversores.",
+        "why": "Exigencia legal (prevención de lavado de dinero): solo billeteras verificadas reciben participaciones."
+      },
+      "amount": {
+        "t": "Monto del aporte",
+        "d": "Elige cuántas participaciones quieres y ve el retorno proyectado.",
+        "why": "Ves el total en USDT y el equivalente en reales antes de cualquier firma."
+      },
+      "approve": {
+        "t": "Autorizar USDT",
+        "d": "Autoriza al contrato de la oferta a usar exactamente el monto del aporte.",
+        "why": "El estándar de tokens (ERC-20) exige esta autorización; nunca pedimos aprobación ilimitada."
+      },
+      "commit": {
+        "t": "Confirmar aporte",
+        "d": "Envía los USDT a la custodia del contrato y reserva tus participaciones.",
+        "why": "El valor queda en el contrato hasta el cierre; tienes 5 días para desistir."
+      },
+      "receipt": {
+        "t": "Recibo",
+        "d": "Comprobante en la blockchain y próximos pasos.",
+        "why": "Cada aporte queda registrado públicamente y se puede verificar en BscScan."
+      }
+    },
+    "cost": {
+      "free": "Gratis",
+      "noGas": "Gratis · sin gas",
+      "platform": "Gratis · Aferi paga el gas",
+      "gas": "Gas ≈ {v}",
+      "testBnb": "BNB de prueba, sin valor real"
+    },
+    "progress": "Paso {n} de {t}",
+    "progressAria": "Progreso de la inversión",
+    "allSteps": "Ver todos los pasos y costos",
+    "stepsTitle": "Cómo funciona el aporte",
+    "why": "¿Por qué?",
+    "doneAria": "completado",
+    "demo": {
+      "badge": "Modo demostración",
+      "title": "Oferta en preparación en {c}",
+      "text": "Los contratos de esta planta aún no se publicaron. Ya puedes simular el aporte y recibir aviso cuando abra la captación, sin compromiso ni costo.",
+      "cta": "Avísame cuando abra",
+      "after": "En la apertura, el aporte sigue estos pasos, directo desde tu billetera."
+    },
+    "amt": {
+      "quick": "Montos rápidos",
+      "one": "1 participación",
+      "many": "{n} participaciones",
+      "projTitle": "Retorno proyectado para este monto",
+      "monthly": "Ingreso mensual proyectado",
+      "year": "En 12 meses (proyectado)",
+      "irr": "Rentabilidad proyectada",
+      "irrV": "{r} anual",
+      "cvm": "Proyección del modelo de generación de la planta, antes de impuestos. No es promesa ni garantía de rentabilidad.",
+      "issue": {
+        "zero": "Indica cuántas participaciones quieres.",
+        "belowMin": "Mínimo de {n} participaciones por aporte.",
+        "aboveCap": "Límite de {n} participaciones por inversor (sumando tus aportes).",
+        "soldOut": "Quedan {n} participaciones en esta oferta.",
+        "balance": "Saldo de USDT insuficiente para este monto."
+      },
+      "gasFaucet": "¿Sin BNB de prueba para el gas? Consíguelo en el faucet oficial de BNB Chain"
+    },
+    "pv": {
+      "title1": "Vista previa de la transacción 1 de 2 · Autorización",
+      "title2": "Vista previa de la transacción 2 de 2 · Aporte",
+      "contract": "Contrato",
+      "action": "Acción",
+      "approveAction": "Autorizar a la oferta a usar exactamente {v}",
+      "pay": "Pagas",
+      "get": "Recibes",
+      "getV": "{n} participaciones {s} al cierre de la oferta",
+      "gas": "Costo de red",
+      "verified": "verificado",
+      "usdt": "Token USDT",
+      "offering": "Oferta de la planta",
+      "check": "Tu billetera debe mostrar exactamente este contrato y este monto. Si aparece algo distinto, recházalo."
+    },
+    "sec": {
+      "title": "Tu seguridad",
+      "domain": "Dominio oficial: {h}. Revisa la barra de direcciones.",
+      "domainBad": "Atención: esta dirección ({h}) no es el dominio oficial ({o}). No conectes tu billetera.",
+      "seed": "Nunca pedimos tu frase de recuperación (semilla) ni clave privada.",
+      "sim": "Cada transacción se simula antes de abrir la billetera y la aprobación es siempre del monto exacto.",
+      "contracts": "Contratos verificados con la lista oficial",
+      "checking": "Verificando los contratos en la red…",
+      "registry": "Registro de inversores (KYC)",
+      "more": "Cómo te protegemos",
+      "blockedTitle": "Operación bloqueada por seguridad",
+      "blockedText": "El contrato de la oferta en la red no coincide con la lista oficial de direcciones. No se pedirá ninguna transacción. Habla con el equipo antes de continuar."
+    },
+    "loadingKyc": "Verificando tu registro en la blockchain…",
+    "resume": "Bienvenido de nuevo: retomamos tu aporte de {n} donde lo dejaste.",
+    "resumeReset": "Empezar de nuevo",
+    "proof": "{n} inversores · {p}% captado",
+    "proof1": "1 inversor · {p}% captado",
+    "siweBtn": "Entrar con firma (gratis)",
+    "siweNote": "Tu billetera mostrará un mensaje de texto de Aferi Capital. Firmar no autoriza transacciones ni mueve fondos.",
+    "connectNote": "¿Aún no tienes billetera? En la ventana de conexión están las recomendadas; instálalas solo desde el sitio oficial.",
+    "rc": {
+      "title": "Aporte confirmado",
+      "sub": "Tus participaciones están reservadas y el valor está en custodia en el contrato.",
+      "cotas": "Participaciones reservadas",
+      "paid": "Monto enviado",
+      "tx": "Transacción",
+      "block": "Bloque",
+      "withdraw": "Puedes desistir hasta",
+      "next": "Próximos pasos",
+      "n1": "Sigue la captación y tu reserva en el portafolio.",
+      "n2": "Al cerrar la oferta, las participaciones llegan a tu billetera y los rendimientos se distribuyen en USDT.",
+      "portfolio": "Ver en mi portafolio",
+      "report": "Descargar informe de la planta (PDF)",
+      "more": "Invertir más"
+    },
+    "err": {
+      "rejected": "Cancelaste en la billetera. No se envió nada y ningún valor salió de tu cuenta.",
+      "gas": "Saldo de BNB insuficiente para pagar el gas. Agrega un poco de BNB a la billetera e inténtalo de nuevo.",
+      "balance": "Saldo de USDT insuficiente para este aporte. Reduce la cantidad o agrega USDT.",
+      "allowance": "La autorización de USDT es menor que el aporte. Autoriza el monto exacto e inténtalo de nuevo.",
+      "nonce": "Hay otra transacción pendiente en tu billetera. Espera la confirmación (o cancélala) e inténtalo de nuevo.",
+      "wrongChain": "Tu billetera está en otra red. Cambia a BNB Chain e inténtalo de nuevo.",
+      "network": "Falla de conexión con la red. Revisa tu internet e inténtalo en unos instantes.",
+      "guard": "Operación bloqueada: el contrato o el monto no coinciden con la lista oficial. No se envió nada.",
+      "unknown": "No se pudo completar la operación. Inténtalo de nuevo; si persiste, habla con el equipo."
+    },
+    "box": {
+      "year": "En 12 meses (proyectado)*",
+      "soon": "Contratos en publicación: simula ahora y recibe aviso en la apertura.",
+      "safe": "Pago directo desde tu billetera · aprobación del monto exacto"
+    },
+    "mb": {
+      "from": "Desde {v}"
+    },
+    "banner": {
+      "seed": "Nunca pedimos tu semilla ni clave privada"
+    }
+  },
+  "oc": {
+    "notDeployed": "Contratos aún no implementados en {c}.",
+    "soon": "Las direcciones se publicarán aquí y podrán verificarse en BscScan.",
+    "hash": "Huella digital de este análisis (SHA-256):",
+    "issued": "Participaciones emitidas",
+    "issuedV": "{a} de {b}",
+    "distributed": "Ingresos distribuidos",
+    "custody": "En custodia en la oferta",
+    "investors": "Inversores",
+    "token": "Token",
+    "offering": "Oferta",
+    "registry": "Registro KYC",
+    "docs": "Documentos registrados en el contrato",
+    "noDocs": "Aún no hay documentos registrados.",
+    "registered": "registrado el {d}",
+    "verify": "Verificar un informe PDF →",
+    "wiringOk": "Contratos verificados con la lista oficial",
+    "wiringBad": "Atención: la oferta en la red no coincide con la lista oficial de direcciones."
   }
 };
