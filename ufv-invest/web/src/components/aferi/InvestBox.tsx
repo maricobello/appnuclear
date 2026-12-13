@@ -49,7 +49,7 @@ export function InvestBox(p: {
       <Link href={`/usinas/${p.slug}/investir`} className={cx(buttonClass.primary, "mt-5 w-full py-3 text-[15px]")}>
         {b.invest}
       </Link>
-      <InterestButton usina={{ slug: p.slug, name: p.name }} cotas={n} label={b.talk} className={cx(buttonClass.ghost, "mt-1 w-full")} />
+      <InterestButton usina={{ slug: p.slug, name: p.name }} cotas={n} source="usina" label={b.talk} className={cx(buttonClass.ghost, "mt-1 w-full")} />
       <SoldBar slug={p.slug} total={p.totalCotas} demoSold={p.demoSold} status={p.status} className="mt-4" />
       <p className="mt-3 text-[11px] text-muted">{b.note}</p>
     </div>

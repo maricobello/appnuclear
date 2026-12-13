@@ -100,7 +100,7 @@ export default async function InvestirPage({ params }: PageProps<"/usinas/[slug]
                 <h2 className="text-[15px] font-semibold text-ink">{iv.talk}</h2>
                 <p className="text-[13px] text-muted">{iv.talkSub}</p>
               </div>
-              <InterestButton usina={{ slug: plant.slug, name: plant.name }} label={d.int.titleInterest} />
+              <InterestButton usina={{ slug: plant.slug, name: plant.name }} source="investir" label={d.int.titleInterest} />
             </Card>
           )}
         </div>

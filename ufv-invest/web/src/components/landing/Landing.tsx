@@ -1,21 +1,24 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
 import { useT } from "@/i18n/client";
 import { LangSwitcher } from "@/components/i18n/LangSwitcher";
+import { track } from "@/lib/analytics";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
 /**
  * Landing de tela única: foto de usina desfocada, luz em movimento e um botão.
  * O clique expande um círculo a partir do botão e leva direto à vitrine.
+ * `proof`: faixa de confiança renderizada no servidor (dados reais do catálogo, sem JS extra).
  */
-export function Landing() {
+export function Landing({ proof }: { proof?: ReactNode }) {
   const router = useRouter();
   const { d } = useT();
   const reduce = useReducedMotion();
@@ -34,7 +37,8 @@ export function Landing() {
     router.prefetch("/usinas");
   }, [router]);
 
-  const go = () => {
+  const go = (source: string) => {
+    track("cta_click", { source });
     const r = btn.current?.getBoundingClientRect();
     if (reduce || !r) return router.push("/usinas");
     setLeaving({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
@@ -98,7 +102,7 @@ export function Landing() {
         </span>
         <div className="flex items-center gap-2">
           <LangSwitcher tone="overlay" />
-          <button onClick={go} className="rounded-full px-4 py-2 text-[14px] text-white/80 ring-1 ring-white/20 backdrop-blur-md transition hover:bg-white/10 hover:text-white">
+          <button onClick={() => go("landing-header")} className="rounded-full px-4 py-2 text-[14px] text-white/80 ring-1 ring-white/20 backdrop-blur-md transition hover:bg-white/10 hover:text-white">
             {d.lp.enter}
           </button>
         </div>
@@ -131,26 +135,43 @@ export function Landing() {
         >
           {d.lp.sub}
         </motion.p>
-        <motion.div initial={{ opacity: 0, y: 20, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 1.25, duration: 0.9, ease }} className="mt-10">
+        <motion.div
+          initial={{ opacity: 0, y: 20, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ delay: 1.25, duration: 0.9, ease }}
+          className="mt-8 flex flex-col items-center gap-3 sm:mt-10 sm:flex-row sm:gap-4"
+        >
           <button
             ref={btn}
-            onClick={go}
+            onClick={() => go("landing-hero")}
             className="group relative inline-flex items-center gap-3 overflow-hidden rounded-full bg-white px-8 py-4 text-[16px] font-semibold text-[#06090e] shadow-[0_0_60px_-10px_rgba(245,165,36,0.75)] transition hover:shadow-[0_0_80px_-6px_rgba(245,165,36,0.95)] focus-visible:outline-white"
           >
-            <span className="relative z-10">{d.lp.cta}</span>
+            <span className="relative z-10">{d.cv.lp.cta}</span>
             <span className="relative z-10 flex size-8 items-center justify-center rounded-full bg-[#06090e] text-white transition group-hover:translate-x-1">
               <ArrowRight className="size-4" />
             </span>
             <span aria-hidden className="absolute inset-0 -translate-x-full bg-[linear-gradient(110deg,transparent_30%,rgba(245,165,36,0.35)_50%,transparent_70%)] transition duration-700 group-hover:translate-x-full" />
           </button>
+          <Link
+            href="/simulador"
+            onClick={() => track("cta_click", { source: "landing-simulate" })}
+            className="rounded-full px-6 py-3.5 text-[15px] font-semibold text-white/85 ring-1 ring-white/25 backdrop-blur-md transition hover:bg-white/10 hover:text-white focus-visible:outline-white"
+          >
+            {d.cv.lp.simulate}
+          </Link>
         </motion.div>
-        <motion.p className="mt-5 text-[13px] text-white/55" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6, duration: 1 }}>
+        <motion.p className="mt-5 text-[13px] text-white/65" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6, duration: 1 }}>
           {d.lp.from}
         </motion.p>
+        {proof && (
+          <motion.div className="mt-5 max-w-2xl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.7, duration: 1 }}>
+            {proof}
+          </motion.div>
+        )}
       </div>
 
       <motion.p
-        className="absolute inset-x-0 bottom-5 px-6 text-center text-[11px] text-white/40"
+        className="absolute inset-x-0 bottom-5 px-6 text-center text-[11px] text-white/55"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1.8, duration: 1 }}

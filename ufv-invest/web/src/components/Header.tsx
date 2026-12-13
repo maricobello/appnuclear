@@ -62,7 +62,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-page/70 backdrop-blur-xl backdrop-saturate-150">
-      <Container className="flex h-16 items-center justify-between gap-4">
+      <Container className="flex h-16 items-center justify-between gap-2 sm:gap-4">
         <div className="flex shrink-0 items-center gap-2.5">
           <Link href="/">
             <Logo />
@@ -85,7 +85,7 @@ export function Header() {
             </Link>
           ))}
         </nav>
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="flex items-center gap-0.5 sm:gap-2">
           <button className="rounded-lg p-2 text-ink-2 hover:bg-surface-2 hover:text-ink" onClick={() => setSearch((s) => !s)} aria-label={d.nav.search} aria-expanded={search}>
             {search ? <X className="size-5" /> : <Search className="size-5" />}
           </button>

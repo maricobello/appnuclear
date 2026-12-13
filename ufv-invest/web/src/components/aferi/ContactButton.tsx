@@ -13,7 +13,7 @@ export function ContactButton({ label, className }: { label?: string; className?
       <button className={className ?? cx(buttonClass.outline)} onClick={() => setOpen(true)}>
         {label ?? d.int.titleSupport}
       </button>
-      <InterestDialog open={open} onClose={() => setOpen(false)} tipo="suporte" />
+      <InterestDialog open={open} onClose={() => setOpen(false)} tipo="suporte" source="suporte" />
     </>
   );
 }
