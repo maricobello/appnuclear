@@ -5,7 +5,7 @@ import { rateLimit } from "@/lib/rateLimit";
 import { getLiveWeather } from "@/lib/sources";
 
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/usinas/[slug]/ao-vivo">) {
-  const limited = rateLimit(req, "live", 60, 60_000);
+  const limited = await rateLimit(req, "live", 60, 60_000);
   if (limited) return limited;
   const { slug } = await ctx.params;
   const plant = getPlant(slug);

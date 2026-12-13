@@ -672,5 +672,8 @@ export const zh: Dict = {
     "title": "出错了",
     "text": "暂时无法加载此页面，请稍后重试。",
     "retry": "重试"
+  },
+  "sec": {
+    "botFailed": "无法确认您不是机器人，请重新提交。"
   }
 };

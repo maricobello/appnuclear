@@ -19,7 +19,7 @@ const PDF_TTL_MS = 15 * 60_000;
  * Padrão: resumo para o investidor (até 4 páginas); `?versao=completa` devolve o relatório integral.
  */
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/usinas/[slug]/relatorio">) {
-  const limited = rateLimit(req, "report", 10, 60_000);
+  const limited = await rateLimit(req, "report", 10, 60_000);
   if (limited) return limited;
   const { slug } = await ctx.params;
   const analysis = await getPlantAnalysis(slug);

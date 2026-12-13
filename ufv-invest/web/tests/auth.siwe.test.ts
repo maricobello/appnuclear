@@ -16,40 +16,52 @@ import { generatePrivateKey, privateKeyToAccount, type PrivateKeyAccount } from 
 import { createSiweMessage } from "viem/siwe";
 import { GET as getNonce } from "@/app/api/auth/nonce/route";
 import { POST as verify } from "@/app/api/auth/verify/route";
+import { POST as logout } from "@/app/api/auth/logout/route";
+import { GET as sessionRoute } from "@/app/api/auth/session/route";
+import { signToken } from "@/lib/auth/token";
 import { NONCE_COOKIE, SESSION_COOKIE } from "@/lib/auth/session";
 import { TARGET_CHAIN_ID } from "@/lib/web3/chains";
 
 const HOST = "localhost:3000";
 let ip = 0;
 
-function siwe(account: PrivateKeyAccount, nonce: string, domain = HOST) {
+function siwe(account: PrivateKeyAccount, nonce: string, domain = HOST, opts: { uri?: string; ttlMs?: number } = {}) {
   const now = new Date();
   return createSiweMessage({
     domain,
     address: account.address,
     statement: "Entrar na Aferi Capital.",
-    uri: `http://${domain}`,
+    uri: opts.uri ?? `http://${domain}`,
     version: "1",
     chainId: TARGET_CHAIN_ID,
     nonce,
     issuedAt: now,
-    expirationTime: new Date(now.getTime() + 10 * 60_000),
+    expirationTime: new Date(now.getTime() + (opts.ttlMs ?? 10 * 60_000)),
   });
 }
 
-function post(body: unknown, cookie: string) {
+function nonceReq() {
+  return new NextRequest(`http://${HOST}/api/auth/nonce`, { headers: { host: HOST, "x-real-ip": `10.1.0.${++ip}` } });
+}
+
+function post(body: unknown, cookie: string, extra: Record<string, string> = {}) {
   return verify(
     new NextRequest(`http://${HOST}/api/auth/verify`, {
       method: "POST",
       body: JSON.stringify(body),
-      headers: { "content-type": "application/json", host: HOST, cookie, "x-real-ip": `10.0.0.${++ip}` },
+      headers: { "content-type": "application/json", host: HOST, cookie, "x-real-ip": `10.0.0.${++ip}`, ...extra },
     }),
   );
 }
 
+async function freshNonce() {
+  const res = await getNonce(nonceReq());
+  return { cookie: res.cookies.get(NONCE_COOKIE)!.value, nonce: ((await res.json()) as { nonce: string }).nonce };
+}
+
 /** login legítimo completo: nonce do servidor → assinatura → verify */
 async function login(account: PrivateKeyAccount) {
-  const res = await getNonce();
+  const res = await getNonce(nonceReq());
   const nonceCookie = res.cookies.get(NONCE_COOKIE)!.value;
   const { nonce } = (await res.json()) as { nonce: string };
   const message = siwe(account, nonce);
@@ -91,7 +103,7 @@ describe("SIWE /api/auth/verify", () => {
 
   it("rejeita mensagem assinada para outro domínio (phishing)", async () => {
     const alice = privateKeyToAccount(generatePrivateKey());
-    const res = await getNonce();
+    const res = await getNonce(nonceReq());
     const nonceCookie = res.cookies.get(NONCE_COOKIE)!.value;
     const { nonce } = (await res.json()) as { nonce: string };
     const message = siwe(alice, nonce, "ufv-invest.evil.com");
@@ -117,5 +129,68 @@ describe("SIWE /api/auth/verify", () => {
     const res = await post({ message, signature }, `${NONCE_COOKIE}=${attackerSession}`);
     expect(res.status).toBe(401);
     expect(jar.get(SESSION_COOKIE)).toBeUndefined();
+  });
+});
+
+describe("SIWE — endurecimento (auditoria do squad de segurança)", () => {
+  beforeEach(() => jar.clear());
+
+  it("URI com o host do site como PREFIXO (site.evil.com / site@evil.com) é recusada", async () => {
+    const alice = privateKeyToAccount(generatePrivateKey());
+    for (const uri of [`http://${HOST}.evil.com`, `http://${HOST}@evil.com`]) {
+      const { cookie, nonce } = await freshNonce();
+      const message = siwe(alice, nonce, HOST, { uri });
+      const r = await post({ message, signature: await alice.signMessage({ message }) }, `${NONCE_COOKIE}=${cookie}`);
+      expect(r.status).toBe(401);
+    }
+  });
+
+  it("mensagem com validade longa (cheque em branco) é recusada", async () => {
+    const alice = privateKeyToAccount(generatePrivateKey());
+    const { cookie, nonce } = await freshNonce();
+    const message = siwe(alice, nonce, HOST, { ttlMs: 7 * 24 * 3600_000 });
+    const r = await post({ message, signature: await alice.signMessage({ message }) }, `${NONCE_COOKIE}=${cookie}`);
+    expect(r.status).toBe(401);
+    expect(((await r.json()) as { error: string }).error).toMatch(/validade/);
+  });
+
+  it("CSRF de login: verify vindo de outro site é recusado", async () => {
+    const alice = privateKeyToAccount(generatePrivateKey());
+    const { cookie, nonce } = await freshNonce();
+    const message = siwe(alice, nonce);
+    const r = await post({ message, signature: await alice.signMessage({ message }) }, `${NONCE_COOKIE}=${cookie}`, { "sec-fetch-site": "cross-site" });
+    expect(r.status).toBe(403);
+  });
+
+  it("corrida: o mesmo nonce em dois verify simultâneos abre no máximo UMA sessão", async () => {
+    const alice = privateKeyToAccount(generatePrivateKey());
+    const { cookie, nonce } = await freshNonce();
+    const message = siwe(alice, nonce);
+    const signature = await alice.signMessage({ message });
+    const results = await Promise.all([post({ message, signature }, `${NONCE_COOKIE}=${cookie}`), post({ message, signature }, `${NONCE_COOKIE}=${cookie}`)]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 401]);
+  });
+
+  it("logout revoga a sessão: o cookie antigo (capturado antes) deixa de valer", async () => {
+    const alice = privateKeyToAccount(generatePrivateKey());
+    expect((await login(alice)).res.status).toBe(200);
+    const stolen = jar.get(SESSION_COOKIE)!;
+    expect(((await (await sessionRoute()).json()) as { address: string | null }).address).toBe(alice.address);
+
+    const out = await logout(new NextRequest(`http://${HOST}/api/auth/logout`, { method: "POST", headers: { host: HOST } }));
+    expect(out.status).toBe(200);
+    jar.set(SESSION_COOKIE, stolen); // atacante reapresenta o cookie copiado
+    expect(((await (await sessionRoute()).json()) as { address: string | null }).address).toBeNull();
+  });
+
+  it("logout vindo de outro site é recusado", async () => {
+    const out = await logout(new NextRequest(`http://${HOST}/api/auth/logout`, { method: "POST", headers: { host: HOST, "sec-fetch-site": "cross-site" } }));
+    expect(out.status).toBe(403);
+  });
+
+  it("sessão emitida para outra rede (troca de NEXT_PUBLIC_CHAIN_ID) não é aceita", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    jar.set(SESSION_COOKIE, signToken({ address: "0x1111111111111111111111111111111111111111", chainId: TARGET_CHAIN_ID === 97 ? 56 : 97, iat: now, exp: now + 600 }, "session"));
+    expect(((await (await sessionRoute()).json()) as { address: string | null }).address).toBeNull();
   });
 });

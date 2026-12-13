@@ -1,0 +1,33 @@
+// Publicação do app na Cloudflare Workers via OpenNext (espelho/alternativa à Vercel).
+// Passo a passo, segredos e limitações: docs/cloudflare.md.
+//   npm run cf:build    → gera .open-next/ (worker + assets)
+//   npm run cf:preview  → roda localmente no workerd (wrangler dev)
+//   npm run cf:deploy   → publica (exige CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID)
+// Segredos (SESSION_SECRET, TURNSTILE_SECRET_KEY, ...) NUNCA ficam aqui: use `npx wrangler secret put NOME`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "aferi-capital",
+  "main": ".open-next/worker.js",
+  // data recente suportada pelo workerd instalado (wrangler 4.173.1 → workerd 1.20261208)
+  "compatibility_date": "2026-12-01",
+  // nodejs_compat: node:crypto, Buffer, AsyncLocalStorage (Next/viem/pdf-lib);
+  // global_fetch_strictly_public: fetch() nunca alcança a própria zona/rede interna (defesa SSRF)
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  // otimização de imagens do next/image pelo Cloudflare Images (binding gratuito até a cota do plano)
+  "images": {
+    "binding": "IMAGES",
+  },
+  // logs do Worker no painel (Workers → aferi-capital → Logs); o app não registra PII
+  "observability": {
+    "enabled": true,
+  },
+  // variáveis públicas usadas em tempo de execução pelo servidor. As NEXT_PUBLIC_* são embutidas no
+  // build: defina-as no ambiente de `npm run cf:build` (o workflow .github/workflows/cloudflare.yml faz isso).
+  "vars": {
+    "NEXT_PUBLIC_CHAIN_ID": "97",
+  },
+}

@@ -672,5 +672,8 @@ export const es: Dict = {
     "title": "Algo salió mal",
     "text": "No se pudo cargar esta página ahora. Inténtalo de nuevo en unos instantes.",
     "retry": "Intentar de nuevo"
+  },
+  "sec": {
+    "botFailed": "No pudimos confirmar que no eres un robot. Intenta enviar de nuevo."
   }
 };

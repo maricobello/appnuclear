@@ -8,6 +8,7 @@ import { useT } from "@/i18n/client";
 import { KYC_COUNTRY_CODES } from "@/lib/countries";
 import { explorerUrl, TARGET_CHAIN_ID } from "@/lib/web3/chains";
 import { shortAddr } from "@/lib/fmt";
+import { useTurnstile } from "@/components/security/useTurnstile";
 
 type KycStatus = { status: "nenhum" | "pendente" | "aprovado"; at?: string; nome?: string; docTipo?: "cpf" | "passaporte"; doc?: string; txHash?: string };
 
@@ -31,6 +32,7 @@ export function KycForm({ verifiedOnChain, onApproved }: { verifiedOnChain: bool
   })();
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { attach: turnstileSlot, ...bot } = useTurnstile("kyc");
 
   useEffect(() => {
     if (!siwe.isSignedIn) return;
@@ -94,10 +96,11 @@ export function KycForm({ verifiedOnChain, onApproved }: { verifiedOnChain: bool
     setError(null);
     setSending(true);
     try {
-      const body = { nome: form.nome, email: form.email, aceite: form.aceite, pais: form.pais, ...(isBr ? { cpf: form.cpf } : { passaporte: form.passaporte }) };
+      const body = { nome: form.nome, email: form.email, aceite: form.aceite, pais: form.pais, ...(isBr ? { cpf: form.cpf } : { passaporte: form.passaporte }), turnstileToken: await bot.getToken() };
       const r = await fetch("/api/kyc", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      bot.reset();
       const res = (await r.json()) as { status?: KycStatus["status"]; at?: string; txHash?: string; error?: string; issues?: string[] };
-      if (!r.ok) throw new Error(res.issues?.includes("cpf") ? k.badCpf : locale === "pt" && res.error ? res.error : k.failed);
+      if (!r.ok) throw new Error(res.issues?.includes("cpf") ? k.badCpf : res.issues?.includes("turnstile") ? d.sec.botFailed : locale === "pt" && res.error ? res.error : k.failed);
       const approved = res.status === "aprovado";
       setStatus({ status: approved ? "aprovado" : "pendente", at: res.at, nome: form.nome, docTipo: isBr ? "cpf" : "passaporte", doc: "***", txHash: res.txHash });
       if (approved) onApproved?.();
@@ -161,6 +164,7 @@ export function KycForm({ verifiedOnChain, onApproved }: { verifiedOnChain: bool
         <input type="checkbox" required className="mt-1 accent-[var(--brand)]" checked={form.aceite} onChange={(e) => setForm({ ...form, aceite: e.target.checked })} />
         <span>{k.consent}</span>
       </label>
+      <div ref={turnstileSlot} />
       {error && <p className="text-[13px] text-critical" role="alert">{error}</p>}
       <button type="submit" className={cx(buttonClass.primary, "w-full")} disabled={sending}>
         {sending ? (TARGET_CHAIN_ID === 97 ? k.approving : k.sending) : k.submit}

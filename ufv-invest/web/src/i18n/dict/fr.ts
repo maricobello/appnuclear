@@ -672,5 +672,8 @@ export const fr: Dict = {
     "title": "Une erreur est survenue",
     "text": "Impossible de charger cette page pour le moment. Réessayez dans un instant.",
     "retry": "Réessayer"
+  },
+  "sec": {
+    "botFailed": "Impossible de confirmer que vous n’êtes pas un robot. Réessayez d’envoyer."
   }
 };

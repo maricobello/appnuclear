@@ -12,6 +12,7 @@ import { siteUrl } from "@/lib/web3/chains";
 import { getT } from "@/i18n/server";
 import { OG_IMAGE } from "@/lib/og";
 import { I18nProvider } from "@/i18n/client";
+import { CloudflareAnalytics } from "@/components/security/CloudflareAnalytics";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -49,6 +50,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </HideOnLanding>
         </Providers>
         </I18nProvider>
+        <CloudflareAnalytics />
       </body>
     </html>
   );

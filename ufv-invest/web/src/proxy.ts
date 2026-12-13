@@ -4,7 +4,18 @@ import { NextResponse, type NextRequest } from "next/server";
  * Content-Security-Policy com nonce por requisição (proteção contra XSS — num dApp, um script
  * injetado poderia trocar o endereço do contrato antes da assinatura) e frame-ancestors 'none'
  * (anti-clickjacking: o site não pode ser embutido em iframe para enganar cliques de assinatura).
+ *
+ * Cloudflare (opcionais, desligados por padrão — a CSP só ganha os hosts quando a chave existe):
+ *  - Turnstile (NEXT_PUBLIC_TURNSTILE_SITE_KEY): o api.js é inserido pelo nosso bundle (que tem nonce),
+ *    então 'strict-dynamic' já o autoriza; o host entra em script-src para navegadores só CSP2 e em
+ *    frame-src/connect-src para o iframe do desafio.
+ *  - Web Analytics (NEXT_PUBLIC_CF_BEACON_TOKEN): beacon.min.js carregado com nonce; envia métricas
+ *    para cloudflareinsights.com (sem cookies).
  */
+export const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
+export const CF_BEACON_SCRIPT_ORIGIN = "https://static.cloudflareinsights.com";
+export const CF_BEACON_REPORT_ORIGIN = "https://cloudflareinsights.com";
+
 export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDev = process.env.NODE_ENV === "development";
@@ -25,17 +36,21 @@ export function proxy(request: NextRequest) {
   // style-src fica 'self' 'unsafe-inline' (CSS não executa código; script-src segue estrito).
   const wcEnabled = Boolean(process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID);
   const appKit = wcEnabled ? " https://api.web3modal.org" : "";
+  const turnstile = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
+  const beacon = Boolean(process.env.NEXT_PUBLIC_CF_BEACON_TOKEN);
+  const extraScript = [turnstile && TURNSTILE_ORIGIN, beacon && CF_BEACON_SCRIPT_ORIGIN].filter(Boolean).map((o) => ` ${o}`).join("");
+  const extraConnect = [turnstile && TURNSTILE_ORIGIN, beacon && CF_BEACON_REPORT_ORIGIN].filter(Boolean).map((o) => ` ${o}`).join("");
 
   const csp = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${extraScript}${isDev ? " 'unsafe-eval'" : ""}`,
     wcEnabled || isDev ? "style-src 'self' 'unsafe-inline'" : `style-src 'self' 'nonce-${nonce}'`,
     // atributos style="" gerados pelo React/ECharts (sem execução de código)
     "style-src-attr 'unsafe-inline'",
     `img-src 'self' blob: data: https://*.walletconnect.com https://*.reown.com${appKit}`,
     `font-src 'self' data:${wcEnabled ? " https://fonts.reown.com" : ""}`,
-    `connect-src 'self' ${[...new Set(rpc)].join(" ")} ${walletConnect.join(" ")}${appKit}`,
-    "frame-src https://verify.walletconnect.com https://verify.walletconnect.org https://secure.walletconnect.org",
+    `connect-src 'self' ${[...new Set(rpc)].join(" ")} ${walletConnect.join(" ")}${appKit}${extraConnect}`,
+    `frame-src https://verify.walletconnect.com https://verify.walletconnect.org https://secure.walletconnect.org${turnstile ? ` ${TURNSTILE_ORIGIN}` : ""}`,
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
