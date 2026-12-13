@@ -13,7 +13,9 @@ export async function GET(req: NextRequest) {
   if (limited) return limited;
   const nonce = randomNonce();
   const exp = Math.floor(Date.now() / 1000) + 600;
-  const res = NextResponse.json({ nonce }, { headers: { "Cache-Control": "no-store" } });
+  // hora do servidor: o cliente monta issuedAt/expirationTime com ela, e um relógio de computador
+  // adiantado ou atrasado não derruba o login (a janela real é a do nonce, de 10 min e uso único)
+  const res = NextResponse.json({ nonce, now: new Date().toISOString() }, { headers: { "Cache-Control": "no-store" } });
   res.cookies.set(NONCE_COOKIE, signToken({ nonce, exp }, "siwe-nonce"), nonceCookieOptions);
   return res;
 }

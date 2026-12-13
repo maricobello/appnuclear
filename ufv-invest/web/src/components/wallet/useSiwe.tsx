@@ -52,8 +52,9 @@ export function SiweProvider({ children }: { children: ReactNode }) {
     setError(null);
     setStatus("signing");
     try {
-      const { nonce } = (await fetch("/api/auth/nonce", { cache: "no-store" }).then((r) => r.json())) as { nonce: string };
-      const now = new Date();
+      const { nonce, now: serverNow } = (await fetch("/api/auth/nonce", { cache: "no-store" }).then((r) => r.json())) as { nonce: string; now?: string };
+      const parsed = serverNow ? new Date(serverNow) : null;
+      const now = parsed && !Number.isNaN(parsed.getTime()) ? parsed : new Date();
       const message = createSiweMessage({
         domain: window.location.host,
         address,

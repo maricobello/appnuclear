@@ -82,6 +82,16 @@ describe("tokens HMAC com separação de propósito", () => {
   });
 });
 
+describe("SIWE /api/auth/nonce", () => {
+  it("devolve a hora do servidor para o cliente montar a mensagem (relógio local errado não derruba o login)", async () => {
+    const before = Date.now();
+    const body = (await (await getNonce(nonceReq())).json()) as { nonce: string; now: string };
+    const t = new Date(body.now).getTime();
+    expect(t).toBeGreaterThanOrEqual(before - 1000);
+    expect(t).toBeLessThanOrEqual(Date.now() + 1000);
+  });
+});
+
 describe("SIWE /api/auth/verify", () => {
   beforeEach(() => jar.clear());
 
