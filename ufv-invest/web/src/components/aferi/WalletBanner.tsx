@@ -2,7 +2,7 @@
 
 import { useConnection } from "wagmi";
 import { motion } from "motion/react";
-import { ShieldCheck, Wallet } from "lucide-react";
+import { KeyRound, ShieldCheck, Wallet } from "lucide-react";
 import { ConnectButton } from "@/components/wallet/ConnectButton";
 import { useMounted } from "@/lib/useNow";
 import { useT } from "@/i18n/client";
@@ -27,7 +27,10 @@ export function WalletBanner() {
         <div>
           <div className="text-[15px] font-semibold">{d.banner.title}</div>
           <div className="flex items-center gap-1 text-[12px] text-muted">
-            <ShieldCheck className="size-3.5" /> {d.banner.sub}
+            <ShieldCheck className="size-3.5" aria-hidden /> {d.banner.sub}
+          </div>
+          <div className="flex items-center gap-1 text-[12px] text-muted">
+            <KeyRound className="size-3.5" aria-hidden /> {d.ix.banner.seed}
           </div>
         </div>
       </div>
