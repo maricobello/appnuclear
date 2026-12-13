@@ -65,11 +65,29 @@ const FONT_FILES = {
 type FontBytes = Record<keyof typeof FONT_FILES, Uint8Array>;
 let fontBytesPromise: Promise<FontBytes> | null = null;
 
+type AssetsBinding = { fetch(url: string): Promise<Response> };
+
+/**
+ * Lê uma fonte do disco (Vercel/Node). Na Cloudflare Workers (OpenNext) não há sistema de arquivos:
+ * as fontes são copiadas para public/report-fonts no `npm run cf:build` e lidas pelo binding ASSETS
+ * (sem rede e sem aumentar o bundle).
+ */
+async function readFont(dir: string, file: string): Promise<Uint8Array> {
+  try {
+    return new Uint8Array(await readFile(path.join(/*turbopackIgnore: true*/ dir, file)));
+  } catch (err) {
+    const ctx = (globalThis as unknown as Record<symbol, { env?: { ASSETS?: AssetsBinding } } | undefined>)[Symbol.for("__cloudflare-context__")];
+    const res = await ctx?.env?.ASSETS?.fetch(`https://assets.local/report-fonts/${file}`).catch(() => null);
+    if (!res?.ok) throw err;
+    return new Uint8Array(await res.arrayBuffer());
+  }
+}
+
 export function loadFontBytes(): Promise<FontBytes> {
   if (!fontBytesPromise) {
     const dir = path.join(process.cwd(), "src/lib/report/fonts");
     fontBytesPromise = Promise.all(
-      (Object.keys(FONT_FILES) as (keyof typeof FONT_FILES)[]).map(async (k) => [k, new Uint8Array(await readFile(path.join(/*turbopackIgnore: true*/ dir, FONT_FILES[k])))] as const),
+      (Object.keys(FONT_FILES) as (keyof typeof FONT_FILES)[]).map(async (k) => [k, await readFont(dir, FONT_FILES[k])] as const),
     )
       .then((entries) => Object.fromEntries(entries) as FontBytes)
       .catch((err) => {

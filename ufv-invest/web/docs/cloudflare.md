@@ -96,32 +96,11 @@ no `package.json` e o workflow manual `.github/workflows/cloudflare.yml`.
 
 ### Limitações conhecidas (e solução proposta)
 
-1. **PDFs (`/api/usinas/[slug]/relatorio` e `/api/prontuario`) retornam 500 no Worker.**
-   `src/lib/report/index.ts` lê as fontes Geist com `fs.readFile(process.cwd()/src/lib/report/fonts)`.
-   No Worker o `node:fs` só enxerga o bundle (`/bundle`) e os arquivos `.ttf` não são copiados
-   (`ENOENT: /bundle/src/lib/report/fonts/Geist-Regular.ttf`). Na Vercel nada muda.
-   Solução proposta (não aplicada aqui porque `lib/report` é de outro squad):
-   1. copiar as 4 fontes para `public/report-fonts/` (OFL permite; ~530 KB, servidas como asset estático);
-   2. em `loadFontBytes`, se o `readFile` falhar, ler pelo binding `ASSETS` do Worker, sem rede e sem
-      aumentar o bundle:
-
-      ```ts
-      async function readFont(dir: string, file: string): Promise<Uint8Array> {
-        try {
-          return new Uint8Array(await readFile(path.join(/*turbopackIgnore: true*/ dir, file)));
-        } catch (err) {
-          // Cloudflare Workers (OpenNext): sem sistema de arquivos; as fontes vêm dos assets estáticos
-          const ctx = (globalThis as Record<symbol, { env?: { ASSETS?: { fetch(u: string): Promise<Response> } } }>)[
-            Symbol.for("__cloudflare-context__")
-          ];
-          const res = await ctx?.env?.ASSETS?.fetch(`https://assets.local/report-fonts/${file}`);
-          if (!res?.ok) throw err;
-          return new Uint8Array(await res.arrayBuffer());
-        }
-      }
-      ```
-   Alternativa: gerar um módulo `fonts.generated.ts` com as fontes em base64 (funciona em qualquer
-   runtime, mas soma ~0,5 MB gzip ao bundle).
+1. **PDFs no Worker — resolvido.** No Worker não há sistema de arquivos, então o `npm run cf:build`
+   copia as fontes Geist para `public/report-fonts/` (`scripts/cloudflare/copiar-fontes.mjs`) e
+   `loadFontBytes` (`src/lib/report/index.ts`) as lê pelo binding `ASSETS` quando o `readFile`
+   falha — sem rede e sem aumentar o bundle. Verificado no workerd local: `/api/usinas/<slug>/relatorio`
+   e `/api/usinas/carteira/relatorio?modo=demo` devolvem 200 com PDF válido. Na Vercel nada muda.
 2. **`proxy.ts` (middleware em Node)**: o OpenNext avisa que o suporte a middleware Node na Cloudflare
    é experimental. Funcionou no teste local (CSP/nonce corretos); acompanhe os avisos a cada atualização.
 3. **Estado em memória por isolate** (rate limit, nonce usado, revogação de sessão, leads e KYC de
