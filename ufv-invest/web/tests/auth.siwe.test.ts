@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// teste hermético: o host esperado na mensagem SIWE vem do próprio pedido (localhost), não do
+// domínio de um deploy (o job da Cloudflare define NEXT_PUBLIC_SITE_URL antes de rodar os testes)
+vi.hoisted(() => {
+  delete process.env.NEXT_PUBLIC_SITE_URL;
+  delete process.env.ALLOWED_ORIGINS;
+});
+
 // rotas de API importam "server-only" e cookies() do Next: simulados aqui
 vi.mock("server-only", () => ({}));
 const jar = new Map<string, string>();
