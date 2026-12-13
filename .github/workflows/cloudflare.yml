@@ -101,3 +101,35 @@ jobs:
           else
             openssl rand -hex 32 | npx wrangler secret put SESSION_SECRET
           fi
+      - name: Smoke test do espelho publicado
+        if: env.HAS_CF_TOKEN == 'true' && env.MODO == 'producao'
+        working-directory: .
+        run: |
+          set -u
+          base="$NEXT_PUBLIC_SITE_URL"
+          falhou=0
+          checa() { # caminho, códigos aceitos (regex), content-type esperado (regex)
+            local code ctype
+            for i in 1 2 3 4 5 6; do
+              read -r code ctype < <(curl -s -o /tmp/corpo -w '%{http_code} %{content_type}\n' --max-time 30 "$base$1") || true
+              [[ "$code" =~ ^($2)$ ]] && break
+              sleep 10
+            done
+            if [[ "$code" =~ ^($2)$ && "$ctype" =~ $3 ]]; then
+              echo "::notice title=espelho ok::$1 → $code $ctype"
+            else
+              echo "::error title=espelho falhou::$1 → $code $ctype"; falhou=1
+            fi
+          }
+          checa / '200' 'text/html'
+          checa /usinas '200' 'text/html'
+          checa /simulador '200' 'text/html'
+          checa '/api/usinas/carteira/relatorio?modo=demo' '200' 'application/pdf'
+          checa /api/saude '200|503' 'application/json'
+          echo "::notice title=espelho saude::$(head -c 400 /tmp/corpo | tr -d '\n')"
+          # cabeçalhos de segurança
+          hdrs=$(curl -sI --max-time 30 "$base/")
+          for h in content-security-policy strict-transport-security x-frame-options; do
+            grep -qi "^$h:" <<<"$hdrs" && echo "::notice title=cabeçalho::$h presente" || { echo "::error title=cabeçalho ausente::$h"; falhou=1; }
+          done
+          exit $falhou
