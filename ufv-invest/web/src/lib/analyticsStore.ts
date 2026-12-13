@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { FUNNEL_EVENTS, PATH_RE, SLUG_RE, TOKEN_RE, type AnalyticsPayload } from "./analytics";
+import { COTAS_BANDS, FUNNEL_EVENTS, PATH_RE, SLUG_RE, TOKEN_RE, type AnalyticsPayload } from "./analytics";
 
 /**
  * Registro dos eventos do funil no servidor: validação estrita (zod, sem campos extras), anel em
@@ -16,6 +16,7 @@ export const EventSchema = z.strictObject({
     .strictObject({
       slug: z.string().regex(SLUG_RE).optional(),
       cotas: z.number().int().min(0).max(1_000_000).optional(),
+      faixa: z.enum(COTAS_BANDS).optional(),
       source: z.string().regex(TOKEN_RE).optional(),
       tipo: z.string().regex(TOKEN_RE).optional(),
       mode: z.enum(["demo", "onchain"]).optional(),

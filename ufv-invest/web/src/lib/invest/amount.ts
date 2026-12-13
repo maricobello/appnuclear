@@ -58,7 +58,8 @@ export function amountIssue(p: {
   cost?: bigint;
 }): AmountIssue | null {
   if (p.cotas <= 0) return "zero";
-  if (p.cotas < p.minCotas) return "belowMin";
+  // o contrato aceita um lote abaixo do mínimo quando ele completa exatamente o hardcap (UFVOffering.commit)
+  if (p.cotas < p.minCotas && !(p.remaining !== undefined && p.cotas === p.remaining)) return "belowMin";
   if (p.maxPerInvestor && p.maxPerInvestor > 0 && p.cotas + (p.alreadyCommitted ?? 0) > p.maxPerInvestor) return "aboveCap";
   if (p.remaining !== undefined && p.cotas > p.remaining) return "soldOut";
   if (p.balance !== undefined && p.cost !== undefined && p.balance < p.cost) return "balance";

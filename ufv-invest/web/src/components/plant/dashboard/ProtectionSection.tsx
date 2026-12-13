@@ -66,6 +66,9 @@ export async function ProtectionSection({ a, index, contracts }: { a: PlantAnaly
         </div>
       </div>
 
+      {!contracts?.offering && (
+        <p className="mt-4 rounded-xl border border-sun/25 bg-sun/5 p-3 text-[13px] text-ink-2">{x.planned}</p>
+      )}
       <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map((c) => (
           <li key={c.t} className="glass rounded-2xl p-4">

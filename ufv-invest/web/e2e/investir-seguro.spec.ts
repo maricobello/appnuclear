@@ -64,7 +64,7 @@ test("rejeição na carteira é explicada; investidor com KYC on-chain aprova o 
 
   const events = await funnelEvents(page);
   expect(events.some((e) => e.e === "invest_error" && e.props?.tipo === "rejected")).toBe(true);
-  expect(events.some((e) => e.e === "invest_success" && e.props?.cotas === 5)).toBe(true);
+  expect(events.some((e) => e.e === "invest_success" && e.props?.faixa === "5-9" && e.props?.cotas === undefined)).toBe(true);
   expect(JSON.stringify(events).toLowerCase()).not.toContain(me.slice(2).toLowerCase());
   // só o que a pessoa confirmou chegou à rede: a aprovação (a rejeitada não saiu da extensão) e o aporte
   expect(wallet.requested("eth_sendTransaction")).toHaveLength(2);

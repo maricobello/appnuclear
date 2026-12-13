@@ -20,6 +20,8 @@ export interface ExpectedContracts {
   token: Address;
   paymentToken: Address;
   identityRegistry: Address;
+  /** decimais do token de pagamento segundo a lista oficial (conferidos contra `decimals()` na rede) */
+  paymentTokenDecimals?: number;
 }
 
 export type GuardIssue =
@@ -33,6 +35,7 @@ export type GuardIssue =
   | "wiring_token"
   | "wiring_payment"
   | "wiring_registry"
+  | "wiring_decimals"
   | "no_code";
 
 export type TxKind = "approve" | "commit" | "withdraw" | "claim" | "refund" | "faucet";
@@ -87,6 +90,8 @@ export interface OnchainWiring {
   token?: string;
   paymentToken?: string;
   identityRegistry?: string;
+  /** `decimals()` do token de pagamento lido na rede */
+  paymentTokenDecimals?: number;
   /** o endereço da oferta tem bytecode (false = não há contrato ali) */
   hasCode?: boolean;
 }
@@ -104,8 +109,11 @@ export function checkWiring(expected: ExpectedContracts | null, onchain: Onchain
   if (onchain.token !== undefined && !sameAddress(onchain.token, expected.token)) issues.push("wiring_token");
   if (onchain.paymentToken !== undefined && !sameAddress(onchain.paymentToken, expected.paymentToken)) issues.push("wiring_payment");
   if (onchain.identityRegistry !== undefined && !sameAddress(onchain.identityRegistry, expected.identityRegistry)) issues.push("wiring_registry");
+  // decimais errados na lista fariam a prévia mostrar um valor 10^n vezes diferente do que a carteira assina
+  if (expected.paymentTokenDecimals !== undefined && onchain.paymentTokenDecimals !== undefined && onchain.paymentTokenDecimals !== expected.paymentTokenDecimals) issues.push("wiring_decimals");
   if (issues.length) return { status: "mismatch", issues };
   if (onchain.hasCode === undefined || onchain.token === undefined || onchain.paymentToken === undefined || onchain.identityRegistry === undefined) return { status: "pending" };
+  if (expected.paymentTokenDecimals !== undefined && onchain.paymentTokenDecimals === undefined) return { status: "pending" };
   return { status: "ok" };
 }
 

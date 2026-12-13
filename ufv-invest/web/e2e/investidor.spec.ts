@@ -88,7 +88,7 @@ test("investidor: conecta, faz KYC, investe, vê no portfólio e desiste", async
   const steps = events.filter((e) => e.e === "invest_step").map((e) => e.props?.tipo);
   for (const s of ["connect", "kyc", "amount", "approve", "commit", "receipt"]) expect(steps).toContain(s);
   expect(events.filter((e) => e.e === "invest_start").map((e) => e.props?.tipo)).toEqual(["approve", "commit"]);
-  expect(events.some((e) => e.e === "invest_success" && e.props?.cotas === 10)).toBe(true);
+  expect(events.some((e) => e.e === "invest_success" && e.props?.faixa === "10-24" && e.props?.cotas === undefined)).toBe(true);
   expect(JSON.stringify(events).toLowerCase()).not.toContain(me.slice(2).toLowerCase());
 
   // ─── portfólio ──────────────────────────────────────────────────────────────────────────

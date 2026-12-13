@@ -8,7 +8,7 @@ import { amountIssue, parseCotas, projectReturn, quickPicks, suggestedCotas } fr
 import { classifyTxError, humanizeTxError, type ErrorTexts } from "@/lib/invest/errors";
 import { clearFlow, FLOW_TTL_MS, loadFlow, saveFlow, worthResuming } from "@/lib/invest/persist";
 import { formatBnb, gasCostWei } from "@/lib/invest/gas";
-import { buildPayload, FUNNEL_EVENTS, sanitizeProps } from "@/lib/analytics";
+import { buildPayload, cotasBand, FUNNEL_EVENTS, sanitizeProps } from "@/lib/analytics";
 import { EventSchema } from "@/lib/analyticsStore";
 import { pt } from "@/i18n/dict/pt";
 
@@ -209,5 +209,31 @@ describe("gás e funil", () => {
     expect(EventSchema.safeParse(p).success).toBe(true);
     // endereço de carteira nunca passa (nem como "tipo")
     expect(sanitizeProps({ slug: "ufv-x", tipo: "0xAbCdEf0123456789aBcDeF0123456789AbCdEf01" })).toEqual({ slug: "ufv-x" });
+  });
+});
+
+describe("correções da revisão de segurança", () => {
+  const A = (n: number) => `0x${n.toString(16).padStart(40, "0")}` as Address;
+  const X: ExpectedContracts = { chainId: 97, offering: A(1), token: A(2), paymentToken: A(3), identityRegistry: A(4), paymentTokenDecimals: 18 };
+  const wired = { token: X.token, paymentToken: X.paymentToken, identityRegistry: X.identityRegistry, hasCode: true };
+
+  it("decimais do USDT na rede diferentes da lista oficial bloqueiam o fluxo", () => {
+    expect(checkWiring(X, { ...wired, paymentTokenDecimals: 6 })).toEqual({ status: "mismatch", issues: ["wiring_decimals"] });
+    expect(checkWiring(X, { ...wired, paymentTokenDecimals: 18 })).toEqual({ status: "ok" });
+    // sem a leitura de decimals ainda: não libera transações
+    expect(checkWiring(X, wired)).toEqual({ status: "pending" });
+  });
+
+  it("último lote abaixo do mínimo é aceito quando completa o hardcap (como no contrato)", () => {
+    expect(amountIssue({ cotas: 3, minCotas: 5, remaining: 3 })).toBeNull();
+    expect(amountIssue({ cotas: 3, minCotas: 5, remaining: 10 })).toBe("belowMin");
+  });
+
+  it("eventos de transação levam faixa de cotas, nunca o número exato", () => {
+    expect([1, 3, 7, 12, 40, 500].map(cotasBand)).toEqual(["1", "2-4", "5-9", "10-24", "25-99", "100+"]);
+    expect(sanitizeProps({ slug: "x", faixa: "10-24" })).toEqual({ slug: "x", faixa: "10-24" });
+    expect(sanitizeProps({ faixa: "11" as never })).toBeUndefined();
+    expect(EventSchema.safeParse({ v: 1, e: "invest_success", p: "/usinas/x/investir", sid: "0123456789abcdef", props: { faixa: "5-9" } }).success).toBe(true);
+    expect(EventSchema.safeParse({ v: 1, e: "invest_success", p: "/usinas/x/investir", sid: "0123456789abcdef", props: { faixa: "7" } }).success).toBe(false);
   });
 });

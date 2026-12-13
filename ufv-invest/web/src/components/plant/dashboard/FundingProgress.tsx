@@ -10,24 +10,33 @@ import { fundingMetrics } from "./kpis";
  * Captado × meta: cotas vendidas (lidas do contrato quando implantado; senão o valor ilustrativo
  * do catálogo, rotulado como tal), marcador da meta mínima e nº de investidores on-chain.
  */
-export function FundingProgress(p: { slug: string; total: number; demoSold: number; softCap: number; cotaPriceBRL: number; status: "operacao" | "implantacao" | "encerrada" }) {
+export function FundingProgress(p: { slug: string; total: number; demoSold: number; softCap: number; cotaPriceBRL: number; status: "operacao" | "implantacao" | "encerrada"; live: boolean }) {
   const { d, t, f } = useT();
   const s = useOfferingStats(p.slug, { total: p.total, demoSold: p.status === "encerrada" ? p.total : p.demoSold });
   const m = fundingMetrics(s.sold, s.total, p.softCap);
   const x = d.pd.fund;
   const pct = Math.round(m.pct);
+  // Antes de a oferta estar publicada não há captação real: nada de vendas, % ou "meta atingida"
+  // ilustrativos (seria prova social e escassez inventadas). Mostra só a meta e o mínimo reais da oferta.
+  if (!p.live || s.source !== "onchain") {
+    return (
+      <div>
+        <div className="text-[12px] font-medium uppercase tracking-wide text-muted">{x.title}</div>
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
+          <span className="text-[13px] text-ink-2 tnum">{t(x.target, { v: f.brlCompact(p.total * p.cotaPriceBRL), t: f.num(p.total), n: f.num(p.softCap) })}</span>
+        </div>
+        <p className="mt-1.5 text-[12px] text-muted">{p.status === "encerrada" ? x.closedNoData : x.preLaunch}</p>
+      </div>
+    );
+  }
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <div className="text-[12px] font-medium uppercase tracking-wide text-muted">{x.title}</div>
         <div className="text-[12px] text-muted">
-          {s.source === "onchain" ? (
-            <span className="inline-flex items-center gap-1 text-good">
-              <Link2 className="size-3" aria-hidden /> {x.onchain}
-            </span>
-          ) : (
-            x.demo
-          )}
+          <span className="inline-flex items-center gap-1 text-good">
+            <Link2 className="size-3" aria-hidden /> {x.onchain}
+          </span>
         </div>
       </div>
       <div className="mt-1 flex flex-wrap items-baseline gap-x-2">

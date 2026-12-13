@@ -107,7 +107,7 @@ export default async function PlantPage({ params }: PageProps<"/usinas/[slug]">)
       ? { icon: BadgeCheck, label: pd.seal.onchain, href: explorerUrl("token", contracts.token, contracts.chainId), external: true }
       : { icon: BadgeCheck, label: pd.seal.onchainSoon, href: "#protecao" },
     { icon: UserCheck, label: pd.seal.kyc, href: "#protecao" },
-    { icon: Lock, label: pd.seal.escrow, href: "#protecao" },
+    { icon: Lock, label: contracts?.offering ? pd.seal.escrow : pd.seal.escrowSoon, href: "#protecao" },
   ];
 
   return (
@@ -159,7 +159,7 @@ export default async function PlantPage({ params }: PageProps<"/usinas/[slug]">)
             </ul>
           </header>
 
-          <DecisionSummary a={a} now={Date.parse(a.generatedAt)} />
+          <DecisionSummary a={a} now={Date.parse(a.generatedAt)} live={Boolean(contracts?.offering)} />
 
           <div className="mt-8">
             <SectionNav items={nav} label={pd.nav.aria} />

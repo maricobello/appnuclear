@@ -770,7 +770,8 @@ export const pt = {
       "onchain": "Contrato verificável on-chain",
       "onchainSoon": "Contrato on-chain publicado no lançamento",
       "kyc": "KYC obrigatório",
-      "escrow": "Custódia em contrato (escrow)"
+      "escrow": "Custódia em contrato (escrow)",
+      "escrowSoon": "Custódia em contrato no lançamento"
     },
     "art": "Ilustração da {name} (não é foto real)",
     "asideAria": "Investir nesta usina",
@@ -801,12 +802,16 @@ export const pt = {
       "openNoEnd": "Oferta aberta",
       "upcoming": "Abre em {n} dias · {d}",
       "closed": "Período encerrado em {d}",
-      "tbd": "Período da oferta a definir"
+      "tbd": "Período da oferta a definir",
+      "prep": "Oferta em preparação"
     },
     "fund": {
       "title": "Captação",
       "onchain": "lido do contrato",
       "demo": "dado ilustrativo",
+      "target": "Meta de {v} ({t} cotas) · mínimo de {n} cotas",
+      "preLaunch": "A captação ao vivo, lida do contrato, aparece aqui quando a oferta for publicada na BNB Chain.",
+      "closedNoData": "Oferta encerrada; os números finais ficam no relatório da usina.",
       "of": "de {v} de meta",
       "cotas": "{s} de {t} cotas ({p}%)",
       "softOk": "meta mínima atingida",
@@ -1039,6 +1044,7 @@ export const pt = {
     "prot": {
       "title": "Como seu dinheiro é protegido",
       "lead": "Regras escritas em contratos públicos na BNB Chain, explicadas em linguagem simples. Proteção não é garantia de retorno.",
+      "planned": "Os contratos desta oferta ainda não foram publicados na BNB Chain. As proteções abaixo descrevem as regras do código que será publicado no lançamento e só valem a partir dele.",
       "flowTitle": "O caminho do seu aporte",
       "step": "Etapa {n}",
       "s1": {
@@ -1076,8 +1082,8 @@ export const pt = {
         "d": "Plataforma não-custodial: aprovação de USDT só no valor exato e toda transação é simulada antes de você assinar."
       },
       "c5": {
-        "t": "Contratos imutáveis e auditados",
-        "d": "Sem proxy de atualização: o código publicado é o que roda. Admin em multisig com atraso de 2 dias."
+        "t": "Contratos sem proxy, com revisão interna",
+        "d": "O código publicado é o que roda, sem atualização posterior. A troca do administrador tem atraso de 2 dias; pausa e funções de compliance têm efeito imediato. Auditoria externa antes da rede principal."
       },
       "c6": {
         "t": "Dados auditáveis",

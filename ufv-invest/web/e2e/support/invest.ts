@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 /** Evento do funil como o site o emite (window "aferi:analytics"). */
-export type FunnelEvent = { e: string; p: string; sid: string; props?: { slug?: string; cotas?: number; tipo?: string; mode?: string; source?: string } };
+export type FunnelEvent = { e: string; p: string; sid: string; props?: { slug?: string; cotas?: number; faixa?: string; tipo?: string; mode?: string; source?: string } };
 
 /**
  * Responde os beacons de /api/evento no próprio navegador (204), sem chegar ao servidor. Os specs

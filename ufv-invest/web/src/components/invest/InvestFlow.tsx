@@ -11,7 +11,7 @@ import { plantContracts } from "@/lib/web3/deployments";
 import { useWrongNetwork } from "@/lib/web3/useNetwork";
 import { useMounted, useNowSec } from "@/lib/useNow";
 import { shortAddr } from "@/lib/fmt";
-import { track } from "@/lib/analytics";
+import { cotasBand, track } from "@/lib/analytics";
 import { useT } from "@/i18n/client";
 import { Badge, buttonClass, Card, CardHeader, cx, Notice } from "@/components/ui";
 import { ConnectButton } from "@/components/wallet/ConnectButton";
@@ -66,7 +66,7 @@ export function InvestFlow(p: InvestFlowProps) {
     track("invest_view", { slug: p.slug, mode });
   }, [p.slug, mode]);
   if (!c || !c.offering || !c.paymentToken || !c.identityRegistry) return <DemoFlow {...p} />;
-  const expected: ExpectedContracts = { chainId: c.chainId, offering: c.offering, token: c.token, paymentToken: c.paymentToken, identityRegistry: c.identityRegistry };
+  const expected: ExpectedContracts = { chainId: c.chainId, offering: c.offering, token: c.token, paymentToken: c.paymentToken, identityRegistry: c.identityRegistry, paymentTokenDecimals: c.paymentTokenDecimals };
   return <LiveFlow {...p} expected={expected} decimals={c.paymentTokenDecimals} />;
 }
 
@@ -80,7 +80,7 @@ function useCotasState(slug: string, suggested: number, initial?: number) {
   const value = edited ?? String(fromUrl ?? saved?.cotas ?? suggested);
   const resumed = !dismissed && edited === null && worthResuming(saved, suggested) ? saved : null;
   useEffect(() => {
-    if (resumed) track("invest_resume", { slug, cotas: resumed.cotas, tipo: resumed.step });
+    if (resumed) track("invest_resume", { slug, faixa: cotasBand(resumed.cotas), tipo: resumed.step });
     // só na primeira leitura do salvo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saved]);
@@ -230,6 +230,7 @@ function LiveFlow(p: InvestFlowProps & { expected: ExpectedContracts; decimals: 
       { address: off, abi: offeringAbi, functionName: "identityRegistry", chainId: TARGET_CHAIN_ID },
       { address: off, abi: offeringAbi, functionName: "paused", chainId: TARGET_CHAIN_ID },
       { address: off, abi: offeringAbi, functionName: "investorCount", chainId: TARGET_CHAIN_ID },
+      { address: x.paymentToken, abi: erc20Abi, functionName: "decimals", chainId: TARGET_CHAIN_ID },
     ],
   });
   const code = useBytecode({ address: off, chainId: TARGET_CHAIN_ID, query: { staleTime: 300_000 } });
@@ -259,6 +260,7 @@ function LiveFlow(p: InvestFlowProps & { expected: ExpectedContracts; decimals: 
     token: v<Address>(16),
     paymentToken: v<Address>(17),
     identityRegistry: v<Address>(18),
+    paymentTokenDecimals: v<number>(21) !== undefined ? Number(v<number>(21)) : undefined,
     hasCode: code.isSuccess ? Boolean(code.data && code.data !== "0x") : undefined,
   });
   const blocked = wiring.status === "mismatch";
@@ -281,7 +283,9 @@ function LiveFlow(p: InvestFlowProps & { expected: ExpectedContracts; decimals: 
 
   const issue = amountIssue({ cotas, minCotas, maxPerInvestor: maxPerInvestor ? Number(maxPerInvestor) : undefined, alreadyCommitted: myCotas, remaining, balance, cost });
   const amountOk = issue === null && cost !== undefined && balance !== undefined && cost > 0n;
-  const approved = allowance !== undefined && cost !== undefined && cost > 0n && allowance >= cost;
+  // allowance IGUAL ao custo: se sobrou autorização maior (aporte anterior, valor reduzido), a etapa reaprova
+  // no valor exato — approve substitui o valor, então nunca fica sobra para a oferta
+  const approved = allowance !== undefined && cost !== undefined && cost > 0n && allowance === cost;
   const step: InvestStep = currentStep({ connected: isConnected, wrongNetwork, signedIn: siwe.isSignedIn, verified, amountOk, approved, committed: receipt !== null });
   const open = state === 1 && !paused && !withdrewBefore && !blocked;
   useStepTracking(slug, step, open && st.mounted);
@@ -309,15 +313,15 @@ function LiveFlow(p: InvestFlowProps & { expected: ExpectedContracts; decimals: 
 
   async function approve() {
     if (!approveParams || cost === undefined) return;
-    track("invest_start", { slug, cotas, tipo: "approve" });
+    track("invest_start", { slug, faixa: cotasBand(cotas), tipo: "approve" });
     if (await tx.run(ip.lbl.approve, "approve", approveParams, cost)) after();
   }
   async function commit() {
     if (!commitParams || cost === undefined) return;
-    track("invest_start", { slug, cotas, tipo: "commit" });
+    track("invest_start", { slug, faixa: cotasBand(cotas), tipo: "commit" });
     const r = await tx.run(ip.lbl.invest, "commit", commitParams);
     if (r) {
-      track("invest_success", { slug, cotas });
+      track("invest_success", { slug, faixa: cotasBand(cotas) });
       setReceipt({ cotas, paid: fmtU(cost), hash: r.transactionHash, block: r.blockNumber });
       clearFlow(slug);
       after();
@@ -594,7 +598,7 @@ function LiveFlow(p: InvestFlowProps & { expected: ExpectedContracts; decimals: 
               </p>
               <button
                 className={cx(buttonClass.secondary, "mt-2 w-full")}
-                disabled={tx.busy}
+                disabled={tx.busy || wiring.status !== "ok"}
                 onClick={async () => {
                   if (await tx.run(ip.lbl.withdraw, "withdraw", { address: off, abi: offeringAbi, functionName: "withdraw" })) {
                     setReceipt(null);
@@ -607,12 +611,12 @@ function LiveFlow(p: InvestFlowProps & { expected: ExpectedContracts; decimals: 
             </>
           )}
           {state === 4 && myCotas > 0 && !settled && (
-            <button className={cx(buttonClass.primary, "mt-3 w-full")} disabled={tx.busy} onClick={async () => (await tx.run(ip.lbl.claim, "claim", { address: off, abi: offeringAbi, functionName: "claimTokens" })) && after()}>
+            <button className={cx(buttonClass.primary, "mt-3 w-full")} disabled={tx.busy || wiring.status !== "ok"} onClick={async () => (await tx.run(ip.lbl.claim, "claim", { address: off, abi: offeringAbi, functionName: "claimTokens" })) && after()}>
               {t(ip.claimBtn, { n: num(myCotas) })}
             </button>
           )}
           {(state === 3 || state === 5) && myCotas > 0 && !refunded && (
-            <button className={cx(buttonClass.primary, "mt-3 w-full")} disabled={tx.busy} onClick={async () => (await tx.run(ip.lbl.refund, "refund", { address: off, abi: offeringAbi, functionName: "refund" })) && after()}>
+            <button className={cx(buttonClass.primary, "mt-3 w-full")} disabled={tx.busy || wiring.status !== "ok"} onClick={async () => (await tx.run(ip.lbl.refund, "refund", { address: off, abi: offeringAbi, functionName: "refund" })) && after()}>
               {t(ip.refundBtn, { v: fmtU(myPaid) })}
             </button>
           )}

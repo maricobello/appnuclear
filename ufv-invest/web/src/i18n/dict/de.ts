@@ -772,7 +772,8 @@ export const de: Dict = {
       "onchain": "On-Chain prüfbarer Vertrag",
       "onchainSoon": "On-Chain-Vertrag wird zum Start veröffentlicht",
       "kyc": "KYC erforderlich",
-      "escrow": "Treuhand im Vertrag (Escrow)"
+      "escrow": "Treuhand im Vertrag (Escrow)",
+      "escrowSoon": "Treuhand im Vertrag zum Start"
     },
     "art": "Illustration von {name} (kein echtes Foto)",
     "asideAria": "In diesen Park investieren",
@@ -803,12 +804,16 @@ export const de: Dict = {
       "openNoEnd": "Angebot offen",
       "upcoming": "Startet in {n} Tagen · {d}",
       "closed": "Zeitraum endete am {d}",
-      "tbd": "Angebotszeitraum folgt"
+      "tbd": "Angebotszeitraum folgt",
+      "prep": "Angebot in Vorbereitung"
     },
     "fund": {
       "title": "Kapitalaufnahme",
       "onchain": "aus dem Vertrag gelesen",
       "demo": "Beispielwert",
+      "target": "Ziel {v} ({t} Anteile) · Minimum {n} Anteile",
+      "preLaunch": "Die Live-Kapitalaufnahme aus dem Vertrag erscheint hier, sobald das Angebot auf der BNB Chain veröffentlicht ist.",
+      "closedNoData": "Angebot beendet; die endgültigen Zahlen stehen im Anlagenbericht.",
       "of": "von {v} Ziel",
       "cotas": "{s} von {t} Anteilen ({p} %)",
       "softOk": "Mindestziel erreicht",
@@ -1041,6 +1046,7 @@ export const de: Dict = {
     "prot": {
       "title": "Wie Ihr Geld geschützt ist",
       "lead": "Regeln in öffentlichen Verträgen auf der BNB Chain, einfach erklärt. Schutz ist keine Renditegarantie.",
+      "planned": "Die Verträge dieses Angebots sind noch nicht auf der BNB Chain veröffentlicht. Die folgenden Schutzmechanismen beschreiben die Regeln des Codes, der zum Start veröffentlicht wird, und gelten erst ab dann.",
       "flowTitle": "Der Weg Ihrer Einlage",
       "step": "Schritt {n}",
       "s1": {
@@ -1078,8 +1084,8 @@ export const de: Dict = {
         "d": "Nicht verwahrende Plattform: USDT-Freigabe nur in exakter Höhe, jede Transaktion wird vor der Signatur simuliert."
       },
       "c5": {
-        "t": "Unveränderliche, geprüfte Verträge",
-        "d": "Kein Upgrade-Proxy: Der veröffentlichte Code ist der laufende. Admin per Multisig mit 2 Tagen Verzögerung."
+        "t": "Verträge ohne Proxy, intern geprüft",
+        "d": "Der veröffentlichte Code ist der, der läuft – ohne spätere Aktualisierung. Der Wechsel des Administrators hat 2 Tage Verzögerung; Pause und Compliance-Funktionen wirken sofort. Externes Audit vor dem Mainnet."
       },
       "c6": {
         "t": "Prüfbare Daten",

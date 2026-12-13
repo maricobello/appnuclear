@@ -13,7 +13,8 @@ import { Kpi } from "./Section";
  * Topo do painel — "resumo para decisão": retorno projetado com a faixa provável (P10–P90) contra
  * o CDI, renda, payback, preço/mínimo e prazo, captação × meta e os próximos passos.
  */
-export async function DecisionSummary({ a, now }: { a: PlantAnalysis; now: number }) {
+/** `live`: o contrato da oferta está publicado — só então há prazo real, captação e urgência. */
+export async function DecisionSummary({ a, now, live }: { a: PlantAnalysis; now: number; live: boolean }) {
   const { d, t, f } = await getT();
   const x = d.pd.sum;
   const { plant, finance: fin, market } = a;
@@ -26,7 +27,9 @@ export async function DecisionSummary({ a, now }: { a: PlantAnalysis; now: numbe
 
   const windowLabel = closed
     ? d.box.closed
-    : win.phase === "open"
+    : !live
+      ? d.pd.win.prep
+      : win.phase === "open"
       ? win.days == null
         ? d.pd.win.openNoEnd
         : win.days <= 1
@@ -46,7 +49,7 @@ export async function DecisionSummary({ a, now }: { a: PlantAnalysis; now: numbe
           <h2 id="resumo-titulo" className="text-[12px] font-semibold uppercase tracking-[0.14em] text-brand">
             {x.title}
           </h2>
-          <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium ring-1 ring-inset", win.phase === "open" && !closed ? "bg-sun/10 text-sun ring-sun/25" : "bg-surface-3 text-ink-2 ring-line-strong")}>
+          <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium ring-1 ring-inset", live && win.phase === "open" && !closed ? "bg-sun/10 text-sun ring-sun/25" : "bg-surface-3 text-ink-2 ring-line-strong")}>
             <CalendarClock className="size-3.5" aria-hidden /> {windowLabel}
           </span>
         </div>
@@ -87,7 +90,7 @@ export async function DecisionSummary({ a, now }: { a: PlantAnalysis; now: numbe
         </div>
 
         <div className="mt-6 space-y-5 border-t border-line pt-5">
-          <FundingProgress slug={plant.slug} total={tok.totalCotas} demoSold={tok.demoSoldCotas ?? 0} softCap={tok.softCapCotas} cotaPriceBRL={tok.cotaPriceBRL} status={plant.status} />
+          <FundingProgress slug={plant.slug} total={tok.totalCotas} demoSold={tok.demoSoldCotas ?? 0} softCap={tok.softCapCotas} cotaPriceBRL={tok.cotaPriceBRL} status={plant.status} live={live} />
           <div className="flex flex-wrap items-center gap-2">
             {closed ? (
               <Link href="/usinas" className={cx(buttonClass.primary, "flex-1 py-3 sm:flex-none")}>

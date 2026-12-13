@@ -772,7 +772,8 @@ export const fr: Dict = {
       "onchain": "Contrat vérifiable on-chain",
       "onchainSoon": "Contrat on-chain publié au lancement",
       "kyc": "KYC obligatoire",
-      "escrow": "Séquestre par contrat (escrow)"
+      "escrow": "Séquestre par contrat (escrow)",
+      "escrowSoon": "Séquestre par contrat au lancement"
     },
     "art": "Illustration de {name} (pas une vraie photo)",
     "asideAria": "Investir dans cette centrale",
@@ -803,12 +804,16 @@ export const fr: Dict = {
       "openNoEnd": "Offre ouverte",
       "upcoming": "Ouvre dans {n} jours · {d}",
       "closed": "Période close le {d}",
-      "tbd": "Période de l’offre à définir"
+      "tbd": "Période de l’offre à définir",
+      "prep": "Offre en préparation"
     },
     "fund": {
       "title": "Levée de fonds",
       "onchain": "lu sur le contrat",
       "demo": "donnée illustrative",
+      "target": "Objectif {v} ({t} parts) · minimum {n} parts",
+      "preLaunch": "La levée en direct, lue sur le contrat, s’affiche ici dès que l’offre est publiée sur BNB Chain.",
+      "closedNoData": "Offre close ; les chiffres finaux figurent dans le rapport de la centrale.",
       "of": "sur un objectif de {v}",
       "cotas": "{s} sur {t} parts ({p} %)",
       "softOk": "objectif minimum atteint",
@@ -1041,6 +1046,7 @@ export const fr: Dict = {
     "prot": {
       "title": "Comment votre argent est protégé",
       "lead": "Des règles inscrites dans des contrats publics sur BNB Chain, expliquées simplement. Protection ne veut pas dire rendement garanti.",
+      "planned": "Les contrats de cette offre ne sont pas encore publiés sur BNB Chain. Les protections ci-dessous décrivent les règles du code qui sera publié au lancement et ne s’appliquent qu’à partir de là.",
       "flowTitle": "Le parcours de votre apport",
       "step": "Étape {n}",
       "s1": {
@@ -1078,8 +1084,8 @@ export const fr: Dict = {
         "d": "Plateforme non custodiale : approbation USDT au montant exact et chaque transaction simulée avant signature."
       },
       "c5": {
-        "t": "Contrats immuables et audités",
-        "d": "Pas de proxy de mise à jour : le code publié est celui qui tourne. Admin en multisig avec délai de 2 jours."
+        "t": "Contrats sans proxy, revus en interne",
+        "d": "Le code publié est celui qui s’exécute, sans mise à jour ultérieure. Le changement d’administrateur a un délai de 2 jours ; la pause et les fonctions de conformité sont immédiates. Audit externe avant le réseau principal."
       },
       "c6": {
         "t": "Données auditables",

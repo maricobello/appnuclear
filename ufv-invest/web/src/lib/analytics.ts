@@ -39,11 +39,26 @@ export const FUNNEL_EVENTS = [
 ] as const;
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];
 
+export const COTAS_BANDS = ["1", "2-4", "5-9", "10-24", "25-99", "100+"] as const;
+export type CotasBand = (typeof COTAS_BANDS)[number];
+
+export function cotasBand(n: number): CotasBand {
+  if (n <= 1) return "1";
+  if (n < 5) return "2-4";
+  if (n < 10) return "5-9";
+  if (n < 25) return "10-24";
+  if (n < 100) return "25-99";
+  return "100+";
+}
+
 export interface EventProps {
   /** slug da usina */
   slug?: string;
-  /** quantidade de cotas (simulação/aporte) */
+  /** quantidade de cotas (simulação/atalhos; nunca em eventos de transação — ver `faixa`) */
   cotas?: number;
+  /** faixa de cotas nos eventos de transação: o número exato + horário casaria com o evento on-chain
+   *  `Committed(investor, cotas, …)` e revelaria a carteira por trás da sessão */
+  faixa?: CotasBand;
   /** onde o evento nasceu (ex.: "landing-hero", "usina-sticky") */
   source?: string;
   /** tipo do formulário (interesse, suporte, simulacao), etapa da compra (approve, commit…) ou categoria de erro */
@@ -71,6 +86,7 @@ export function sanitizeProps(props?: EventProps): EventProps | undefined {
   const out: EventProps = {};
   if (props.slug && SLUG_RE.test(props.slug)) out.slug = props.slug;
   if (typeof props.cotas === "number" && Number.isInteger(props.cotas) && props.cotas >= 0 && props.cotas <= 1_000_000) out.cotas = props.cotas;
+  if (props.faixa && (COTAS_BANDS as readonly string[]).includes(props.faixa)) out.faixa = props.faixa;
   if (props.source && TOKEN_RE.test(props.source)) out.source = props.source;
   if (props.tipo && TOKEN_RE.test(props.tipo)) out.tipo = props.tipo;
   if (props.mode === "demo" || props.mode === "onchain") out.mode = props.mode;

@@ -772,7 +772,8 @@ export const en: Dict = {
       "onchain": "Contract verifiable on-chain",
       "onchainSoon": "On-chain contract published at launch",
       "kyc": "KYC required",
-      "escrow": "Escrow held by the contract"
+      "escrow": "Escrow held by the contract",
+      "escrowSoon": "Contract escrow at launch"
     },
     "art": "Illustration of {name} (not a real photo)",
     "asideAria": "Invest in this plant",
@@ -803,12 +804,16 @@ export const en: Dict = {
       "openNoEnd": "Offer open",
       "upcoming": "Opens in {n} days · {d}",
       "closed": "Period ended on {d}",
-      "tbd": "Offer period to be announced"
+      "tbd": "Offer period to be announced",
+      "prep": "Offer in preparation"
     },
     "fund": {
       "title": "Funding",
       "onchain": "read from the contract",
       "demo": "illustrative figure",
+      "target": "Target {v} ({t} shares) · minimum {n} shares",
+      "preLaunch": "Live funding, read from the contract, appears here once the offer is published on BNB Chain.",
+      "closedNoData": "Offer closed; final figures are in the plant report.",
       "of": "of a {v} target",
       "cotas": "{s} of {t} shares ({p}%)",
       "softOk": "minimum target reached",
@@ -1041,6 +1046,7 @@ export const en: Dict = {
     "prot": {
       "title": "How your money is protected",
       "lead": "Rules written in public contracts on BNB Chain, explained in plain language. Protection is not a guarantee of returns.",
+      "planned": "This offer’s contracts are not yet published on BNB Chain. The protections below describe the rules of the code to be published at launch and apply only from then on.",
       "flowTitle": "Where your money goes",
       "step": "Step {n}",
       "s1": {
@@ -1078,8 +1084,8 @@ export const en: Dict = {
         "d": "Non-custodial platform: USDT approvals only for the exact amount, and every transaction is simulated before you sign."
       },
       "c5": {
-        "t": "Immutable, audited contracts",
-        "d": "No upgrade proxy: the published code is what runs. Admin held by a multisig with a 2-day delay."
+        "t": "No-proxy contracts, internally reviewed",
+        "d": "The published code is what runs, with no later upgrade. Replacing the administrator has a 2-day delay; pause and compliance functions take effect immediately. External audit before mainnet."
       },
       "c6": {
         "t": "Auditable data",
