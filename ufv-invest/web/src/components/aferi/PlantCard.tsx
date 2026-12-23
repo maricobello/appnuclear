@@ -18,7 +18,7 @@ export function PlantCard({ s, priority = false }: { s: PlantSummary; cta?: "out
       href={`/usinas/${s.slug}`}
       className="group relative flex flex-col overflow-hidden rounded-[var(--radius)] border border-line bg-surface shadow-card transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-pop"
     >
-      <div className="relative aspect-[16/9] overflow-hidden bg-navy-2">
+      <div className="relative aspect-[2/1] overflow-hidden bg-navy-2">
         {s.cover ? (
           <Image
             src={s.cover}
@@ -36,7 +36,7 @@ export function PlantCard({ s, priority = false }: { s: PlantSummary; cta?: "out
             alt=""
             fill
             sizes="(min-width:1024px) 380px, (min-width:640px) 50vw, 100vw"
-            className="scale-125 object-cover opacity-90 saturate-[0.45]"
+            className="scale-125 object-cover saturate-[0.6] brightness-[1.12] contrast-[0.92]"
             style={{ objectPosition: `${(hash(s.slug) % 90) + 5}% ${(hash(s.slug + "y") % 70) + 15}%` }}
             loading={priority ? "eager" : "lazy"}
           />
