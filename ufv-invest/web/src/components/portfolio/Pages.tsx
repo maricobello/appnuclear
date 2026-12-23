@@ -27,7 +27,7 @@ const KIND: Record<Tx["kind"], { sign: 1 | -1 | 0; tone: string }> = {
 function Title({ title, sub }: { title: string; sub: string }) {
   return (
     <>
-      <h1 className="text-[22px] font-bold text-ink">{title}</h1>
+      <h1 className="font-display text-[28px] leading-tight text-ink">{title}</h1>
       <p className="mb-4 text-[13px] text-muted">{sub}</p>
     </>
   );

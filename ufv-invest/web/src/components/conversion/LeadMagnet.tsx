@@ -65,7 +65,7 @@ export function LeadMagnet({ slug, name, cotas, totalBRL, monthlyBRL }: { slug: 
 
   if (state === "done") {
     return (
-      <div className="glass rounded-2xl p-5" role="status">
+      <div className="glass rounded-[var(--radius)] p-5" role="status">
         <p className="flex items-center gap-2 text-[15px] font-semibold text-ink">
           <CheckCircle2 className="size-5 text-good" aria-hidden /> {t(L.done, { email })}
         </p>
@@ -77,7 +77,7 @@ export function LeadMagnet({ slug, name, cotas, totalBRL, monthlyBRL }: { slug: 
   }
 
   return (
-    <section aria-labelledby={`${uid}-t`} className="glass rounded-2xl p-5">
+    <section aria-labelledby={`${uid}-t`} className="glass rounded-[var(--radius)] p-5">
       <h2 id={`${uid}-t`} className="flex items-center gap-2 text-[15px] font-semibold text-ink">
         <Mail className="size-4 text-good" aria-hidden /> {L.title}
       </h2>

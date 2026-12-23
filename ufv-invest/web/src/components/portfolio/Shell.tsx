@@ -32,9 +32,9 @@ export function RequireWallet({ children, allowDemo = true }: { children: ReactN
   if (!mounted) return <div className="h-64 animate-pulse rounded-xl bg-surface-2" />;
   if (isConnected || (allowDemo && demo)) return <>{children}</>;
   return (
-    <div className="mx-auto max-w-lg glass rounded-2xl p-8 text-center">
+    <div className="mx-auto max-w-lg glass rounded-[var(--radius)] p-8 text-center">
       <Wallet className="mx-auto size-10 text-good" />
-      <h1 className="mt-4 text-[20px] font-semibold text-ink">{d.pf.signInTitle}</h1>
+      <h1 className="font-display mt-4 text-[26px] text-ink">{d.pf.signInTitle}</h1>
       <p className="mt-2 text-[14px] text-ink-2">{d.pf.signInText}</p>
       <div className="mt-6 flex flex-col items-center gap-3">
         <ConnectButton />
@@ -71,10 +71,10 @@ export function PortfolioShell({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 pt-6 sm:px-6 lg:grid-cols-[230px_minmax(0,1fr)] lg:px-8">
       <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-        <nav aria-label={d.pf.area} className="flex gap-1 overflow-x-auto glass rounded-2xl p-2 text-ink lg:min-h-[520px] lg:flex-col lg:p-3">
+        <nav aria-label={d.pf.area} className="flex gap-1 overflow-x-auto glass rounded-[var(--radius)] p-2 text-ink lg:min-h-[520px] lg:flex-col lg:p-3">
           <div className="hidden items-center gap-2 px-2 pb-4 pt-1 lg:flex">
             <LogoMark className="size-7" />
-            <span className="text-[13px] font-semibold text-white/80">{d.pf.area}</span>
+            <span className="text-[13px] font-semibold text-ink-2">{d.pf.area}</span>
           </div>
           {ITEMS.map((it) => {
             const active = it.href === "/portfolio" ? path === "/portfolio" : path?.startsWith(it.href);
@@ -83,13 +83,13 @@ export function PortfolioShell({ children }: { children: ReactNode }) {
                 key={it.href}
                 href={it.href}
                 aria-current={active ? "page" : undefined}
-                className={cx("flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2.5 text-[14px] transition", active ? "bg-white/12 font-semibold text-white ring-1 ring-white/15" : "text-white/75 hover:bg-white/8 hover:text-white")}
+                className={cx("flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2.5 text-[14px] transition", active ? "bg-brand-soft font-semibold text-ink ring-1 ring-inset ring-brand/20" : "text-ink-2 hover:bg-surface-2 hover:text-ink")}
               >
-                <it.icon className={cx("size-4", active && "text-leaf")} /> {d.pf.nav[it.k]}
+                <it.icon className={cx("size-4", active && "text-brand")} /> {d.pf.nav[it.k]}
               </Link>
             );
           })}
-          <button onClick={exit} className="flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2.5 text-[14px] text-white/75 hover:bg-white/8 hover:text-white lg:mt-auto">
+          <button onClick={exit} className="flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2.5 text-[14px] text-ink-2 hover:bg-surface-2 hover:text-ink lg:mt-auto">
             <LogOut className="size-4" /> {d.pf.logout}
           </button>
         </nav>
