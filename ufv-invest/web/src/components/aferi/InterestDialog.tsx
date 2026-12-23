@@ -21,7 +21,7 @@ type Props = {
 
 type Field = LeadField;
 
-const field = "mt-1 h-11 w-full rounded-lg border bg-surface-2 px-3 text-ink text-[14px] outline-none transition focus:border-brand aria-[invalid=true]:border-critical";
+const field = "mt-1 h-11 w-full rounded-lg border bg-surface px-3 text-ink text-[14px] outline-none transition focus:border-brand aria-[invalid=true]:border-critical";
 
 /** Formulário de "Demonstrar interesse" / "Fale conosco" (sem compromisso de compra). */
 export function InterestDialog({ open, onClose, tipo = "interesse", usina, cotas, source }: Props) {
