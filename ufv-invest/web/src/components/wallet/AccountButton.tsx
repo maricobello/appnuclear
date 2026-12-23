@@ -58,7 +58,7 @@ export function AccountButton() {
     return (
       <>
         <button
-          className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[14px] font-semibold text-[#06090e] shadow-[0_0_24px_-6px_rgba(245,181,68,0.55)] transition hover:bg-white/85 max-[399px]:px-2.5"
+          className="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-[14px] font-semibold text-page transition-colors hover:bg-ink/85 max-[399px]:px-2.5"
           onClick={() => {
             wantsLogin.current = true;
             setModal(true);
@@ -77,12 +77,12 @@ export function AccountButton() {
   return (
     <div className="relative" ref={ref}>
       <button className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition hover:bg-surface-2" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-haspopup="menu">
-        <span className="flex size-8 items-center justify-center rounded-full bg-brand/15 text-[12px] font-semibold text-brand ring-1 ring-brand/30">{profile.initials || "?"}</span>
+        <span className="flex size-8 items-center justify-center rounded-full bg-brand-soft text-[12px] font-semibold text-brand ring-1 ring-brand/25">{profile.initials || "?"}</span>
         <span className="hidden max-w-[150px] truncate text-[13px] font-medium text-ink sm:block">{profile.label}</span>
         {wrongChain ? <AlertTriangle className="size-4 text-warning" aria-label={w.wrongNet} /> : <ChevronDown className="size-4 text-muted" />}
       </button>
       {menu && (
-        <div role="menu" className="absolute right-0 z-50 mt-2 w-72 rounded-xl border border-line bg-surface p-2 shadow-2xl">
+        <div role="menu" className="absolute right-0 z-50 mt-2 w-72 rounded-xl border border-line bg-surface p-2 shadow-pop">
           <div className="border-b border-line px-2.5 pb-2.5 pt-1.5">
             <div className="text-[14px] font-semibold text-ink">{profile.name ?? d.common.investor}</div>
             <div className="break-all font-mono text-[11px] text-muted">{profile.address}</div>

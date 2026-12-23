@@ -60,7 +60,7 @@ export function WalletModal({ open, onClose }: { open: boolean; onClose: () => v
       ref={dialog}
       onClose={onClose}
       onClick={(e) => e.target === dialog.current && onClose()}
-      className="m-auto w-[min(440px,calc(100vw-2rem))] rounded-2xl border border-line-strong bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/70"
+      className="m-auto w-[min(440px,calc(100vw-2rem))] rounded-[var(--radius)] border border-line-strong bg-surface p-0 text-ink shadow-pop backdrop:bg-overlay"
       aria-labelledby="wallet-modal-title"
     >
       <div className="flex items-center justify-between border-b border-line px-5 py-4">
@@ -123,7 +123,7 @@ export function WalletModal({ open, onClose }: { open: boolean; onClose: () => v
 
         {wc && (
           <button onClick={() => go(wc)} disabled={pending !== null} className="mt-3 flex w-full items-center gap-3 rounded-xl border border-line bg-surface-2 px-3 py-3 text-left transition hover:border-brand/50 disabled:opacity-60">
-            <Smartphone className="size-9 rounded-lg bg-series-2/15 p-1.5 text-series-2" />
+            <Smartphone className="size-9 rounded-lg bg-info/10 p-1.5 text-info" />
             <span>
               <span className="block font-medium">WalletConnect</span>
               <span className="block text-[12px] text-muted">{w.wcNote}</span>
@@ -133,7 +133,7 @@ export function WalletModal({ open, onClose }: { open: boolean; onClose: () => v
 
         {error && <p className="mt-3 text-[13px] text-critical" role="alert">{error}</p>}
 
-        <div className="mt-5 flex gap-3 rounded-xl border border-good/25 bg-good/5 p-3 text-[12px] text-ink-2">
+        <div className="mt-5 flex gap-3 rounded-xl border border-good/25 bg-good/[0.05] p-3 text-[12px] text-ink-2">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-good" />
           <div>
             <b className="text-ink">{w.securityTitle}</b> {w.securityText}

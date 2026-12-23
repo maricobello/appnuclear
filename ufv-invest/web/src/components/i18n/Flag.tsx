@@ -61,7 +61,7 @@ export function Flag({ code, className = "h-3.5 w-[18px]" }: { code: "br" | "us"
     ),
   }[code];
   return (
-    <svg viewBox="0 0 24 18" className={`${className} shrink-0 overflow-hidden rounded-[3px] ring-1 ring-white/15`} aria-hidden>
+    <svg viewBox="0 0 24 18" className={`${className} shrink-0 overflow-hidden rounded-[3px] ring-1 ring-ink/15`} aria-hidden>
       {body}
     </svg>
   );

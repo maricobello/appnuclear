@@ -14,7 +14,7 @@ function saveLocale(l: Locale) {
 }
 
 /** Seletor discreto de idioma: só a bandeira; abre a lista com os nomes nativos. */
-export function LangSwitcher({ tone = "default" }: { tone?: "default" | "overlay" }) {
+export function LangSwitcher() {
   const { locale, d } = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -49,8 +49,8 @@ export function LangSwitcher({ tone = "default" }: { tone?: "default" | "overlay
         aria-expanded={open}
         aria-label={`${d.common.language}: ${LOCALE_INFO[locale].name}`}
         className={cx(
-          "flex items-center gap-1 rounded-full px-2 py-2 transition",
-          tone === "overlay" ? "text-white/80 hover:bg-white/10" : "text-muted hover:bg-surface-2 hover:text-ink",
+          "flex items-center gap-1 rounded-lg px-2 py-2 transition",
+          "text-muted hover:bg-surface-2 hover:text-ink",
           pending && "opacity-60",
         )}
       >
@@ -58,7 +58,7 @@ export function LangSwitcher({ tone = "default" }: { tone?: "default" | "overlay
         <ChevronDown className="size-3" aria-hidden />
       </button>
       {open && (
-        <ul role="listbox" aria-label={d.common.language} className="absolute right-0 z-50 mt-2 w-44 rounded-xl border border-line-strong bg-surface p-1.5 shadow-2xl">
+        <ul role="listbox" aria-label={d.common.language} className="absolute right-0 z-50 mt-2 w-44 rounded-xl border border-line-strong bg-surface p-1.5 shadow-pop">
           {LOCALES.map((l) => (
             <li key={l} role="option" aria-selected={l === locale}>
               <button

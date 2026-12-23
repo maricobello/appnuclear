@@ -62,7 +62,7 @@ export function ConnectButton({ full = false }: { full?: boolean }) {
         <ChevronDown className="size-4 text-muted" />
       </button>
       {menu && (
-        <div role="menu" className="absolute right-0 mt-2 w-72 rounded-xl border border-line-strong bg-surface p-2 shadow-2xl">
+        <div role="menu" className="absolute right-0 mt-2 w-72 rounded-xl border border-line-strong bg-surface p-2 shadow-pop">
           <div className="px-2 py-2">
             <div className="text-[12px] text-muted">{t(w.via, { w: connector?.name ?? d.common.wallet, c: chainName })}</div>
             <div className="mt-1 break-all font-mono text-[12px] text-ink-2">{address}</div>
