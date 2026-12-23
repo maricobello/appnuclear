@@ -22,12 +22,12 @@ export async function ReturnSection({ a, index }: { a: PlantAnalysis; index: str
         {scen.map((s) => {
           const isBase = s.name === "base";
           return (
-            <div key={s.name} className={cx("rounded-2xl border p-4", isBase ? "border-brand/35 bg-brand-soft" : "border-line bg-surface-2/60")}>
+            <div key={s.name} className={cx("rounded-[var(--radius)] border p-4", isBase ? "border-brand/35 bg-brand-soft" : "border-line bg-surface-2/60")}>
               <div className="flex items-center justify-between gap-2">
                 <span className={cx("text-[13px] font-semibold", isBase ? "text-good" : "text-ink")}>{d.pd.scen[s.name]}</span>
                 <span className="text-[11px] text-muted tnum">{t(x.energy, { p: f.pct(s.energyMult * 100, 0) })}</span>
               </div>
-              <div className={cx("mt-2 text-[28px] font-bold leading-none tnum", isBase ? "text-brand" : "text-ink")}>{f.pct(s.irrNominalPct)}</div>
+              <div className={cx("mt-2 text-[28px] font-semibold leading-none tracking-[-0.02em] tnum", isBase ? "text-good" : "text-ink")}>{f.pct(s.irrNominalPct)}</div>
               <div className="mt-1 text-[12px] text-muted">{x.irrYear}</div>
               <div className="mt-3 border-t border-line pt-2 text-[13px] text-ink-2 tnum">{t(x.monthly, { v: f.brl(s.avgMonthlyPerCotaBRL) })}</div>
             </div>
@@ -44,7 +44,7 @@ export async function ReturnSection({ a, index }: { a: PlantAnalysis; index: str
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div id="simular" className="glass scroll-mt-32 rounded-2xl p-5">
+        <div id="simular" className="glass scroll-mt-32 rounded-[var(--radius)] p-5">
           <h3 className="text-[15px] font-semibold text-ink">{x.simTitle}</h3>
           <p className="mb-4 mt-0.5 text-[13px] text-muted">{x.simSub}</p>
           <Simulator
@@ -59,7 +59,7 @@ export async function ReturnSection({ a, index }: { a: PlantAnalysis; index: str
             canInvest={plant.status !== "encerrada"}
           />
         </div>
-        <div className="glass rounded-2xl p-5">
+        <div className="glass rounded-[var(--radius)] p-5">
           <h3 className="text-[15px] font-semibold text-ink">{t(x.bmTitle, { n: N })}</h3>
           <p className="mb-3 mt-0.5 text-[13px] text-muted">{x.bmSub}</p>
           <BenchmarksChart benchmarks={fin.benchmarks} />
@@ -80,7 +80,7 @@ export async function ReturnSection({ a, index }: { a: PlantAnalysis; index: str
         </div>
       </div>
 
-      <div className="glass mt-4 rounded-2xl p-5">
+      <div className="glass mt-4 rounded-[var(--radius)] p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-[15px] font-semibold text-ink">{x.cfTitle}</h3>
           <span className="text-[12px] text-muted tnum">

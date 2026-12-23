@@ -27,12 +27,12 @@ export async function PerformanceSection({ a, index, history, historyNote }: { a
         <Kpi className="lg:col-span-2" label={x.co2} value={`${f.num(g.co2AvoidedTonsYear)} t`} hint={x.co2Hint} />
       </div>
 
-      <div className="glass mt-4 rounded-2xl p-5">
+      <div className="glass mt-4 rounded-[var(--radius)] p-5">
         <GenerationOverview projection={g.monthly.map((m) => m.energyMWh)} p90Ratio={p90Ratio} history={history} historyNote={historyNote} />
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="glass rounded-2xl p-5">
+        <div className="glass rounded-[var(--radius)] p-5">
           <h3 className="text-[15px] font-semibold text-ink">{x.excTitle}</h3>
           <p className="mt-0.5 text-[13px] text-muted">{x.excSub}</p>
           <ul className="mt-4 space-y-3">
@@ -57,7 +57,7 @@ export async function PerformanceSection({ a, index, history, historyNote }: { a
             {g.crossCheck && ` ${t(x.cross, { s: g.crossCheck.source, v: f.num(g.crossCheck.annualMWh), dev: f.pct(g.crossCheck.deviationPct, 1, true) })}`}
           </p>
         </div>
-        <div className="glass rounded-2xl p-5">
+        <div className="glass rounded-[var(--radius)] p-5">
           <h3 className="text-[15px] font-semibold text-ink">{d.pd.live.title}</h3>
           <p className="mt-0.5 text-[13px] text-muted">{d.pd.live.sub}</p>
           <div className="mt-4">

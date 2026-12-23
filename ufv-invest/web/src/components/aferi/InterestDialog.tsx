@@ -144,7 +144,7 @@ export function InterestDialog({ open, onClose, tipo = "interesse", usina, cotas
   );
 
   return (
-    <dialog ref={ref} onClose={close} className="m-auto max-h-[92dvh] w-[min(480px,94vw)] overflow-y-auto rounded-2xl border border-line-strong bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm" aria-labelledby={`${uid}-titulo`}>
+    <dialog ref={ref} onClose={close} className="m-auto max-h-[92dvh] w-[min(480px,94vw)] overflow-y-auto rounded-[var(--radius)] border border-line-strong bg-surface p-0 text-ink shadow-pop backdrop:bg-overlay" aria-labelledby={`${uid}-titulo`}>
       <div className="flex items-start justify-between border-b border-line px-6 py-4">
         <div>
           <h2 id={`${uid}-titulo`} className="text-[17px] font-semibold text-ink">

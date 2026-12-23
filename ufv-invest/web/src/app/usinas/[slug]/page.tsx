@@ -130,7 +130,7 @@ export default async function PlantPage({ params }: PageProps<"/usinas/[slug]">)
               {com?.ppaActive && <Badge tone="good">{pg.f.ppaOn}</Badge>}
               {plant.illustrative && <Badge tone="warning">{pg.illustrative}</Badge>}
             </div>
-            <h1 className="text-gradient mt-3 text-[34px] font-semibold leading-tight tracking-[-0.03em] sm:text-[44px]">{plant.name}</h1>
+            <h1 className="font-display mt-3 text-[34px] leading-[1.08] text-ink sm:text-[46px]">{plant.name}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-muted">
               <span className="inline-flex items-center gap-1.5">
                 <MapPin className="size-4" aria-hidden /> {plant.location.municipio}, {plant.location.uf}
@@ -148,9 +148,9 @@ export default async function PlantPage({ params }: PageProps<"/usinas/[slug]">)
                   <a
                     href={s.href}
                     {...(s.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-good/25 bg-good/[0.06] px-2.5 py-1 text-[12px] font-medium text-ink-2 transition hover:border-good/50 hover:text-ink"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1 text-[12px] font-medium text-ink-2 transition hover:border-line-strong hover:text-ink"
                   >
-                    <s.icon className="size-3.5 text-good" aria-hidden />
+                    <s.icon className="size-3.5 text-brand" aria-hidden />
                     {s.label}
                     {s.external && <ExternalLink className="size-3 text-muted" aria-hidden />}
                   </a>
@@ -165,7 +165,7 @@ export default async function PlantPage({ params }: PageProps<"/usinas/[slug]">)
             <SectionNav items={nav} label={pd.nav.aria} />
           </div>
 
-          <DashSection id="sobre" index={idx("sobre")} title={pg.about} className="pt-8">
+          <DashSection id="sobre" index={idx("sobre")} title={pg.about} className="mt-8">
             <Gallery
               images={gallery}
               name={plant.name}
@@ -173,7 +173,7 @@ export default async function PlantPage({ params }: PageProps<"/usinas/[slug]">)
             />
             <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
               <p className="text-[15px] leading-relaxed text-ink-2">{about}</p>
-              <dl className="glass divide-y divide-line rounded-2xl">
+              <dl className="glass divide-y divide-line rounded-[var(--radius)]">
                 {facts.map(([k, v]) => (
                   <div key={k} className="flex flex-wrap justify-between gap-x-6 gap-y-1 px-4 py-3 text-[14px]">
                     <dt className="text-muted">{k}</dt>
@@ -203,15 +203,15 @@ export default async function PlantPage({ params }: PageProps<"/usinas/[slug]">)
             totalCotas={plant.token.totalCotas}
             demoSold={plant.token.demoSoldCotas ?? 0}
           />
-          <section aria-labelledby="confianca" className="glass rounded-2xl p-5">
+          <section aria-labelledby="confianca" className="glass rounded-[var(--radius)] p-5">
             <h2 id="confianca" className="text-[14px] font-semibold text-ink">
               {L.cv.trust.title}
             </h2>
             <ul className="mt-3 space-y-2.5 text-[13px] text-ink-2">
               <li className="flex items-start gap-2">
-                <BadgeCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />
+                <BadgeCheck className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
                 {contracts ? (
-                  <a href={explorerUrl("token", contracts.token, contracts.chainId)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-good hover:underline">
+                  <a href={explorerUrl("token", contracts.token, contracts.chainId)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-ink hover:underline">
                     {L.cv.trust.contract} <ExternalLink className="size-3" aria-hidden />
                   </a>
                 ) : (
@@ -219,20 +219,20 @@ export default async function PlantPage({ params }: PageProps<"/usinas/[slug]">)
                 )}
               </li>
               <li className="flex items-start gap-2">
-                <FileCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />
-                <a href={`/api/usinas/${plant.slug}/relatorio`} className="hover:text-good hover:underline">
+                <FileCheck className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
+                <a href={`/api/usinas/${plant.slug}/relatorio`} className="hover:text-ink hover:underline">
                   {L.cv.trust.report}
                 </a>
               </li>
               <li className="flex items-start gap-2">
-                <ScanSearch className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />
-                <Link href="/verificar" className="hover:text-good hover:underline">
+                <ScanSearch className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
+                <Link href="/verificar" className="hover:text-ink hover:underline">
                   {L.cv.trust.verify}
                 </Link>
               </li>
               <li className="flex items-start gap-2">
-                <Scale className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />
-                <Link href="/seguranca" className="hover:text-good hover:underline">
+                <Scale className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
+                <Link href="/seguranca" className="hover:text-ink hover:underline">
                   {L.cv.trust.cvm}
                 </Link>
               </li>

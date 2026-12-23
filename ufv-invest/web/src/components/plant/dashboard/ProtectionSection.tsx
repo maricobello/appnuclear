@@ -33,7 +33,7 @@ export async function ProtectionSection({ a, index, contracts }: { a: PlantAnaly
 
   return (
     <DashSection id="protecao" index={index} title={x.title} lead={x.lead}>
-      <div className="glass rounded-2xl p-5">
+      <div className="glass rounded-[var(--radius)] p-5">
         <h3 className="text-[15px] font-semibold text-ink">{x.flowTitle}</h3>
         <ol className="mt-4 grid gap-2 md:grid-cols-4 md:gap-0">
           {steps.map((s, i) => (
@@ -44,14 +44,14 @@ export async function ProtectionSection({ a, index, contracts }: { a: PlantAnaly
                 </span>
                 {i < steps.length - 1 && (
                   <>
-                    <span className="my-1 w-px flex-1 bg-gradient-to-b from-good/40 to-line md:hidden" aria-hidden />
-                    <span className="mx-2 hidden h-px flex-1 bg-gradient-to-r from-good/40 to-line md:block" aria-hidden />
+                    <span className="my-1 w-px flex-1 bg-line-strong md:hidden" aria-hidden />
+                    <span className="mx-2 hidden h-px flex-1 bg-line-strong md:block" aria-hidden />
                     <ArrowRight className="hidden size-3.5 shrink-0 text-good/60 md:block" aria-hidden />
                   </>
                 )}
               </div>
               <div className="min-w-0 pb-3 md:mt-3 md:pb-0">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-muted tnum">{t(x.step, { n: i + 1 })}</div>
+                <div className="text-[12px] font-medium text-muted tnum">{t(x.step, { n: i + 1 })}</div>
                 <div className="text-[14px] font-semibold text-ink">{s.t}</div>
                 <p className="mt-0.5 text-[13px] text-ink-2">{s.d}</p>
               </div>
@@ -67,11 +67,11 @@ export async function ProtectionSection({ a, index, contracts }: { a: PlantAnaly
       </div>
 
       {!contracts?.offering && (
-        <p className="mt-4 rounded-xl border border-sun/25 bg-sun/5 p-3 text-[13px] text-ink-2">{x.planned}</p>
+        <p className="mt-4 rounded-xl border border-warning/25 bg-warning/[0.05] p-3 text-[13px] text-ink-2">{x.planned}</p>
       )}
       <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map((c) => (
-          <li key={c.t} className="glass rounded-2xl p-4">
+          <li key={c.t} className="glass rounded-[var(--radius)] p-4">
             <c.icon className="size-5 text-good" aria-hidden />
             <div className="mt-2 text-[14px] font-semibold text-ink">{c.t}</div>
             <p className="mt-1 text-[13px] text-ink-2">{c.d}</p>
@@ -80,7 +80,7 @@ export async function ProtectionSection({ a, index, contracts }: { a: PlantAnaly
       </ul>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="glass rounded-2xl p-5">
+        <div className="glass rounded-[var(--radius)] p-5">
           <h3 className="text-[15px] font-semibold text-ink">{x.onchainTitle}</h3>
           <p className="mt-0.5 text-[13px] text-muted">{x.onchainSub}</p>
           <div className="mt-4" lang="pt-BR">
@@ -92,7 +92,7 @@ export async function ProtectionSection({ a, index, contracts }: { a: PlantAnaly
             </a>
           )}
         </div>
-        <div className="glass rounded-2xl p-5">
+        <div className="glass rounded-[var(--radius)] p-5">
           <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink">
             <ScrollText className="size-4 text-good" aria-hidden /> {x.auditTitle}
           </h3>

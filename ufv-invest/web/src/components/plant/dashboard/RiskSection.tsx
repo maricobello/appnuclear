@@ -55,7 +55,7 @@ export async function RiskSection({ a, index }: { a: PlantAnalysis; index: strin
       <h3 className="mt-6 text-[15px] font-semibold text-ink">{x.listTitle}</h3>
       <ul className="mt-3 grid gap-3 md:grid-cols-2">
         {items.map((r) => (
-          <li key={r.id} className="glass flex gap-3 rounded-2xl p-4">
+          <li key={r.id} className="glass flex gap-3 rounded-[var(--radius)] p-4">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-warning/10 text-warning">
               <r.icon className="size-4" aria-hidden />
             </span>
@@ -79,14 +79,14 @@ export async function RiskSection({ a, index }: { a: PlantAnalysis; index: strin
       </ul>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="glass rounded-2xl p-5">
+        <div className="glass rounded-[var(--radius)] p-5">
           <h3 className="text-[15px] font-semibold text-ink">{t(x.mcTitle, { n: f.num(mc.runs) })}</h3>
           <p className="mt-0.5 text-[13px] text-muted">{x.mcSub}</p>
           <div className="mt-3">
             <MonteCarloChart mc={mc} cdiPct={market.cdiPct} />
           </div>
         </div>
-        <div className="glass rounded-2xl p-5">
+        <div className="glass rounded-[var(--radius)] p-5">
           <h3 className="text-[15px] font-semibold text-ink">{x.tornadoTitle}</h3>
           <p className="mt-0.5 text-[13px] text-muted">{t(x.tornadoSub, { v: f.pct(baseIrr) })}</p>
           <TornadoChart rows={fin.sensitivity} baseIrr={baseIrr} />
@@ -94,7 +94,7 @@ export async function RiskSection({ a, index }: { a: PlantAnalysis; index: strin
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="glass rounded-2xl p-5">
+        <div className="glass rounded-[var(--radius)] p-5">
           <h3 className="text-[15px] font-semibold text-ink">{d.pd.cond.title}</h3>
           <dl className="mt-3 space-y-2.5 text-[13px]">
             {(
