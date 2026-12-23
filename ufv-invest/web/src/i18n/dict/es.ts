@@ -2,6 +2,72 @@
 import type { Dict } from "./pt";
 
 export const es: Dict = {
+  "card": {
+    "irr": "Retorno proyectado",
+    "perYear": "al año",
+    "share": "Participación",
+    "payback": "Retorno en",
+    "ppa": "PPA activo"
+  },
+  "home": {
+    "lead": "Participaciones digitales en plantas solares de Brasil, con análisis técnico y financiero abierto, reglas en contratos públicos e informes verificables.",
+    "photo": "Imagen ilustrativa",
+    "kpi": {
+      "aria": "La vitrina en números",
+      "plants": "Plantas en la vitrina",
+      "mwp": "Potencia total (MWp)",
+      "states": "Estados",
+      "minCota": "Participación desde"
+    },
+    "featured": {
+      "eyebrow": "Vitrina",
+      "title": "Plantas destacadas",
+      "sub": "Rentabilidad proyectada, valor de la participación y plazo de retorno de cada planta, lado a lado.",
+      "all": "Ver todas las plantas"
+    },
+    "how": {
+      "eyebrow": "Proceso"
+    },
+    "trust": {
+      "eyebrow": "Gobernanza",
+      "title": "Protecciones que puedes comprobar",
+      "sub": "Cada garantía operativa de la plataforma está en un contrato público o en un documento con hash. Ninguna depende de confiar en nosotros.",
+      "custody": {
+        "t": "Tú mantienes la custodia",
+        "d": "El aporte sale de tu billetera directo al contrato de la oferta. Nunca pedimos tu frase de recuperación (seed) ni clave privada."
+      },
+      "chain": {
+        "t": "Reglas en contratos públicos",
+        "d": "Captación, custodia y distribución siguen contratos en BNB Chain, sin clave privada en el servidor."
+      },
+      "report": {
+        "t": "Informes con SHA-256",
+        "d": "Cada informe en PDF lleva el hash de los datos del análisis. Comprueba la autenticidad de cualquier archivo en Verificar."
+      },
+      "kyc": {
+        "t": "Inversores identificados",
+        "d": "Solo las billeteras con KYC aprobado invierten y reciben participaciones: solo circulan entre inversores verificados."
+      },
+      "withdraw": {
+        "t": "Desistimiento en hasta 5 días",
+        "d": "Cada aporte puede deshacerse en hasta 5 días, con devolución íntegra, según el modelo de la Resolución CVM 88."
+      },
+      "refund": {
+        "t": "Meta mínima o reembolso",
+        "d": "Si la oferta no alcanza la meta mínima, el contrato devuelve el 100% a cada inversor."
+      },
+      "more": "Seguridad y contratos",
+      "verify": "Verificar un informe"
+    },
+    "risk": {
+      "title": "Antes de invertir",
+      "text": "La rentabilidad es una proyección de modelo, antes de impuestos, no una garantía. Existe riesgo de generación inferior a la esperada, de cambio regulatorio y de pérdida del capital invertido."
+    },
+    "final": {
+      "title": "Empieza por el análisis de una planta.",
+      "sub": "Retorno, riesgos, documentos y simulación en un mismo panel, antes de cualquier compromiso."
+    }
+  },
   "common": {
     "close": "Cerrar",
     "send": "Enviar",
@@ -66,18 +132,12 @@ export const es: Dict = {
     "eyebrow": "Ofertas abiertas",
     "h1": "Plantas solares",
     "sub": "Elige dónde invertir. Ingresos cada mes.",
-    "count": "{n} plantas · participaciones desde R$ 1.000",
+    "count": "{n} plantas · participaciones desde {v}",
     "metaDesc": "Explora las plantas solares disponibles y encuentra la oportunidad ideal para tu perfil."
   },
   "banner": {
     "title": "Conecta tu billetera para invertir",
     "sub": "Binance Wallet, MetaMask, Rabby o Trust · sin contraseña"
-  },
-  "card": {
-    "perYear": "al año",
-    "share": "Participación",
-    "payback": "Retorno en",
-    "ppa": "PPA activo"
   },
   "sold": {
     "label": "{p}% vendido",

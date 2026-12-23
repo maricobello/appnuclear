@@ -1,5 +1,71 @@
 /* Gerado por scripts/i18n/gerar.py a partir de scripts/i18n/textos_*.py — edite lá e rode npm run i18n. */
 export const pt = {
+  "card": {
+    "irr": "Retorno projetado",
+    "perYear": "ao ano",
+    "share": "Cota",
+    "payback": "Retorno em",
+    "ppa": "PPA ativo"
+  },
+  "home": {
+    "lead": "Cotas digitais de usinas solares no Brasil, com análise técnica e financeira aberta, regras em contratos públicos e relatórios verificáveis.",
+    "photo": "Imagem ilustrativa",
+    "kpi": {
+      "aria": "A vitrine em números",
+      "plants": "Usinas na vitrine",
+      "mwp": "Potência somada (MWp)",
+      "states": "Estados",
+      "minCota": "Cota a partir de"
+    },
+    "featured": {
+      "eyebrow": "Vitrine",
+      "title": "Usinas em destaque",
+      "sub": "Rentabilidade projetada, valor da cota e prazo de retorno de cada usina, lado a lado.",
+      "all": "Ver todas as usinas"
+    },
+    "how": {
+      "eyebrow": "Processo"
+    },
+    "trust": {
+      "eyebrow": "Governança",
+      "title": "Proteções que você pode conferir",
+      "sub": "Cada garantia operacional da plataforma está num contrato público ou num documento com hash. Nenhuma depende de confiar em nós.",
+      "custody": {
+        "t": "Você mantém a custódia",
+        "d": "O aporte sai da sua carteira direto para o contrato da oferta. Nunca pedimos sua frase de recuperação (seed) nem chave privada."
+      },
+      "chain": {
+        "t": "Regras em contratos públicos",
+        "d": "Captação, custódia e distribuição seguem contratos na BNB Chain, sem chave privada no servidor."
+      },
+      "report": {
+        "t": "Relatórios com SHA-256",
+        "d": "Cada relatório em PDF traz o hash dos dados da análise. Confira a autenticidade de qualquer arquivo em Verificar."
+      },
+      "kyc": {
+        "t": "Investidores identificados",
+        "d": "Só carteiras com KYC aprovado investem e recebem cotas: a cota só circula entre investidores verificados."
+      },
+      "withdraw": {
+        "t": "Desistência em até 5 dias",
+        "d": "Cada aporte pode ser desfeito em até 5 dias, com devolução integral, no modelo da Resolução CVM 88."
+      },
+      "refund": {
+        "t": "Meta mínima ou reembolso",
+        "d": "Se a oferta não atingir a meta mínima, o contrato devolve 100% do valor a cada investidor."
+      },
+      "more": "Segurança e contratos",
+      "verify": "Verificar um relatório"
+    },
+    "risk": {
+      "title": "Antes de investir",
+      "text": "Rentabilidade é projeção de modelo, antes de impostos, não garantia. Há risco de geração abaixo do esperado, de mudança regulatória e de perda do capital investido."
+    },
+    "final": {
+      "title": "Comece pela análise de uma usina.",
+      "sub": "Retorno, riscos, documentos e simulação no mesmo painel, antes de qualquer compromisso."
+    }
+  },
   "common": {
     "close": "Fechar",
     "send": "Enviar",
@@ -64,18 +130,12 @@ export const pt = {
     "eyebrow": "Ofertas abertas",
     "h1": "Usinas",
     "sub": "Escolha onde investir. Renda todo mês.",
-    "count": "{n} usinas · cotas a partir de R$ 1.000",
+    "count": "{n} usinas · cotas a partir de {v}",
     "metaDesc": "Explore as usinas solares disponíveis e encontre a oportunidade ideal para o seu perfil de investidor."
   },
   "banner": {
     "title": "Conecte sua carteira para investir",
     "sub": "Binance Wallet, MetaMask, Rabby ou Trust · sem senha"
-  },
-  "card": {
-    "perYear": "ao ano",
-    "share": "Cota",
-    "payback": "Retorno em",
-    "ppa": "PPA ativo"
   },
   "sold": {
     "label": "{p}% vendido",

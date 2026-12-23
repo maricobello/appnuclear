@@ -28,7 +28,7 @@ const UF_NAME: Record<string, string> = { MG: "Minas Gerais", BA: "Bahia", PE: "
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 const selectCls =
-  "h-10 rounded-lg border border-line-strong bg-surface-2 pl-3 pr-8 text-[13px] text-ink-2 outline-none transition focus:border-brand appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%235b6b7c%22 stroke-width=%222%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[length:12px] bg-[right_10px_center] bg-no-repeat";
+  "h-10 rounded-lg border border-line-strong bg-surface pl-3 pr-8 text-[13px] text-ink outline-none transition focus:border-brand appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%235b6b7c%22 stroke-width=%222%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[length:12px] bg-[right_10px_center] bg-no-repeat";
 
 export function UsinasExplorer({ items, cards }: { items: PlantSummary[]; cards: Record<string, ReactNode> }) {
   const sp = useSearchParams();
@@ -123,14 +123,14 @@ export function UsinasExplorer({ items, cards }: { items: PlantSummary[]; cards:
               sync({ q: e.target.value || null });
             }}
             placeholder={x.searchLabel}
-            className="h-11 w-full rounded-xl border border-line-strong bg-surface-2 pl-10 pr-3 text-[14px] text-ink placeholder:text-muted outline-none transition focus:border-brand"
+            className="h-11 w-full rounded-lg border border-line-strong bg-surface pl-10 pr-3 text-[14px] text-ink placeholder:text-muted outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
           />
         </div>
         <button
           type="button"
           onClick={() => setAdv((a) => !a)}
           aria-expanded={adv}
-          className={cx("inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-[14px] font-medium transition", adv || activeAdv ? "border-brand bg-brand-soft text-good" : "border-line-strong bg-surface-2 text-ink-2 hover:bg-surface-3")}
+          className={cx("inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-[14px] font-medium transition", adv || activeAdv ? "border-brand bg-brand-soft text-brand" : "border-line-strong bg-surface text-ink-2 hover:bg-surface-3")}
         >
           <SlidersHorizontal className="size-4" /> {x.filters}{activeAdv ? ` (${activeAdv})` : ""}
         </button>
@@ -139,7 +139,7 @@ export function UsinasExplorer({ items, cards }: { items: PlantSummary[]; cards:
         </label>
         <select
           id="f-ordem"
-          className={cx(selectCls, "h-11 rounded-xl text-[14px]")}
+          className={cx(selectCls, "h-11 rounded-lg text-[14px]")}
           value={sort}
           onChange={(e) => {
             setSort(e.target.value);
@@ -155,7 +155,7 @@ export function UsinasExplorer({ items, cards }: { items: PlantSummary[]; cards:
       </div>
 
       {adv && (
-        <div className="mt-3 glass rounded-xl p-4">
+        <div className="mt-3 glass rounded-[var(--radius)] p-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="text-[12px] font-medium text-ink-2">
               {x.ppaLabel}
@@ -239,7 +239,7 @@ export function UsinasExplorer({ items, cards }: { items: PlantSummary[]; cards:
                   sync({ rent: e.target.value || null });
                 }}
                 placeholder={t(x.example, { v: 15 })}
-                className="mt-1 h-10 w-full rounded-lg border border-line-strong px-3 text-[13px] outline-none focus:border-brand"
+                className="mt-1 h-10 w-full rounded-lg border border-line-strong bg-surface px-3 text-[13px] text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
               />
             </label>
             <label className="text-[12px] font-medium text-ink-2">
@@ -255,7 +255,7 @@ export function UsinasExplorer({ items, cards }: { items: PlantSummary[]; cards:
                   sync({ cotamax: e.target.value || null });
                 }}
                 placeholder={t(x.example, { v: 1000 })}
-                className="mt-1 h-10 w-full rounded-lg border border-line-strong px-3 text-[13px] outline-none focus:border-brand"
+                className="mt-1 h-10 w-full rounded-lg border border-line-strong bg-surface px-3 text-[13px] text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
               />
             </label>
             <label className="flex items-center gap-2 self-end rounded-lg border border-line-strong px-3 py-2.5 text-[13px] text-ink-2">
@@ -284,7 +284,7 @@ export function UsinasExplorer({ items, cards }: { items: PlantSummary[]; cards:
             </label>
           </div>
           {activeAdv > 0 && (
-            <button onClick={clearAll} className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-good hover:underline">
+            <button onClick={clearAll} className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-brand hover:underline">
               <X className="size-4" /> {x.clear}
             </button>
           )}
@@ -303,7 +303,7 @@ export function UsinasExplorer({ items, cards }: { items: PlantSummary[]; cards:
               setTab(id);
               sync({ status: id === "todas" ? null : id });
             }}
-            className={cx("rounded-full px-4 py-1.5 text-[13px] font-medium transition", tab === id ? "bg-white text-[#06090e]" : "text-ink-2 hover:bg-surface-2")}
+            className={cx("rounded-lg border px-3.5 py-1.5 text-[13px] font-medium transition", tab === id ? "border-ink bg-ink text-page" : "border-transparent text-ink-2 hover:border-line-strong hover:bg-surface")}
           >
             {id === "todas" ? x.tab.todas : d.status[id]}
           </button>
@@ -316,11 +316,11 @@ export function UsinasExplorer({ items, cards }: { items: PlantSummary[]; cards:
 
       <h2 className="sr-only">{x.results}</h2>
       {shown.length > 0 ? (
-        <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{shown.map((s) => cards[s.slug])}</div>
+        <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{shown.map((s) => cards[s.slug])}</div>
       ) : (
         <div className="mt-6 rounded-xl border border-dashed border-line-strong p-10 text-center">
           <p className="text-[15px] font-semibold text-ink">{x.empty}</p>
-          <button onClick={clearAll} className="mt-3 inline-flex items-center gap-1 text-[14px] font-semibold text-good hover:underline">
+          <button onClick={clearAll} className="mt-3 inline-flex items-center gap-1 text-[14px] font-semibold text-brand hover:underline">
             <X className="size-4" /> {x.clear}
           </button>
         </div>

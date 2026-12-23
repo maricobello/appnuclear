@@ -18,19 +18,19 @@ export function WalletBanner() {
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="flex flex-wrap items-center justify-between gap-4 glass relative overflow-hidden rounded-2xl px-5 py-4 text-ink sm:px-6"
+      className="glass relative flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-[var(--radius)] px-5 py-4 text-ink sm:px-6"
     >
       <div className="flex items-center gap-3">
-        <span className="flex size-10 items-center justify-center rounded-full bg-white/10">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-brand/15 bg-brand-soft text-brand">
           <Wallet className="size-5" />
         </span>
         <div>
           <div className="text-[15px] font-semibold">{d.banner.title}</div>
           <div className="flex items-center gap-1 text-[12px] text-muted">
-            <ShieldCheck className="size-3.5" aria-hidden /> {d.banner.sub}
+            <ShieldCheck className="size-3.5 text-brand" aria-hidden /> {d.banner.sub}
           </div>
           <div className="flex items-center gap-1 text-[12px] text-muted">
-            <KeyRound className="size-3.5" aria-hidden /> {d.ix.banner.seed}
+            <KeyRound className="size-3.5 text-brand" aria-hidden /> {d.ix.banner.seed}
           </div>
         </div>
       </div>
