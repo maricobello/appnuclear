@@ -293,7 +293,7 @@ export function UsinasExplorer({ items, cards }: { items: PlantSummary[]; cards:
 
       {/* abas de status */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label={x.statusAria}>
+      <div className="-mx-1 flex max-w-full items-center gap-1 overflow-x-auto px-1 sm:gap-2" role="tablist" aria-label={x.statusAria}>
         {TABS.map((id) => (
           <button
             key={id}
@@ -303,7 +303,7 @@ export function UsinasExplorer({ items, cards }: { items: PlantSummary[]; cards:
               setTab(id);
               sync({ status: id === "todas" ? null : id });
             }}
-            className={cx("rounded-lg border px-3.5 py-1.5 text-[13px] font-medium transition", tab === id ? "border-ink bg-ink text-page" : "border-transparent text-ink-2 hover:border-line-strong hover:bg-surface")}
+            className={cx("shrink-0 whitespace-nowrap rounded-lg border px-3 py-1.5 text-[13px] font-medium transition sm:px-3.5", tab === id ? "border-ink bg-ink text-page" : "border-transparent text-ink-2 hover:border-line-strong hover:bg-surface")}
           >
             {id === "todas" ? x.tab.todas : d.status[id]}
           </button>
