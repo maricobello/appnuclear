@@ -21,7 +21,7 @@ export function FundingProgress(p: { slug: string; total: number; demoSold: numb
   if (!p.live || s.source !== "onchain") {
     return (
       <div>
-        <div className="text-[12px] font-medium uppercase tracking-wide text-muted">{x.title}</div>
+        <div className="text-[13px] font-medium text-ink-2">{x.title}</div>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
           <span className="text-[13px] text-ink-2 tnum">{t(x.target, { v: f.brlCompact(p.total * p.cotaPriceBRL), t: f.num(p.total), n: f.num(p.softCap) })}</span>
         </div>
@@ -32,7 +32,7 @@ export function FundingProgress(p: { slug: string; total: number; demoSold: numb
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <div className="text-[12px] font-medium uppercase tracking-wide text-muted">{x.title}</div>
+        <div className="text-[13px] font-medium text-ink-2">{x.title}</div>
         <div className="text-[12px] text-muted">
           <span className="inline-flex items-center gap-1 text-good">
             <Link2 className="size-3" aria-hidden /> {x.onchain}
@@ -52,7 +52,7 @@ export function FundingProgress(p: { slug: string; total: number; demoSold: numb
           aria-valuemax={100}
           aria-label={t(d.sold.aria, { p: pct })}
         >
-          <div className={cx("h-full rounded-full", p.status === "implantacao" ? "bg-gradient-to-r from-series-1/70 to-series-1" : "bg-gradient-to-r from-brand/60 to-brand")} style={{ width: `${Math.min(100, m.pct)}%` }} />
+          <div className={cx("h-full rounded-full", p.status === "implantacao" ? "bg-series-1" : "bg-brand")} style={{ width: `${Math.min(100, m.pct)}%` }} />
         </div>
         {m.softCapPct > 0 && m.softCapPct < 100 && (
           <span className="absolute -top-1 h-[18px] w-0.5 -translate-x-1/2 rounded-full bg-ink/80" style={{ left: `${m.softCapPct}%` }} aria-hidden />

@@ -3,7 +3,7 @@ import { LoadingStatus } from "@/components/plant/dashboard/LoadingStatus";
 
 /** Esqueleto com a mesma geometria do painel (evita salto de layout quando os dados chegam). */
 function Bone({ className }: { className?: string }) {
-  return <div className={cx("animate-pulse rounded-lg bg-white/[0.06] motion-reduce:animate-none", className)} />;
+  return <div className={cx("animate-pulse rounded-lg bg-surface-3 motion-reduce:animate-none", className)} />;
 }
 
 export default function Loading() {
@@ -25,7 +25,7 @@ export default function Loading() {
               ))}
             </div>
 
-            <div className="glass mt-6 rounded-2xl p-5 sm:p-6">
+            <div className="glass mt-6 rounded-[var(--radius)] p-5 sm:p-6">
               <LoadingStatus />
               <div className="mt-5 grid gap-6 md:grid-cols-2">
                 <div>
@@ -58,11 +58,11 @@ export default function Loading() {
                 <Bone key={i} className="h-8 w-24 shrink-0 rounded-full" />
               ))}
             </div>
-            <Bone className="mt-8 h-[200px] rounded-2xl sm:h-[280px]" />
+            <Bone className="mt-8 h-[200px] rounded-[var(--radius)] sm:h-[280px]" />
           </div>
           <div className="hidden space-y-4 lg:block">
-            <Bone className="h-[360px] rounded-2xl" />
-            <Bone className="h-[200px] rounded-2xl" />
+            <Bone className="h-[360px] rounded-[var(--radius)]" />
+            <Bone className="h-[200px] rounded-[var(--radius)]" />
           </div>
         </div>
       </div>

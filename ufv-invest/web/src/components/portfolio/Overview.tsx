@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { ArrowRight, PlayCircle } from "lucide-react";
 import { EChart } from "@/components/charts/EChart";
-import { base, C, catAxis, valAxis } from "@/components/charts/theme";
+import { base, C, CATEGORICAL, catAxis, valAxis } from "@/components/charts/theme";
 import { useT } from "@/i18n/client";
 import { plantTokenAbi } from "@/lib/web3/abi";
 import { useTx } from "@/lib/web3/useTx";
@@ -13,13 +13,13 @@ import { buttonClass, Card, cx, StatusChip } from "@/components/ui";
 import { setDemo, usePortfolio } from "./data";
 import { RequireWallet } from "./Shell";
 
-const PIE = ["#60a5fa", "#3ddc84", "#f5b544", "#a78bfa", "#2dd4bf", "#f472b6", "#f87171"];
+const PIE = CATEGORICAL;
 
 function Kpi({ label, value, tone }: { label: string; value: string; tone?: "good" }) {
   return (
     <div className="glass rounded-xl p-4">
       <div className="text-[12px] text-muted">{label}</div>
-      <div className={cx("mt-1 text-[22px] font-bold tnum", tone === "good" ? "text-good" : "text-ink")}>{value}</div>
+      <div className={cx("mt-1 text-[22px] font-semibold tnum", tone === "good" ? "text-good" : "text-ink")}>{value}</div>
     </div>
   );
 }
@@ -39,7 +39,7 @@ function Inner() {
           radius: ["58%", "82%"],
           avoidLabelOverlap: true,
           label: { show: false },
-          itemStyle: { borderColor: "#0c121a", borderWidth: 2 },
+          itemStyle: { borderColor: C.surface, borderWidth: 2 },
           data: d.positions.map((p, i) => ({ name: p.name, value: Math.round(p.investedBRL), itemStyle: { color: PIE[i % PIE.length] } })),
         },
       ],
@@ -61,7 +61,7 @@ function Inner() {
 
   if (d.positions.length === 0) {
     return (
-      <div className="glass rounded-2xl p-8 text-center">
+      <div className="glass rounded-[var(--radius)] p-8 text-center">
         <h2 className="text-[20px] font-semibold text-ink">{pf.empty}</h2>
         <p className="mx-auto mt-2 max-w-md text-[14px] text-ink-2">
           {d.loading ? pf.loading : pf.emptyText}
@@ -94,7 +94,7 @@ function Inner() {
             <div className="relative">
               <EChart option={pie} height={180} label={pf.byPlantAria} />
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-[14px] font-bold text-ink tnum">{brl(d.totals.received, 2)}</span>
+                <span className="text-[14px] font-semibold text-ink tnum">{brl(d.totals.received, 2)}</span>
                 <span className="text-[10px] text-muted">{pf.distributions}</span>
               </div>
             </div>
@@ -186,7 +186,7 @@ export function PortfolioOverview() {
   const { d } = useT();
   return (
     <RequireWallet>
-      <h1 className="text-[22px] font-bold text-ink">{d.pf.title}</h1>
+      <h1 className="font-display text-[28px] leading-tight text-ink">{d.pf.title}</h1>
       <p className="mb-4 text-[13px] text-muted">{d.pf.sub}</p>
       <Inner />
     </RequireWallet>

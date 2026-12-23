@@ -2,6 +2,72 @@
 import type { Dict } from "./pt";
 
 export const fr: Dict = {
+  "card": {
+    "irr": "Rendement projeté",
+    "perYear": "par an",
+    "share": "Part",
+    "payback": "Retour en",
+    "ppa": "PPA actif"
+  },
+  "home": {
+    "lead": "Parts numériques de centrales solaires au Brésil, avec analyse technique et financière ouverte, règles dans des contrats publics et rapports vérifiables.",
+    "photo": "Image d’illustration",
+    "kpi": {
+      "aria": "Le catalogue en chiffres",
+      "plants": "Centrales au catalogue",
+      "mwp": "Puissance cumulée (MWc)",
+      "states": "États",
+      "minCota": "Part à partir de"
+    },
+    "featured": {
+      "eyebrow": "Catalogue",
+      "title": "Centrales à la une",
+      "sub": "Rendement projeté, prix de la part et délai de retour de chaque centrale, côte à côte.",
+      "all": "Voir toutes les centrales"
+    },
+    "how": {
+      "eyebrow": "Processus"
+    },
+    "trust": {
+      "eyebrow": "Gouvernance",
+      "title": "Des protections vérifiables",
+      "sub": "Chaque garantie opérationnelle de la plateforme figure dans un contrat public ou un document haché. Aucune ne repose sur la confiance envers nous.",
+      "custody": {
+        "t": "Vous gardez la garde",
+        "d": "Votre apport part de votre portefeuille directement vers le contrat de l’offre. Nous ne demandons jamais votre phrase de récupération (seed) ni votre clé privée."
+      },
+      "chain": {
+        "t": "Des règles dans des contrats publics",
+        "d": "Levée, garde et distributions suivent des contrats sur BNB Chain, sans clé privée sur le serveur."
+      },
+      "report": {
+        "t": "Rapports avec SHA-256",
+        "d": "Chaque rapport PDF porte le hachage des données de l’analyse. Vérifiez l’authenticité de tout fichier dans Vérifier."
+      },
+      "kyc": {
+        "t": "Investisseurs identifiés",
+        "d": "Seuls les portefeuilles validés KYC investissent et reçoivent des parts : elles ne circulent qu’entre investisseurs vérifiés."
+      },
+      "withdraw": {
+        "t": "Rétractation sous 5 jours",
+        "d": "Chaque apport peut être annulé sous 5 jours, avec remboursement intégral, selon le modèle de la résolution CVM 88."
+      },
+      "refund": {
+        "t": "Objectif minimum ou remboursement",
+        "d": "Si l’offre n’atteint pas son objectif minimum, le contrat rembourse 100 % à chaque investisseur."
+      },
+      "more": "Sécurité et contrats",
+      "verify": "Vérifier un rapport"
+    },
+    "risk": {
+      "title": "Avant d’investir",
+      "text": "Le rendement est une projection de modèle, avant impôts, et non une garantie. Il existe un risque de production inférieure aux attentes, de changement réglementaire et de perte du capital investi."
+    },
+    "final": {
+      "title": "Commencez par l’analyse d’une centrale.",
+      "sub": "Rendement, risques, documents et simulation dans un même tableau de bord, avant tout engagement."
+    }
+  },
   "common": {
     "close": "Fermer",
     "send": "Envoyer",
@@ -66,18 +132,12 @@ export const fr: Dict = {
     "eyebrow": "Offres ouvertes",
     "h1": "Centrales",
     "sub": "Choisissez où investir. Un revenu chaque mois.",
-    "count": "{n} centrales · parts dès 1 000 R$",
+    "count": "{n} centrales · parts dès {v}",
     "metaDesc": "Découvrez les centrales solaires disponibles et trouvez l’opportunité adaptée à votre profil."
   },
   "banner": {
     "title": "Connectez votre portefeuille pour investir",
     "sub": "Binance Wallet, MetaMask, Rabby ou Trust · sans mot de passe"
-  },
-  "card": {
-    "perYear": "par an",
-    "share": "Part",
-    "payback": "Retour en",
-    "ppa": "PPA actif"
   },
   "sold": {
     "label": "{p} % vendu",

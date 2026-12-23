@@ -44,8 +44,8 @@ export function SectionNav({ items, label }: { items: NavItem[]; label: string }
   }, [active]);
 
   return (
-    <nav aria-label={label} className="sticky top-16 z-30 -mx-4 border-b border-line bg-page/85 px-4 backdrop-blur-xl sm:mx-0 sm:rounded-b-xl sm:px-2">
-      <ul ref={list} className="flex gap-1 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <nav aria-label={label} className="sticky top-16 z-30 -mx-4 border-b border-line bg-page px-4 sm:mx-0 sm:px-0">
+      <ul ref={list} className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {items.map((i) => (
           <li key={i.id} className="shrink-0">
             <a
@@ -54,8 +54,8 @@ export function SectionNav({ items, label }: { items: NavItem[]; label: string }
               aria-current={active === i.id ? "location" : undefined}
               onClick={() => setActive(i.id)}
               className={cx(
-                "block whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium transition",
-                active === i.id ? "bg-brand-soft text-good ring-1 ring-inset ring-good/30" : "text-ink-2 hover:bg-white/[0.05] hover:text-ink",
+                "relative block whitespace-nowrap px-3 py-3 text-[13px] font-medium transition-colors after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-full",
+                active === i.id ? "text-ink after:bg-brand" : "text-ink-2 after:bg-transparent hover:text-ink",
               )}
             >
               {i.label}

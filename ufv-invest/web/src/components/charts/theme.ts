@@ -1,19 +1,26 @@
 /**
- * Tema dos gráficos (canvas → hex). Paleta para a superfície escura:
- * série principal azul #60a5fa, secundária verde #3ddc84 (marca Aferi), negativo #f87171.
+ * Tema dos gráficos. As cores são tokens CSS (`var(--…)`): o EChart troca cada `var()` pelo valor
+ * calculado antes de desenhar (canvas não entende variáveis) e redesenha quando o tema do sistema muda.
+ * Paleta sóbria: azul-marinho para a série principal, verde profundo para a secundária, vermelho só
+ * para valores negativos/risco.
  */
 export const C = {
-  surface: "#0c121a",
-  grid: "rgba(255,255,255,0.07)",
-  axis: "rgba(255,255,255,0.18)",
-  ink: "#f2f5f8",
-  ink2: "#b9c4d0",
-  muted: "#8794a3",
-  s1: "#60a5fa",
-  s2: "#3ddc84",
-  s1Light: "#2f5f99",
-  neg: "#f87171",
+  surface: "var(--surface)",
+  grid: "var(--grid)",
+  axis: "var(--axis)",
+  ink: "var(--ink)",
+  ink2: "var(--ink-2)",
+  muted: "var(--muted)",
+  s1: "var(--series-1)",
+  s2: "var(--series-2)",
+  s3: "var(--series-3)",
+  s1Light: "var(--series-3)",
+  neg: "var(--series-neg)",
+  border: "var(--border-strong)",
 };
+
+/** Paleta categórica (pizza do portfólio): tons sóbrios, distinguíveis nos dois temas. */
+export const CATEGORICAL = ["var(--cat-1)", "var(--cat-2)", "var(--cat-3)", "var(--cat-4)", "var(--cat-5)", "var(--cat-6)", "var(--cat-7)"];
 
 const nf0 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const nf1 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -30,20 +37,20 @@ export function base() {
   return {
     backgroundColor: "transparent",
     animationDuration: 400,
-    textStyle: { color: C.muted, fontFamily: "Geist, -apple-system, system-ui, sans-serif", fontSize: 12 },
+    textStyle: { color: C.muted, fontFamily: "var(--font-geist-sans), -apple-system, system-ui, sans-serif", fontSize: 12 },
     grid: { left: 8, right: 16, top: 56, bottom: 8, containLabel: true },
     tooltip: {
       trigger: "axis",
-      backgroundColor: "rgba(255,255,255,0.98)",
-      borderColor: "rgba(15,30,50,0.12)",
+      backgroundColor: C.surface,
+      borderColor: C.border,
       borderWidth: 1,
       padding: [8, 10],
       textStyle: { color: C.ink, fontSize: 12 },
-      extraCssText: "border-radius:10px;box-shadow:0 8px 24px rgba(15,30,50,0.12);",
-      axisPointer: { type: "shadow", shadowStyle: { color: "rgba(15,30,50,0.05)" } },
+      extraCssText: "border-radius:8px;box-shadow:var(--shadow-md);",
+      axisPointer: { type: "shadow", shadowStyle: { color: C.grid } },
       confine: true,
     },
-    legend: { top: 0, left: 0, icon: "roundRect", itemWidth: 12, itemHeight: 8, textStyle: { color: C.ink2, fontSize: 12 } },
+    legend: { top: 0, left: 0, icon: "roundRect", itemWidth: 10, itemHeight: 10, textStyle: { color: C.ink2, fontSize: 12 } },
   };
 }
 
@@ -70,4 +77,4 @@ export function valAxis(name?: string, formatter?: (v: number) => string, extra:
 }
 
 /** barra com topo arredondado (4px) ancorada na base; para valores negativos arredonda embaixo */
-export const barRadius = (v: number): [number, number, number, number] => (v >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4]);
+export const barRadius = (v: number): [number, number, number, number] => (v >= 0 ? [2, 2, 0, 0] : [0, 0, 2, 2]);

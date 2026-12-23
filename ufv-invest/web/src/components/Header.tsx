@@ -42,7 +42,7 @@ function SearchBox({ onDone }: { onDone: () => void }) {
         ref={input}
         type="search"
         placeholder={d.nav.searchPh}
-        className="h-10 w-full rounded-lg border border-line-strong bg-surface px-3 text-[14px] outline-none focus:border-brand"
+        className="h-10 w-full rounded-lg border border-line-strong bg-surface px-3 text-[14px] text-ink placeholder:text-muted outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
         onKeyDown={(e) => e.key === "Escape" && onDone()}
       />
       <button type="submit" className={cx(buttonClass.primary, "h-10")}>
@@ -61,25 +61,25 @@ export function Header() {
   const active = (href: string) => (href === "/" ? path === "/" : path?.startsWith(href));
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-page/70 backdrop-blur-xl backdrop-saturate-150">
-      <Container className="flex h-16 items-center justify-between gap-2 sm:gap-4">
-        <div className="flex shrink-0 items-center gap-2.5">
-          <Link href="/">
+    <header className="sticky top-0 z-40 border-b border-line bg-surface/95 supports-[backdrop-filter]:bg-surface/85 supports-[backdrop-filter]:backdrop-blur">
+      <Container className="flex h-16 items-stretch justify-between gap-2 sm:gap-4">
+        <div className="flex shrink-0 items-center gap-3">
+          <Link href="/" className="rounded-md">
             <Logo />
           </Link>
           {TARGET_CHAIN_ID === 97 && (
-            <span title={d.common.testnetTitle} className="hidden rounded-full bg-warning/10 px-2 py-0.5 text-[10px] sm:inline font-semibold uppercase tracking-wide text-warning">
+            <span title={d.common.testnetTitle} className="hidden rounded-md border border-warning/30 bg-warning/[0.07] px-1.5 py-0.5 text-[11px] font-medium text-warning sm:inline">
               {d.common.testnet}
             </span>
           )}
         </div>
-        <nav className="hidden items-center gap-1 lg:flex" aria-label={d.nav.main}>
+        <nav className="hidden h-full items-stretch gap-1 lg:flex" aria-label={d.nav.main}>
           {nav.map((n) => (
             <Link
               key={n.href}
               href={n.href}
               aria-current={active(n.href) ? "page" : undefined}
-              className={cx("rounded-full px-3.5 py-1.5 text-[14px] font-medium transition", active(n.href) ? "bg-white/[0.08] text-ink ring-1 ring-inset ring-white/10" : "text-muted hover:text-ink")}
+              className={cx("relative flex items-center px-3 text-[14px] font-medium transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full", active(n.href) ? "text-ink after:bg-brand" : "text-ink-2 hover:text-ink")}
             >
               {n.label}
             </Link>
@@ -97,14 +97,14 @@ export function Header() {
         </div>
       </Container>
       {search && (
-        <div className="border-t border-line bg-page/95">
+        <div className="border-t border-line bg-surface">
           <Container className="py-3">
             <SearchBox onDone={() => setSearch(false)} />
           </Container>
         </div>
       )}
       {open && (
-        <nav className="border-t border-line bg-page/95 lg:hidden" aria-label={d.nav.mainMobile}>
+        <nav className="border-t border-line bg-surface lg:hidden" aria-label={d.nav.mainMobile}>
           <Container className="flex flex-col py-2">
             {nav.map((n) => (
               <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className={cx("rounded-lg px-3 py-2.5 text-[15px] hover:bg-surface-2", active(n.href) ? "font-semibold text-ink" : "text-ink-2")}>

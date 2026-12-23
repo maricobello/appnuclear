@@ -28,7 +28,7 @@ export function TxPreview(p: {
   const pv = d.ix.pv;
   return (
     <section aria-label={p.title} className="rounded-xl border border-line-strong bg-surface-2 p-3 text-[13px]">
-      <div className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-ink-2">
+      <div className="flex items-center gap-1.5 text-[13px] font-semibold text-ink">
         <Eye className="size-3.5" aria-hidden /> {p.title}
       </div>
       <dl className="mt-2 space-y-1.5">

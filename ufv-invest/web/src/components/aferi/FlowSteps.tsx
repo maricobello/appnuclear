@@ -16,7 +16,7 @@ export function FlowSteps({ current = 0, compact = false }: { current?: number; 
           {i < ACQUISITION_STEPS.length - 1 && <span className="absolute left-[13px] top-7 h-[calc(100%-22px)] w-px bg-line-strong" aria-hidden />}
           <span
             className={cx(
-              "relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold",
+              "relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold",
               i < current ? "bg-leaf text-brand-ink" : i === current ? "bg-brand text-brand-ink ring-4 ring-brand-soft" : "bg-surface-2 text-ink-2 ring-1 ring-line-strong",
             )}
             aria-current={i === current ? "step" : undefined}

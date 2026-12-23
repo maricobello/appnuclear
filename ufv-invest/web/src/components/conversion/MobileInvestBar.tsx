@@ -48,7 +48,7 @@ export function MobileInvestBar({
       role="region"
       aria-label={d.cv.sticky.aria}
       className={cx(
-        "fixed inset-x-0 bottom-0 z-40 border-t border-line-strong bg-surface/95 px-4 pt-3 shadow-[0_-12px_40px_-12px_rgba(0,0,0,0.7)] backdrop-blur-md transition-transform duration-300 lg:hidden",
+        "fixed inset-x-0 bottom-0 z-40 border-t border-line-strong bg-surface px-4 pt-3 shadow-[0_-8px_24px_-16px_rgba(14,26,43,0.35)] transition-transform duration-300 lg:hidden",
         "pb-[max(0.75rem,env(safe-area-inset-bottom))]",
         hidden && "pointer-events-none translate-y-full",
       )}

@@ -48,7 +48,7 @@ function Kpi({ label, value, hint, tone }: { label: string; value: string; hint?
   return (
     <div className="glass min-w-0 rounded-xl p-4">
       <div className="text-[12px] text-muted">{label}</div>
-      <div className={cx("mt-1 text-[20px] font-bold leading-tight tnum sm:text-[22px]", tone === "good" ? "text-good" : tone === "warning" ? "text-warning" : tone === "critical" ? "text-critical" : "text-ink")}>{value}</div>
+      <div className={cx("mt-1 text-[20px] font-semibold leading-tight tnum sm:text-[22px]", tone === "good" ? "text-good" : tone === "warning" ? "text-warning" : tone === "critical" ? "text-critical" : "text-ink")}>{value}</div>
       {hint && <div className="mt-0.5 text-[12px] text-muted">{hint}</div>}
     </div>
   );
@@ -66,7 +66,7 @@ function Bar({ label, sub, value, max, display, accent }: { label: string; sub?:
       <span className="h-2.5 rounded-full bg-surface-3" aria-hidden>
         <span className={cx("block h-full rounded-full", accent ? "bg-sun" : "bg-series-1/70")} style={{ width: `${w}%` }} />
       </span>
-      <span className={cx("tnum", accent ? "font-bold text-ink" : "font-semibold text-ink-2")}>{display}</span>
+      <span className={cx("tnum", accent ? "font-semibold text-ink" : "font-semibold text-ink-2")}>{display}</span>
     </li>
   );
 }
@@ -155,7 +155,7 @@ function Body({ r }: { r: PortfolioReport }) {
               <li key={a.id} className={cx("flex gap-3 rounded-xl border p-4", st.cls)}>
                 <st.icon className="lvl mt-0.5 size-5 shrink-0" aria-hidden />
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">{st.tag}</p>
+                  <p className="text-[12px] font-medium text-muted">{st.tag}</p>
                   <h3 className="text-[14px] font-semibold text-ink">{a.title}</h3>
                   <p className="mt-1 text-[13px] leading-relaxed text-ink-2">{a.text}</p>
                   {a.action && (
@@ -298,11 +298,11 @@ function Body({ r }: { r: PortfolioReport }) {
               <dl className="grid grid-cols-2 gap-3 text-[13px]">
                 <div className="rounded-lg bg-surface-2 p-3">
                   <dt className="text-[12px] text-muted">Em implantação</dt>
-                  <dd className="text-[16px] font-bold text-ink tnum">{fmtPct(c.implantacaoPct, 0)}</dd>
+                  <dd className="text-[16px] font-semibold text-ink tnum">{fmtPct(c.implantacaoPct, 0)}</dd>
                 </div>
                 <div className="rounded-lg bg-surface-2 p-3">
                   <dt className="text-[12px] text-muted">Chance TIR &lt; CDI</dt>
-                  <dd className="text-[16px] font-bold text-ink tnum">{fmtPct(c.probIrrBelowCdiPct, 0)}</dd>
+                  <dd className="text-[16px] font-semibold text-ink tnum">{fmtPct(c.probIrrBelowCdiPct, 0)}</dd>
                 </div>
                 <div className="col-span-2 rounded-lg bg-surface-2 p-3">
                   <dt className="text-[12px] text-muted">Por estado</dt>
@@ -376,13 +376,13 @@ function Inner({ plants, market }: { plants: AdvisorPlant[]; market: AdvisorMark
     <>
       <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-[22px] font-bold text-ink">{d.rel.title}</h1>
+          <h1 className="font-display text-[28px] leading-tight text-ink">{d.rel.title}</h1>
           <p className="text-[13px] text-muted">{d.rel.sub}</p>
         </div>
         <DownloadButton demo={data.mode === "demo"} />
       </div>
       {data.loading && report.plants.length === 0 ? (
-        <div className="glass flex items-center gap-2 rounded-2xl p-6 text-[14px] text-muted" role="status">
+        <div className="glass flex items-center gap-2 rounded-[var(--radius)] p-6 text-[14px] text-muted" role="status">
           <Loader2 className="size-4 animate-spin" aria-hidden /> {d.rel.loading}
         </div>
       ) : (

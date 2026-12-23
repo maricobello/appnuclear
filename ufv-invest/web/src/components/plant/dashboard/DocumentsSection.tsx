@@ -18,7 +18,7 @@ export async function DocumentsSection({ a, index }: { a: PlantAnalysis; index: 
   return (
     <DashSection id="documentos" index={index} title={d.pd.nav.documentos} lead={d.pd.doc.lead}>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <ul className="glass divide-y divide-line rounded-2xl px-5">
+        <ul className="glass divide-y divide-line rounded-[var(--radius)] px-5">
           {docs.map((doc) => (
             <li key={doc.href}>
               {doc.json ? (
@@ -33,7 +33,7 @@ export async function DocumentsSection({ a, index }: { a: PlantAnalysis; index: 
             </li>
           ))}
         </ul>
-        <div className="glass rounded-2xl p-5">
+        <div className="glass rounded-[var(--radius)] p-5">
           <div className="flex items-center gap-2 text-[15px] font-semibold text-ink">
             <ShieldCheck className="size-4 text-good" aria-hidden /> {d.pd.doc.hashTitle}
           </div>
@@ -51,7 +51,7 @@ export async function DocumentsSection({ a, index }: { a: PlantAnalysis; index: 
 function DocRow({ title, meta, icon: Icon, download }: { title: string; meta: string; icon: typeof FileText; download: string }) {
   return (
     <>
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-critical/10 text-critical">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-2 text-ink-2">
         <Icon className="size-4" aria-hidden />
       </span>
       <span className="min-w-0 flex-1">

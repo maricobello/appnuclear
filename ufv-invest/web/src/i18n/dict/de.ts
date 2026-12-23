@@ -2,6 +2,72 @@
 import type { Dict } from "./pt";
 
 export const de: Dict = {
+  "card": {
+    "irr": "Prognostizierte Rendite",
+    "perYear": "pro Jahr",
+    "share": "Anteil",
+    "payback": "Amortisation in",
+    "ppa": "Aktiver PPA"
+  },
+  "home": {
+    "lead": "Digitale Anteile an Solarparks in Brasilien – mit offener technischer und finanzieller Analyse, Regeln in öffentlichen Verträgen und überprüfbaren Berichten.",
+    "photo": "Symbolbild",
+    "kpi": {
+      "aria": "Das Angebot in Zahlen",
+      "plants": "Solarparks im Angebot",
+      "mwp": "Gesamtleistung (MWp)",
+      "states": "Bundesstaaten",
+      "minCota": "Anteil ab"
+    },
+    "featured": {
+      "eyebrow": "Angebot",
+      "title": "Ausgewählte Solarparks",
+      "sub": "Prognostizierte Rendite, Anteilspreis und Amortisationszeit jedes Parks im direkten Vergleich.",
+      "all": "Alle Solarparks ansehen"
+    },
+    "how": {
+      "eyebrow": "Ablauf"
+    },
+    "trust": {
+      "eyebrow": "Governance",
+      "title": "Schutzmechanismen, die Sie prüfen können",
+      "sub": "Jede betriebliche Absicherung der Plattform steckt in einem öffentlichen Vertrag oder einem gehashten Dokument. Keine verlangt, uns zu vertrauen.",
+      "custody": {
+        "t": "Sie behalten die Verwahrung",
+        "d": "Ihre Einzahlung geht direkt von Ihrer Wallet an den Angebotsvertrag. Wir fragen nie nach Ihrer Wiederherstellungsphrase (Seed) oder Ihrem privaten Schlüssel."
+      },
+      "chain": {
+        "t": "Regeln in öffentlichen Verträgen",
+        "d": "Kapitalaufnahme, Verwahrung und Ausschüttungen folgen Verträgen auf der BNB Chain – ohne privaten Schlüssel auf dem Server."
+      },
+      "report": {
+        "t": "Berichte mit SHA-256",
+        "d": "Jeder PDF-Bericht enthält den Hash der Analysedaten. Prüfen Sie die Echtheit jeder Datei unter „Prüfen“."
+      },
+      "kyc": {
+        "t": "Verifizierte Anleger",
+        "d": "Nur Wallets mit bestätigtem KYC können investieren und Anteile erhalten: Anteile wechseln nur zwischen verifizierten Anlegern."
+      },
+      "withdraw": {
+        "t": "Widerruf innerhalb von 5 Tagen",
+        "d": "Jede Einzahlung kann innerhalb von 5 Tagen vollständig rückabgewickelt werden – nach dem Modell der CVM-Resolution 88."
+      },
+      "refund": {
+        "t": "Mindestziel oder Erstattung",
+        "d": "Verfehlt das Angebot sein Mindestziel, erstattet der Vertrag jedem Anleger 100 %."
+      },
+      "more": "Sicherheit und Verträge",
+      "verify": "Bericht prüfen"
+    },
+    "risk": {
+      "title": "Bevor Sie investieren",
+      "text": "Renditen sind Modellprognosen vor Steuern, keine Garantie. Es besteht das Risiko geringerer Erzeugung als erwartet, regulatorischer Änderungen und des Verlusts des eingesetzten Kapitals."
+    },
+    "final": {
+      "title": "Beginnen Sie mit der Analyse eines Solarparks.",
+      "sub": "Rendite, Risiken, Dokumente und Simulation in einem Dashboard – vor jeder Verpflichtung."
+    }
+  },
   "common": {
     "close": "Schließen",
     "send": "Senden",
@@ -66,18 +132,12 @@ export const de: Dict = {
     "eyebrow": "Offene Angebote",
     "h1": "Solarparks",
     "sub": "Wählen Sie, wo Sie investieren. Jeden Monat Einkommen.",
-    "count": "{n} Parks · Anteile ab 1.000 R$",
+    "count": "{n} Parks · Anteile ab {v}",
     "metaDesc": "Entdecken Sie verfügbare Solarparks und finden Sie die passende Chance für Ihr Profil."
   },
   "banner": {
     "title": "Verbinden Sie Ihre Wallet, um zu investieren",
     "sub": "Binance Wallet, MetaMask, Rabby oder Trust · ohne Passwort"
-  },
-  "card": {
-    "perYear": "pro Jahr",
-    "share": "Anteil",
-    "payback": "Amortisation in",
-    "ppa": "Aktiver PPA"
   },
   "sold": {
     "label": "{p} % verkauft",

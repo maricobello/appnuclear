@@ -98,7 +98,7 @@ export function VerifyReport() {
           const f = e.dataTransfer.files?.[0];
           if (f) handle(f);
         }}
-        className={cx("flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-12 text-center transition", drag ? "border-brand bg-brand-soft" : "border-line-strong bg-surface hover:border-brand/50")}
+        className={cx("flex cursor-pointer flex-col items-center justify-center rounded-[var(--radius)] border-2 border-dashed px-6 py-12 text-center transition", drag ? "border-brand bg-brand-soft" : "border-line-strong bg-surface hover:border-brand/50")}
       >
         <FileSearch className="size-10 text-brand" />
         <span className="mt-3 text-[15px] font-medium">{busy ? "Calculando…" : "Arraste o PDF do relatório ou clique para escolher"}</span>

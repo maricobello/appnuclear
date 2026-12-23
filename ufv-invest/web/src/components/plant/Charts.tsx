@@ -117,7 +117,7 @@ export function CashFlowChart({ cashFlows }: { cashFlows: CashFlowYear[] }) {
             type="button"
             aria-pressed={mode === m}
             onClick={() => setMode(m)}
-            className={cx("rounded-full px-3 py-1 font-medium transition", mode === m ? "bg-white/10 text-ink ring-1 ring-inset ring-white/15" : "text-ink-2 hover:text-ink")}
+            className={cx("rounded-md px-3 py-1 font-medium transition", mode === m ? "bg-surface text-ink shadow-card ring-1 ring-inset ring-line-strong" : "text-ink-2 hover:text-ink")}
           >
             {l}
           </button>

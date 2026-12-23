@@ -73,7 +73,7 @@ export function SimulatorView({ items }: { items: PlantSummary[] }) {
               <label htmlFor="sim-usina" className="text-[12px] font-medium text-muted">
                 {sm.plant}
               </label>
-              <select id="sim-usina" value={p.slug} onChange={(e) => choose(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-line-strong bg-surface-2 px-3 text-ink text-[14px] font-medium text-ink outline-none focus:border-brand">
+              <select id="sim-usina" value={p.slug} onChange={(e) => choose(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-ink text-[14px] font-medium text-ink outline-none focus:border-brand">
                 {open.map((i) => (
                   <option key={i.slug} value={i.slug}>
                     {i.name} — {i.municipio}/{i.uf}
@@ -93,11 +93,11 @@ export function SimulatorView({ items }: { items: PlantSummary[] }) {
               <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4">
                 <div>
                   <div className="text-[12px] text-muted">{sm.pricePerShare}</div>
-                  <div className="text-[17px] font-bold text-ink tnum">{brl(p.cotaPriceBRL, 0)}</div>
+                  <div className="text-[17px] font-semibold text-ink tnum">{brl(p.cotaPriceBRL, 0)}</div>
                 </div>
                 <div>
                   <div className="text-[12px] text-muted">{sm.monthlyPerShare}</div>
-                  <div className="text-[17px] font-bold text-ink tnum">{brl(p.monthlyPerCotaBRL)}</div>
+                  <div className="text-[17px] font-semibold text-ink tnum">{brl(p.monthlyPerCotaBRL)}</div>
                 </div>
               </div>
             </div>
@@ -107,19 +107,19 @@ export function SimulatorView({ items }: { items: PlantSummary[] }) {
               <div className="mt-4 grid grid-cols-2 gap-4">
                 <div>
                   <div className="text-[12px] text-muted">{sm.total}</div>
-                  <div className="text-[22px] font-bold text-ink tnum">{brl(total, 0)}</div>
+                  <div className="text-[22px] font-semibold text-ink tnum">{brl(total, 0)}</div>
                 </div>
                 <div>
                   <div className="text-[12px] text-muted">{sm.monthlyEst}</div>
-                  <div className="text-[22px] font-bold text-good tnum">{brl(monthly)}</div>
+                  <div className="text-[22px] font-semibold text-good tnum">{brl(monthly)}</div>
                 </div>
                 <div>
                   <div className="text-[12px] text-muted">{sm.annual}</div>
-                  <div className="text-[17px] font-bold text-good tnum">{t(sm.pa, { v: pct(p.irrNominalPct) })}</div>
+                  <div className="text-[17px] font-semibold text-good tnum">{t(sm.pa, { v: pct(p.irrNominalPct) })}</div>
                 </div>
                 <div>
                   <div className="text-[12px] text-muted">{sm.selic}</div>
-                  <div className="text-[17px] font-bold text-ink-2 tnum">{t(sm.pa, { v: pct(p.selicPct, 2) })}</div>
+                  <div className="text-[17px] font-semibold text-ink-2 tnum">{t(sm.pa, { v: pct(p.selicPct, 2) })}</div>
                 </div>
               </div>
               <button
@@ -143,10 +143,10 @@ export function SimulatorView({ items }: { items: PlantSummary[] }) {
           </h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             {p.scenarios.map((s) => (
-              <div key={s.name} className={cx("rounded-xl border p-4", s.name === "base" ? "border-brand bg-brand-soft/60" : "border-line bg-white/[0.02]")}>
+              <div key={s.name} className={cx("rounded-xl border p-4", s.name === "base" ? "border-brand/40 bg-brand-soft" : "border-line bg-surface")}>
                 <div className="text-[13px] font-semibold text-ink">{sm.sc[s.name]}</div>
                 <div className="text-[11px] text-muted">{sm.hint[s.name]}</div>
-                <div className="mt-2 text-[18px] font-bold text-ink tnum">{Number.isFinite(s.irrNominalPct) ? t(sm.pa, { v: pct(s.irrNominalPct) }) : "—"}</div>
+                <div className="mt-2 text-[18px] font-semibold text-ink tnum">{Number.isFinite(s.irrNominalPct) ? t(sm.pa, { v: pct(s.irrNominalPct) }) : "—"}</div>
                 <div className={cx("text-[14px] font-semibold tnum", s.name === "base" ? "text-good" : "text-ink-2")}>{t(sm.perMonth, { v: brl(s.avgMonthlyPerCotaBRL * n) })}</div>
               </div>
             ))}

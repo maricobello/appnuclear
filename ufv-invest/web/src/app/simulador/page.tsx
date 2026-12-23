@@ -15,7 +15,7 @@ export default async function SimuladorPage() {
   const { d } = await getT();
   return (
     <Container className="pt-8">
-      <h1 className="text-[26px] font-bold tracking-tight text-ink">{d.sim.title}</h1>
+      <h1 className="font-display text-[34px] leading-tight text-ink sm:text-[40px]">{d.sim.title}</h1>
       <p className="mt-1 text-[14px] text-muted">{d.sim.sub}</p>
       <div className="mt-6">
         <Suspense>

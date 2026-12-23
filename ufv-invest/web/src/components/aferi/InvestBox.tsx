@@ -32,7 +32,7 @@ export function InvestBox(p: {
   const deployed = Boolean(plantContracts(p.slug)?.offering);
   if (p.status === "encerrada") {
     return (
-      <div className="glass rounded-2xl p-6">
+      <div className="glass rounded-[var(--radius)] p-6">
         <div className="text-[17px] font-semibold text-ink">{b.closed}</div>
         <p className="mt-1 text-[14px] text-ink-2">{b.closedSub}</p>
         <Link href="/usinas" className={cx(buttonClass.primary, "mt-5 w-full")}>
@@ -42,16 +42,16 @@ export function InvestBox(p: {
     );
   }
   return (
-    <div className="glass relative rounded-2xl p-6 shadow-[0_30px_80px_-30px_rgba(61,220,132,0.25)]">
+    <div className="glass relative rounded-[var(--radius)] p-6 shadow-pop">
       <Stepper id="ib-cotas" label={b.howMany} value={n} onChange={setN} min={p.minCotas} max={p.totalCotas} />
       <dl className="mt-5 space-y-3">
         <div className="flex items-baseline justify-between">
           <dt className="text-[14px] text-ink-2">{b.youInvest}</dt>
-          <dd className="text-[20px] font-bold text-ink tnum">{f.brl(n * p.cotaPriceBRL, 0)}</dd>
+          <dd className="text-[20px] font-semibold tracking-[-0.01em] text-ink tnum">{f.brl(n * p.cotaPriceBRL, 0)}</dd>
         </div>
         <div className="flex items-baseline justify-between">
           <dt className="text-[14px] text-ink-2">{b.monthly}</dt>
-          <dd className="text-[20px] font-bold text-good tnum">{f.brl(n * p.monthlyPerCotaBRL)}</dd>
+          <dd className="text-[20px] font-semibold tracking-[-0.01em] text-good tnum">{f.brl(n * p.monthlyPerCotaBRL)}</dd>
         </div>
         <div className="flex items-baseline justify-between">
           <dt className="text-[13px] text-muted">{d.ix.box.year}</dt>

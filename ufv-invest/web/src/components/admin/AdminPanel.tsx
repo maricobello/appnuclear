@@ -374,7 +374,7 @@ function KycCard({ me, registry }: { me: Address; registry: Address }) {
       return null;
     }
   }, []);
-  const input = "mt-1 w-full rounded-lg border border-line-strong bg-surface-2 px-3 py-2 text-[14px] text-ink placeholder:text-muted";
+  const input = "mt-1 w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-[14px] text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15";
 
   return (
     <Card>
@@ -598,7 +598,7 @@ function DistributionCard({ me, plants, payment, decimals }: { me: Address; plan
   })();
   const periodOk = /^\d{4}-\d{2}$/.test(period);
   const after = refresh;
-  const input = "mt-1 w-full rounded-lg border border-line-strong bg-surface-2 px-3 py-2 text-[14px] text-ink placeholder:text-muted";
+  const input = "mt-1 w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-[14px] text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15";
   if (!p) return null;
 
   return (

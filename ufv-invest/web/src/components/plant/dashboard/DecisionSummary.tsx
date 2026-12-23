@@ -42,14 +42,13 @@ export async function DecisionSummary({ a, now, live }: { a: PlantAnalysis; now:
           : d.pd.win.tbd;
 
   return (
-    <section id="resumo" aria-labelledby="resumo-titulo" className="glass relative mt-6 scroll-mt-32 overflow-hidden rounded-2xl">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(40rem_16rem_at_0%_0%,rgba(61,220,132,0.10),transparent_70%)]" aria-hidden />
+    <section id="resumo" aria-labelledby="resumo-titulo" className="glass relative mt-6 scroll-mt-32 overflow-hidden rounded-[var(--radius)]">
       <div className="relative p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="resumo-titulo" className="text-[12px] font-semibold uppercase tracking-[0.14em] text-brand">
+          <h2 id="resumo-titulo" className="eyebrow !text-ink-2">
             {x.title}
           </h2>
-          <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium ring-1 ring-inset", live && win.phase === "open" && !closed ? "bg-sun/10 text-sun ring-sun/25" : "bg-surface-3 text-ink-2 ring-line-strong")}>
+          <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium ring-1 ring-inset", live && win.phase === "open" && !closed ? "bg-warning/[0.07] text-warning ring-warning/25" : "bg-surface-2 text-ink-2 ring-line")}>
             <CalendarClock className="size-3.5" aria-hidden /> {windowLabel}
           </span>
         </div>
@@ -58,22 +57,22 @@ export async function DecisionSummary({ a, now, live }: { a: PlantAnalysis; now:
           <div className="min-w-0">
             <div className="text-[13px] font-medium text-ink-2">{x.irr}</div>
             <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
-              <span className="text-[44px] font-bold leading-none tracking-tight text-brand tnum sm:text-[52px]">{f.pct(fin.irrNominalPct)}</span>
+              <span className="text-[44px] font-semibold leading-none tracking-[-0.03em] text-good tnum sm:text-[52px]">{f.pct(fin.irrNominalPct)}</span>
               <span className="text-[13px] text-ink-2">{x.irrUnit}</span>
             </div>
             {scale && (
               <div className="mt-5">
                 <div className="relative h-2 rounded-full bg-surface-3" role="img" aria-label={t(x.rangeAria, { lo: f.pct(mc.irrP10Pct), hi: f.pct(mc.irrP90Pct), cdi: f.pct(market.cdiPct) })}>
                   {scale.p10 != null && scale.p90 != null && (
-                    <div className="absolute inset-y-0 rounded-full bg-gradient-to-r from-brand/35 via-brand/70 to-brand/35" style={{ left: `${scale.p10}%`, width: `${scale.p90 - scale.p10}%` }} />
+                    <div className="absolute inset-y-0 rounded-full bg-brand/30" style={{ left: `${scale.p10}%`, width: `${scale.p90 - scale.p10}%` }} />
                   )}
-                  {scale.p50 != null && <span className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-page bg-brand" style={{ left: `${scale.p50}%` }} />}
-                  {scale.cdi != null && <span className="absolute -top-1.5 h-5 w-0.5 -translate-x-1/2 rounded-full bg-critical" style={{ left: `${scale.cdi}%` }} />}
+                  {scale.p50 != null && <span className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-brand" style={{ left: `${scale.p50}%` }} />}
+                  {scale.cdi != null && <span className="absolute -top-1.5 h-5 w-0.5 -translate-x-1/2 rounded-full bg-ink" style={{ left: `${scale.cdi}%` }} />}
                 </div>
                 <div className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-[12px] text-muted tnum" aria-hidden>
                   <span>{t(x.range, { lo: f.pct(mc.irrP10Pct), hi: f.pct(mc.irrP90Pct) })}</span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="inline-block h-3 w-0.5 rounded-full bg-critical" /> {t(x.cdi, { v: f.pct(market.cdiPct) })}
+                    <span className="inline-block h-3 w-0.5 rounded-full bg-ink" /> {t(x.cdi, { v: f.pct(market.cdiPct) })}
                   </span>
                 </div>
               </div>

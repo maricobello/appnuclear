@@ -111,7 +111,7 @@ export function KycForm({ verifiedOnChain, onApproved }: { verifiedOnChain: bool
     }
   }
 
-  const input = "mt-1 w-full rounded-lg border border-line-strong bg-surface-2 px-3 py-2 text-[14px] text-ink placeholder:text-muted";
+  const input = "mt-1 w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-[14px] text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15";
   return (
     <form onSubmit={submit} className="space-y-3">
       <div>

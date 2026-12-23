@@ -67,7 +67,7 @@ export default async function InvestirPage({ params, searchParams }: PageProps<"
         <span className="text-ink-2">{iv.crumb}</span>
       </nav>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <h1 className="text-[24px] font-bold tracking-tight text-ink sm:text-[26px]">{t(iv.h1, { name: plant.name })}</h1>
+        <h1 className="font-display text-[28px] leading-tight text-ink sm:text-[34px]">{t(iv.h1, { name: plant.name })}</h1>
         <StatusChip status={plant.status} />
       </div>
       <p className="mt-1 text-[14px] text-muted">

@@ -37,7 +37,7 @@ export function AmountPicker(p: {
         <label htmlFor="invest-cotas" className="text-[13px] text-ink-2">
           {p.label}
         </label>
-        <div className={cx("mt-1 flex h-12 items-center rounded-lg border bg-surface-2 focus-within:border-brand", p.issue ? "border-warning/60" : "border-line-strong")}>
+        <div className={cx("mt-1 flex h-12 items-center rounded-lg border bg-surface focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15", p.issue ? "border-warning/60" : "border-line-strong")}>
           <button type="button" className="flex h-full w-11 items-center justify-center text-ink-2 hover:text-good disabled:opacity-30" onClick={() => set(cotas - 1)} disabled={p.disabled || cotas <= p.minCotas} aria-label={d.common.decrease}>
             <Minus className="size-4" />
           </button>
@@ -79,8 +79,8 @@ export function AmountPicker(p: {
                 track("cta_click", { source: "investir-atalho", slug: p.slug, cotas: q.cotas });
               }}
               className={cx(
-                "rounded-full border px-3 py-1.5 text-[12px] font-medium tnum transition disabled:opacity-50",
-                q.cotas === cotas ? "border-brand bg-brand-soft text-brand" : "border-line-strong text-ink-2 hover:border-brand/50 hover:text-ink",
+                "rounded-lg border px-3 py-1.5 text-[12px] font-medium tnum transition disabled:opacity-50",
+                q.cotas === cotas ? "border-brand bg-brand-soft text-brand" : "border-line-strong bg-surface text-ink-2 hover:border-brand/50 hover:text-ink",
               )}
             >
               {f.brl(q.brl, 0)} <span className="text-muted">· {cotasTxt(q.cotas)}</span>
@@ -89,23 +89,23 @@ export function AmountPicker(p: {
         </div>
       )}
 
-      <div className="rounded-xl border border-good/25 bg-good/[0.06] p-3" aria-live="polite">
-        <div className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-good">
-          <TrendingUp className="size-3.5" aria-hidden /> {a.projTitle}
+      <div className="rounded-lg border border-line bg-page/60 p-4" aria-live="polite">
+        <div className="flex items-center gap-1.5 text-[13px] font-semibold text-ink">
+          <TrendingUp className="size-4 text-brand" aria-hidden /> {a.projTitle}
         </div>
         <dl className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div>
             <dt className="text-[12px] text-muted">{a.monthly}</dt>
-            <dd className="text-[18px] font-bold text-good tnum">{f.brl(proj.monthly)}</dd>
+            <dd className="text-[20px] font-semibold tracking-[-0.01em] text-good tnum">{f.brl(proj.monthly)}</dd>
           </div>
           <div>
             <dt className="text-[12px] text-muted">{a.year}</dt>
-            <dd className="text-[18px] font-bold text-ink tnum">{f.brl(proj.year, 0)}</dd>
+            <dd className="text-[20px] font-semibold tracking-[-0.01em] text-ink tnum">{f.brl(proj.year, 0)}</dd>
           </div>
           {p.irrPct !== undefined && (
             <div>
               <dt className="text-[12px] text-muted">{a.irr}</dt>
-              <dd className="text-[18px] font-bold text-ink tnum">{t(a.irrV, { r: f.pct(p.irrPct) })}</dd>
+              <dd className="text-[20px] font-semibold tracking-[-0.01em] text-ink tnum">{t(a.irrV, { r: f.pct(p.irrPct) })}</dd>
             </div>
           )}
         </dl>

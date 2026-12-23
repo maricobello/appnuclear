@@ -2,6 +2,72 @@
 import type { Dict } from "./pt";
 
 export const en: Dict = {
+  "card": {
+    "irr": "Projected return",
+    "perYear": "per year",
+    "share": "Share",
+    "payback": "Payback in",
+    "ppa": "Active PPA"
+  },
+  "home": {
+    "lead": "Digital shares in Brazilian solar plants, with open technical and financial analysis, rules in public contracts and verifiable reports.",
+    "photo": "Illustrative image",
+    "kpi": {
+      "aria": "The catalog in numbers",
+      "plants": "Plants listed",
+      "mwp": "Combined capacity (MWp)",
+      "states": "States",
+      "minCota": "Shares from"
+    },
+    "featured": {
+      "eyebrow": "Catalog",
+      "title": "Featured plants",
+      "sub": "Projected return, share price and payback for each plant, side by side.",
+      "all": "See all plants"
+    },
+    "how": {
+      "eyebrow": "Process"
+    },
+    "trust": {
+      "eyebrow": "Governance",
+      "title": "Safeguards you can check",
+      "sub": "Every operational safeguard of the platform lives in a public contract or a hashed document. None depends on trusting us.",
+      "custody": {
+        "t": "You keep custody",
+        "d": "Your investment goes from your wallet straight to the offering contract. We never ask for your recovery phrase (seed) or private key."
+      },
+      "chain": {
+        "t": "Rules in public contracts",
+        "d": "Fundraising, custody and distributions follow contracts on BNB Chain, with no private key on the server."
+      },
+      "report": {
+        "t": "Reports with SHA-256",
+        "d": "Each PDF report carries the hash of the analysis data. Check the authenticity of any file under Verify."
+      },
+      "kyc": {
+        "t": "Verified investors",
+        "d": "Only KYC-approved wallets can invest and receive shares: shares only move between verified investors."
+      },
+      "withdraw": {
+        "t": "Withdraw within 5 days",
+        "d": "Each investment can be undone within 5 days with a full refund, following the CVM Resolution 88 model."
+      },
+      "refund": {
+        "t": "Minimum target or refund",
+        "d": "If the offering misses its minimum target, the contract refunds 100% to every investor."
+      },
+      "more": "Security and contracts",
+      "verify": "Verify a report"
+    },
+    "risk": {
+      "title": "Before you invest",
+      "text": "Returns are model projections before taxes, not a guarantee. There is a risk of lower-than-expected generation, regulatory change and loss of the capital invested."
+    },
+    "final": {
+      "title": "Start with a plant’s analysis.",
+      "sub": "Returns, risks, documents and simulation in one dashboard, before any commitment."
+    }
+  },
   "common": {
     "close": "Close",
     "send": "Send",
@@ -66,18 +132,12 @@ export const en: Dict = {
     "eyebrow": "Open offers",
     "h1": "Solar plants",
     "sub": "Choose where to invest. Income every month.",
-    "count": "{n} plants · shares from R$ 1,000",
+    "count": "{n} plants · shares from {v}",
     "metaDesc": "Explore the available solar plants and find the right opportunity for your investor profile."
   },
   "banner": {
     "title": "Connect your wallet to invest",
     "sub": "Binance Wallet, MetaMask, Rabby or Trust · no password"
-  },
-  "card": {
-    "perYear": "per year",
-    "share": "Share",
-    "payback": "Payback in",
-    "ppa": "Active PPA"
   },
   "sold": {
     "label": "{p}% sold",

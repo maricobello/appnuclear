@@ -67,7 +67,7 @@ export default function SegurancaPage() {
         {walletTiers.map((t) => (
           <Card key={t.tier}>
             <div className="p-5">
-              <div className={`text-[13px] font-semibold uppercase tracking-wide ${t.tone}`}>Segurança {t.tier.toLowerCase()}</div>
+              <div className={`text-[14px] font-semibold ${t.tone}`}>Segurança {t.tier.toLowerCase()}</div>
               <ul className="mt-3 list-disc space-y-2 pl-5 text-[14px] text-ink-2">
                 {t.items.map((i) => (
                   <li key={i}>{i}</li>

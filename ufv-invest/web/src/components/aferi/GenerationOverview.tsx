@@ -17,7 +17,6 @@ type Props = {
   historyNote: { key: "noteNasa" | "noteBuilding" | "noteNoData" | "noteFirstYear"; date?: string };
 };
 
-const AMBER = "#f5b544";
 
 /**
  * Geração mês a mês no estilo relatório: projeção P50 (barras), faixa conservadora P90 (linha) e,
@@ -60,8 +59,8 @@ export function GenerationOverview({ projection, p90Ratio, history, historyNote 
         type: "line",
         symbol: "circle",
         symbolSize: 6,
-        lineStyle: { width: 2, color: AMBER, type: [5, 4] },
-        itemStyle: { color: AMBER, borderColor: C.surface, borderWidth: 2 },
+        lineStyle: { width: 2, color: C.ink2, type: [5, 4] },
+        itemStyle: { color: C.ink2, borderColor: C.surface, borderWidth: 2 },
         data: projection.map((v) => +(v * p90Ratio).toFixed(1)),
       });
     }
@@ -94,7 +93,7 @@ export function GenerationOverview({ projection, p90Ratio, history, historyNote 
               disabled={id === "comparar" && !history}
               onClick={() => setMode(id)}
               aria-pressed={mode === id}
-              className={cx("rounded-full px-3 py-1 font-medium transition disabled:cursor-not-allowed disabled:opacity-40", mode === id ? "bg-white/10 text-ink ring-1 ring-inset ring-white/15" : "text-ink-2 hover:text-ink")}
+              className={cx("rounded-md px-3 py-1 font-medium transition disabled:cursor-not-allowed disabled:opacity-40", mode === id ? "bg-surface text-ink shadow-card ring-1 ring-inset ring-line-strong" : "text-ink-2 hover:text-ink")}
             >
               {mode === id && <span className="mr-1.5 inline-block size-1.5 rounded-full bg-leaf align-middle" aria-hidden />}
               {label}

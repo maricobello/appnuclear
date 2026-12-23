@@ -65,7 +65,7 @@ export function LeadMagnet({ slug, name, cotas, totalBRL, monthlyBRL }: { slug: 
 
   if (state === "done") {
     return (
-      <div className="glass rounded-2xl p-5" role="status">
+      <div className="glass rounded-[var(--radius)] p-5" role="status">
         <p className="flex items-center gap-2 text-[15px] font-semibold text-ink">
           <CheckCircle2 className="size-5 text-good" aria-hidden /> {t(L.done, { email })}
         </p>
@@ -77,7 +77,7 @@ export function LeadMagnet({ slug, name, cotas, totalBRL, monthlyBRL }: { slug: 
   }
 
   return (
-    <section aria-labelledby={`${uid}-t`} className="glass rounded-2xl p-5">
+    <section aria-labelledby={`${uid}-t`} className="glass @container rounded-[var(--radius)] p-5">
       <h2 id={`${uid}-t`} className="flex items-center gap-2 text-[15px] font-semibold text-ink">
         <Mail className="size-4 text-good" aria-hidden /> {L.title}
       </h2>
@@ -91,7 +91,7 @@ export function LeadMagnet({ slug, name, cotas, totalBRL, monthlyBRL }: { slug: 
           void submit(e.currentTarget);
         }}
       >
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-col gap-2 @sm:flex-row">
           <label className="min-w-0 flex-1">
             <span className="sr-only">{L.email}</span>
             <input
@@ -104,7 +104,7 @@ export function LeadMagnet({ slug, name, cotas, totalBRL, monthlyBRL }: { slug: 
               placeholder={L.email}
               aria-invalid={bad.includes("email") || undefined}
               aria-describedby={bad.includes("email") ? `${uid}-email-err` : undefined}
-              className="h-11 w-full rounded-lg border border-line-strong bg-surface-2 px-3 text-[14px] text-ink outline-none transition placeholder:text-muted focus:border-brand aria-[invalid=true]:border-critical"
+              className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-[14px] text-ink outline-none transition placeholder:text-muted focus:border-brand aria-[invalid=true]:border-critical"
             />
           </label>
           <button type="submit" disabled={state === "sending"} className={cx(buttonClass.primary, "h-11 shrink-0")}>

@@ -69,7 +69,7 @@ export function Simulator({
           max={totalCotas}
           value={cotas}
           onChange={(e) => setCotas(clamp(Number(e.target.value)))}
-          className="w-24 rounded-lg border border-line-strong bg-surface-2 px-3 py-2 text-right tnum text-ink"
+          className="w-24 rounded-lg border border-line-strong bg-surface px-3 py-2 text-right tnum text-ink"
           aria-label={x.qtyNum}
         />
       </div>
