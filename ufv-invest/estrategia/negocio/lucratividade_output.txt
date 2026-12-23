@@ -1,0 +1,169 @@
+====================================================================================================
+AFERI CAPITAL - LUCRATIVIDADE DO MODELO DE NEGOCIO (projetado; premissas em lucratividade.md)
+====================================================================================================
+Base da usina (catalogo, 17.28 MWp): CAPEX R$ 3.93 mi/MWp (R$ 3.93/Wp) | captacao R$ 4.093 mi/MWp | receita SPE ano1 R$ 1052 mil/MWp (25.7 % da captacao)
+  OPEX+reposicao ano1 R$ 85 mil/MWp | tributos SPE 11.33 % | distribuicao ano1 R$ 764 mil/MWp
+
+[1] TIR NOMINAL DO COTISTA (P50 e estresse P90 + 5 % inadimplencia extra), 25 anos
+  Tabela atual 4 % + 8 %                                         P50  20.2 % | P90+inad.  17.3 % | real P50  16.2 %
+  A2: 5 % + 8 % + 15 % acima de IPCA+8 %                         P50  19.2 % | P90+inad.  16.7 % | real P50  15.1 %
+  Estruturacao 6 % + gestao 10 %                                 P50  19.3 % | P90+inad.  16.5 % | real P50  15.3 %
+  F: 4 % + 8 % + 20 % acima de IPCA+8 %                          P50  19.0 % | P90+inad.  16.7 % | real P50  15.0 %
+  B: dev. proprio, mesmo preco da usina                          P50  20.2 % | P90+inad.  17.3 % | real P50  16.2 %
+  B': dev. proprio repassando R$ 0,10/Wp ao cotista              P50  20.7 % | P90+inad.  17.7 % | real P50  16.6 %
+  R (crowd): 5 % + 8 % + 15 %/IPCA+8 %                           P50  19.2 % | P90+inad.  16.7 % | real P50  15.1 %
+  R (crowd) repassando R$ 0,10/Wp                                P50  19.6 % | P90+inad.  17.1 % | real P50  15.5 %
+  C (cotista do fundo): 1,5 % aquis. + 2,5 % distrib. + 1,1 % a.a. + ops 3 % P50  20.3 % | P90+inad.  17.2 % | real P50  16.3 %
+  Se o CAPEX subir +10 % (tabela atual)                          P50  18.5 % | P90+inad.  15.8 % | real P50  14.5 %
+  Receita -10 % (tarifa ou valoracao ANEEL pos-2029 pior)        P50  18.1 % | P90+inad.  15.4 % | real P50  14.1 %
+  Desconto ao assinante 20 % -> 30 % (concorrencia do ACL)       P50  17.5 % | P90+inad.  14.9 % | real P50  13.6 %
+
+  Referencias: CDI medio projetado 10a 10.7 % (25a 10.3 %); CDB 100 % CDI liquido de IR (10a) 9.6 %; NTN-B 2035 IPCA+7.46 % -> nominal 11.2 % (liq. IR ~9.5 %); SNEL11 DY 12m ~14,4 % isento
+  Trava do site (TIR P50 >= CDI medio + 4 p.p.) = 14.7 % | trava proposta: P50 >= 17,5 % e P90+inad. >= 14 %
+  Valor da usina (caixa antes das taxas da plataforma, ja com gestao de assinantes 3 %) descontado a 16.0 %: R$ 5.62 mi/MWp vs CAPEX R$ 3.93 mi -> superavit R$ 1.69 mi/MWp a dividir entre cotista e plataforma
+  Valor da usina (caixa antes das taxas da plataforma, ja com gestao de assinantes 3 %) descontado a 17.5 %: R$ 5.11 mi/MWp vs CAPEX R$ 3.93 mi -> superavit R$ 1.18 mi/MWp a dividir entre cotista e plataforma
+  Tabela atual captura (VP a 16 %, bruto de custos): estruturacao R$ 164 mil + gestao R$ 590 mil = R$ 0.75 mi/MWp
+
+[2] UNIT ECONOMICS - coorte de 1 MWp (tabela atual), valores do 1o ano de operacao; por R$ 1 mi captado entre parenteses
+  --- A (custos do site) | captacao R$ 4.09 mi/MWp, 409 investidores novos/MWp
+     Receita: estruturacao (sucesso)                                R$    163.7 mil  (   40.0 mil)
+     Receita: originacao (patrocinador)                             R$      0.0 mil  (    0.0 mil)
+     Custo: oferta (juridico, SPE, DD tecnica, lancamento)          R$    -60.0 mil  (  -14.7 mil)
+     Custo: ofertas fracassadas (esperado)                          R$     -0.0 mil  (   -0.0 mil)
+     Custo: CAC (R$ 150/investidor novo, ticket R$ 10000)           R$    -61.4 mil  (  -15.0 mil)
+     Custo: KYC/PLD (R$ 35/investidor)                              R$    -14.3 mil  (   -3.5 mil)
+     Tributos s/ estruturacao (Presumido 19,5 %)                    R$    -32.0 mil  (   -7.8 mil)
+     = CONTRIBUICAO NA CAPTACAO (ano 0)                             R$     -4.0 mil  (   -1.0 mil)
+     Receita: gestao (8 % da receita da usina)                      R$     79.5 mil/ano (   19.4 mil)
+     Receita: performance                                           R$      0.0 mil/ano (    0.0 mil)
+     Custo: gestao de assinantes/cobranca (3 % da receita)          R$    -29.8 mil/ano (   -7.3 mil)
+     Custo: contabilidade, auditoria e escrituracao da SPE          R$    -12.0 mil/ano (   -2.9 mil)
+     Custo: atendimento ao investidor                               R$     -0.0 mil/ano (   -0.0 mil)
+     Tributos s/ gestao (Presumido 19,5 %)                          R$    -15.5 mil/ano (   -3.8 mil)
+     = CONTRIBUICAO RECORRENTE (ano 3 de operacao)                  R$     22.2 mil/ano (    5.4 mil)
+     payback da coorte para a plataforma: 0.2 anos de operacao; take rate recorrente liquido 0.54 % a.a.
+  --- A marketplace atual | captacao R$ 4.09 mi/MWp, 585 investidores novos/MWp
+     Receita: estruturacao (sucesso)                                R$    163.7 mil  (   40.0 mil)
+     Receita: originacao (patrocinador)                             R$      0.0 mil  (    0.0 mil)
+     Custo: oferta (juridico, SPE, DD tecnica, lancamento)          R$    -50.0 mil  (  -12.2 mil)
+     Custo: ofertas fracassadas (esperado)                          R$     -3.3 mil  (   -0.8 mil)
+     Custo: CAC (R$ 400/investidor novo, ticket R$ 7000)            R$   -233.9 mil  (  -57.1 mil)
+     Custo: KYC/PLD (R$ 35/investidor)                              R$    -20.5 mil  (   -5.0 mil)
+     Tributos s/ estruturacao (Presumido 19,5 %)                    R$    -32.0 mil  (   -7.8 mil)
+     = CONTRIBUICAO NA CAPTACAO (ano 0)                             R$   -175.9 mil  (  -43.0 mil)
+     Receita: gestao (8 % da receita da usina)                      R$     79.5 mil/ano (   19.4 mil)
+     Receita: performance                                           R$      0.0 mil/ano (    0.0 mil)
+     Custo: gestao de assinantes/cobranca (3 % da receita)          R$    -29.8 mil/ano (   -7.3 mil)
+     Custo: contabilidade, auditoria e escrituracao da SPE          R$    -12.0 mil/ano (   -2.9 mil)
+     Custo: atendimento ao investidor                               R$     -8.8 mil/ano (   -2.1 mil)
+     Tributos s/ gestao (Presumido 19,5 %)                          R$    -15.5 mil/ano (   -3.8 mil)
+     = CONTRIBUICAO RECORRENTE (ano 3 de operacao)                  R$     13.4 mil/ano (    3.3 mil)
+     payback da coorte para a plataforma: 13.1 anos de operacao; take rate recorrente liquido 0.33 % a.a.
+  CAC por R$ captado: R$ 150/R$ 10 mil = 1,5 %; R$ 400/R$ 7 mil = 5,7 %; R$ 800/R$ 5 mil = 16 % -> o CAC e a variavel que decide o modelo A
+
+[3] BREAK-EVEN ESTACIONARIO do modelo A (tabela atual): MWp em operacao necessarios para cobrir a estrutura fixa
+     (lucro = MWp_op x contrib. recorrente + MWp_novos/ano x contrib. na captacao - fixo; fixo R$ 2,0 mi + R$ 0,4 mi a cada 50 MWp acima de 30)
+     CAC/ticket          contrib.capt.  contrib.rec. |  novos/ano:   5 MWp     10 MWp     20 MWp     40 MWp
+     R$  150 / R$  10000   R$       3 mil   R$  16.0 mil |      218 MWp      216 MWp      213 MWp      206 MWp
+     R$  400 / R$   7000   R$    -176 mil   R$  13.4 mil |      489 MWp      653 MWp      979 MWp     1631 MWp
+     R$  800 / R$   5000   R$    -605 mil   R$   9.9 mil |     2539 MWp     4144 MWp     7355 MWp    13776 MWp
+  CAC maximo (R$/investidor novo) para a estruturacao pagar a captacao (contribuicao no ano 0 >= 0):
+     ticket R$   5000: estrut. 4 % -> R$    61 | estrut. 5 % -> R$   102 | estrut. 6 % -> R$   143 | estrut. 7 % -> R$   184
+     ticket R$   7000: estrut. 4 % -> R$    99 | estrut. 5 % -> R$   156 | estrut. 6 % -> R$   214 | estrut. 7 % -> R$   271
+     ticket R$  10000: estrut. 4 % -> R$   157 | estrut. 5 % -> R$   238 | estrut. 6 % -> R$   320 | estrut. 7 % -> R$   402
+  Leitura: cada MWp em operacao deixa so ~R$ 13 mil/ano (antes da equipe que cresce com a carteira, ~R$ 8 mil/MWp); com CAC realista cada MWp NOVO custa R$ 176 mil -> crescer piora o caixa e, captando 10 MWp/ano, o break-even exige ~653 MWp operando (R$ 2.7 bi captados)
+
+[4] VARIANTES - cenario base deterministico (6 MWp no 1o ano, +25 %/ano; fundo a partir de 2029 quando aplicavel)
+     variante                 MWp ano10  capt.acum.  receita10  lucro10  lucro acum.  pico de caixa neg.  break-even  capital proprio  TIR cotista P50
+     A (custos do site)           266   R$    1353   R$   33.8   R$   0.77   R$   -3.62     R$   4.92         2034      R$   0.0        20.2 %
+     A marketplace atual          200   R$    1015   R$   25.4   R$  -7.93   R$  -44.58     R$  44.58          nao      R$   0.0        20.2 %
+     A2 tabela rebalanceada       200   R$    1025   R$   33.8   R$  -0.70   R$  -18.35     R$  18.35          nao      R$   0.0        19.2 %
+     B + desenvolvedor            200   R$    1015   R$   40.5   R$   1.47   R$  -10.99     R$  13.10         2035      R$   0.0        20.2 %
+     C + fundo de escala          398   R$    2028   R$   67.9   R$  16.38   R$   37.35     R$   9.62         2030      R$   0.0        20.2 %
+     D + gestao GD 3os            200   R$    1015   R$   38.0   R$  -4.74   R$  -37.22     R$  37.22          nao      R$   0.0        20.2 %
+     E + SaaS white-label         200   R$    1015   R$   28.3   R$  -6.90   R$  -40.27     R$  40.27          nao      R$   0.0        20.2 %
+     F + coinvest./promote        200   R$    1015   R$   33.3   R$   5.48   R$    1.17     R$  49.56         2033      R$  50.7        19.0 %
+     R recomendado                398   R$    2039   R$   76.3   R$  27.31   R$   76.69     R$  10.74         2030      R$  30.8        19.2 %
+
+     Detalhe R (recomendado), R$ mi:
+     ano    novosMWp fundoMWp  estrut. gestao perf. fundo dev.liq  coinv  custos  tribut.  lucro  caixa acum.
+     2027      6.0     0.0    1.24   0.00  0.00  0.00   0.34   0.00    4.77   0.25   -3.34    -4.08
+     2028      7.5     0.0    1.61   0.48  0.21  0.00   0.56   0.12    6.81   0.45   -4.11    -9.15
+     2029      9.4    12.0    2.08   1.10  0.46  0.79   4.34   0.28    8.86   1.90   -0.34   -10.74
+     2030     11.7    14.4    2.69   1.90  0.77  1.56   5.49   0.49   10.38   2.56    1.68   -10.67
+     2031     14.6    17.3    3.48   2.94  1.16  2.54   6.95   0.76   12.68   3.41    3.92    -8.83
+     2032     18.3    20.7    4.50   4.31  1.67  3.77   8.80   1.11   15.64   4.49    6.80    -4.72
+     2033     22.9    24.9    5.82   6.10  2.34  5.32  11.14   1.57   19.45   5.87   10.49     2.27
+     2034     28.6    29.9    7.53   8.43  3.21  7.27  14.11   2.17   25.38   7.63   14.17    11.92
+     2035     35.8    35.8    9.74  11.46  4.34  9.72  17.88   2.95   31.76   9.88   20.10    26.18
+     2036     44.7    43.0   12.60  15.41  5.81 12.79  22.57   3.97   40.01  12.96   27.31    45.93
+
+     Detalhe A (marketplace atual, custos realistas), R$ mi:
+     ano    novosMWp  estrut. gestao  aquisicao  ofertas  SPE   fixo  tribut.  lucro  caixa acum.
+     2027      6.0    0.98   0.00    1.53     0.37  0.00  2.00    0.12   -3.09    -3.09
+     2028      7.5    1.27   0.48    1.81     0.47  0.25  2.07    0.21   -3.18    -6.27
+     2029      9.4    1.64   1.10    2.08     0.60  0.59  2.14    0.33   -3.19    -9.46
+     2030     11.7    2.13   1.90    2.37     0.77  1.02  2.26    0.48   -3.15   -12.60
+     2031     14.6    2.75   2.94    3.09     0.99  1.58  2.47    0.68   -3.51   -16.12
+     2032     18.3    3.56   4.31    4.03     1.28  2.32  2.73    0.94   -3.99   -20.11
+     2033     22.9    4.61   6.10    5.28     1.66  3.28  3.05    1.28   -4.61   -24.72
+     2034     28.6    5.96   8.43    6.92     2.15  4.54  3.45    1.73   -5.43   -30.14
+     2035     35.8    7.71  11.46    9.07     2.78  6.18  3.95    2.30   -6.50   -36.65
+     2036     44.7    9.97  15.41   11.91     3.59  8.31  4.57    3.05   -7.93   -44.58
+
+[5] MARGEM E INTENSIDADE DE CAPITAL POR LINHA DE NEGOCIO (base, ano 10 / acumulado)
+  (b) desenvolvimento: margem bruta R$ 0.50/Wp - custos R$ 0.07/Wp - IR 24 % = R$ 0.33/Wp liquido = R$ 327 mil/MWp vs estruturacao liquida R$ 132 mil/MWp
+      B - A: lucro acumulado 10a +33.6 mi; lucro ano10 +9.40 mi
+  (c) fundo: taxa 1,1 % a.a. do capital + 1,5 % de aquisicao; MWp no fundo ano10 198; receita do fundo ano10 R$ 12.79 mi; C - B lucro ano10 +14.91 mi, acumulado +48.3 mi
+  (d) gestao GD de terceiros: margem 2.5 % da receita (~R$ 26 mil/MWp/ano) - equipe; D - A lucro ano10 +3.20 mi, acumulado +7.4 mi
+  (e) SaaS: 12 clientes x R$ 180 mil no ano 10; E - A lucro ano10 +1.04 mi, acumulado +4.3 mi
+  (f) coinvest. 5 % + promote 20 %: capital proprio R$ 50.7 mi; dividendos 10a R$ 22.0 mi; performance 10a R$ 27.3 mi; valor da participacao no ano 10 (16 %) R$ 61.0 mi
+      F - A lucro acumulado +45.8 mi; caixa acumulado -5.0 mi (o coinvestimento consome caixa)
+  (d') comercializacao no ACL (baixa tensao a partir de nov/2027 C&I e nov/2028 residencial): margem de varejo ESTIMADA R$ 10-25/MWh; 1 MWp ~ 1,6 GWh/ano -> R$ 16-40 mil/MWp-equivalente/ano, com garantias na CCEE e risco de preco (nao modelado no P&L)
+
+[6] MONTE CARLO (10.000 trajetorias) - lucro da plataforma (R$ mi)
+     variante              lucro ano10 P10/P50/P90        lucro acum. 10a P10/P50/P90     P(acum<0)  pico de caixa neg. P50/P90   break-even P50   MWp ano10 P50
+     A c/ CAC e ticket do site  -2.91 /  -0.37 /   6.10      -25.53 /  -12.86 /    9.01        81 %      13.05 / 25.54          2033 (55 % nunca)      177
+     A marketplace atual    -41.54 /  -6.05 /  -1.60     -146.09 /  -40.12 /  -18.95        99 %      40.12 / 146.09          2034 (97 % nunca)      177
+     B + desenvolvedor      -20.25 /  -1.64 /  12.01      -80.88 /  -21.51 /   30.40        76 %      21.59 / 80.88          2032 (62 % nunca)      177
+     C + fundo de escala    -13.78 /   7.82 /  33.90      -61.14 /    8.93 /  102.70        44 %      13.04 / 61.29          2031 (28 % nunca)      378
+     R recomendado            0.13 /  19.22 /  51.62      -19.56 /   48.63 /  164.88        20 %      13.79 / 58.66          2030 (10 % nunca)      378
+  Valor do negocio no ano 10 (ESTIMATIVA: 8-12x o lucro liquido do ano 10 + participacao propria), R$ mi:
+     A marketplace atual    P10/P50/P90 a 8x:    0.0 /    0.0 /    0.0 | a 12x:    0.0 /    0.0 /    0.0
+     R recomendado          P10/P50/P90 a 8x:   40.8 /  198.7 /  497.8 | a 12x:   51.2 /  274.1 /  704.4
+
+[7] SENSIBILIDADE (tornado) - lucro liquido acumulado 10 anos, R$ mi (cenario base deterministico)
+  A marketplace atual (base R$ -44.6 mi):
+     CAC por investidor novo R$ 900 / R$ 200                 -97.7 ..    -23.3
+     Ticket medio R$ 4 mil / R$ 12 mil                       -86.6 ..    -21.2
+     Crescimento da captacao 10 % / 40 %                     -30.6 ..    -76.4
+     MWp no 1o ano 3 / 12                                    -33.1 ..    -67.9
+     Estruturacao 3 % / 6 %                                  -53.2 ..    -26.8
+     Gestao 6 % / 10 % da receita                            -56.0 ..    -33.2
+     Gestao de assinantes 5 % / 2 % da receita               -57.6 ..    -38.1
+     Estrutura fixa R$ 2,8 mi / R$ 1,3 mi                    -54.0 ..    -36.4
+     Reinvestimento das distribuicoes 0 % / 30 %             -47.2 ..    -42.0
+     Geracao 0,91 (P90) / 1,03                               -46.4 ..    -42.8
+     Tributo s/ servicos +3,5 p.p. (CBS/IBS) / base          -47.8 ..    -44.6
+  R recomendado (base R$ 76.7 mi):
+     Margem de desenvolvimento R$ 0,25 / R$ 0,75 por Wp       11.5 ..    141.8
+     MWp no 1o ano 3 / 12                                     48.7 ..    129.4
+     CAC por investidor novo R$ 900 / R$ 200                  23.0 ..     95.9
+     Fundo nunca sai / sai em 2028                            28.6 ..     92.5
+     Ticket medio R$ 4 mil / R$ 12 mil                        34.3 ..     97.6
+     Crescimento da captacao 10 % / 40 %                      52.9 ..    107.0
+     Estruturacao 3 % / 6 %                                   60.4 ..     84.5
+     Gestao de assinantes 5 % / 2 % da receita                63.9 ..     82.6
+     Gestao 6 % / 10 % da receita                             67.6 ..     85.0
+     Estrutura fixa R$ 2,8 mi / R$ 1,3 mi                     67.5 ..     84.6
+     Geracao 0,91 (P90) / 1,03                                70.0 ..     83.0
+     Tributo s/ servicos +3,5 p.p. (CBS/IBS) / base           71.1 ..     76.7
+     Reinvestimento das distribuicoes 0 % / 30 %              74.5 ..     78.9
+
+[8] RECOMENDADO (R) - o que precisa acontecer
+  Base: break-even 2030; pico de caixa negativo R$ 10.7 mi (capital a levantar com folga de 50 %: R$ 16.1 mi); MWp acumulados ano10 398
+  Meses ate o 1o resultado mensal positivo (interpolado, a partir de jan/2027): ~38
+  A marketplace atual: P(lucro ano10 > R$ 10 mi) = 0 %; P(> R$ 30 mi) = 0 %; capital necessario P90 R$ 146.1 mi
+  R recomendado: P(lucro ano10 > R$ 10 mi) = 69 %; P(> R$ 30 mi) = 33 %; capital necessario P90 R$ 58.7 mi
+
+Graficos: fig1_unit_economics.png, fig2_monte_carlo.png, fig3_tornado.png, fig4_variantes.png | tempo 2.5 s
