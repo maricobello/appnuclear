@@ -52,7 +52,7 @@ export function SecurityCard({ contracts, wiring, className }: { contracts: Expe
       ]
     : [];
   return (
-    <section aria-labelledby="sec-title" className={cx("glass rounded-2xl p-5", className)}>
+    <section aria-labelledby="sec-title" className={cx("glass rounded-[var(--radius)] p-5", className)}>
       <h2 id="sec-title" className="flex items-center gap-2 text-[14px] font-semibold text-ink">
         <ShieldCheck className="size-4 text-good" aria-hidden /> {s.title}
       </h2>

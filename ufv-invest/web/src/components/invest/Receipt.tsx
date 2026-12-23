@@ -29,7 +29,7 @@ export function Receipt({ slug, data, withdrawUntil, chainId, onMore }: { slug: 
           <CheckCircle2 className="size-6" aria-hidden />
         </span>
         <div>
-          <h3 ref={ref} tabIndex={-1} className="text-[18px] font-bold text-ink outline-none">
+          <h3 ref={ref} tabIndex={-1} className="font-display text-[22px] text-ink outline-none">
             {r.title}
           </h3>
           <p className="text-[13px] text-ink-2">{r.sub}</p>

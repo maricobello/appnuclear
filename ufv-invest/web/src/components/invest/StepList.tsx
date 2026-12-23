@@ -47,8 +47,8 @@ export function StepList({ current, gas = {}, className }: { current: InvestStep
             {i < INVEST_STEPS.length - 1 && <span className={cx("absolute left-[13px] top-7 h-[calc(100%-22px)] w-px", st === "done" ? "bg-leaf/60" : "bg-line-strong")} aria-hidden />}
             <span
               className={cx(
-                "relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold",
-                st === "done" ? "bg-leaf text-brand-ink" : st === "current" ? "bg-brand text-brand-ink ring-4 ring-brand-soft" : "bg-surface-2 text-ink-2 ring-1 ring-line-strong",
+                "relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold",
+                st === "done" ? "bg-brand text-brand-ink" : st === "current" ? "bg-surface text-brand ring-2 ring-brand" : "bg-surface text-ink-2 ring-1 ring-line-strong",
               )}
             >
               {st === "done" ? <Check className="size-4" aria-label={d.ix.doneAria} /> : i + 1}
@@ -81,7 +81,7 @@ export function StepProgress({ current, gas, demo = false }: { current: InvestSt
   const { d, t } = useT();
   const p = stepProgress(current);
   return (
-    <div className="glass rounded-2xl p-4 lg:hidden">
+    <div className="glass rounded-[var(--radius)] p-4 lg:hidden">
       <div className="flex items-center justify-between gap-3 text-[13px]">
         <span className="font-semibold text-ink">
           {demo ? d.ix.stepsTitle : `${t(d.ix.progress, { n: p.n, t: p.total })} · ${d.ix.s[current].t}`}
