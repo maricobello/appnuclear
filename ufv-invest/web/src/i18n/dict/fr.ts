@@ -718,7 +718,7 @@ export const fr: Dict = {
     "v1": "Transparence",
     "v1d": "Des informations claires et à jour : données ouvertes, hypothèses et sources de chaque chiffre.",
     "v2": "Sécurité",
-    "v2d": "Partenaires et processus audités ; contrats testés et dépôt jusqu’à la clôture de l’offre.",
+    "v2d": "Contrats testés et revus en interne, avec un audit externe prévu avant le réseau principal ; les fonds restent dans le contrat jusqu’à la clôture de l’offre.",
     "v3": "Durabilité",
     "v3d": "Une énergie propre pour un avenir meilleur, avec le CO₂ évité mesuré par centrale.",
     "v4": "Innovation",

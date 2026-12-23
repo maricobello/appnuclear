@@ -716,7 +716,7 @@ export const pt = {
     "v1": "Transparência",
     "v1d": "Informações claras e atualizadas: dados abertos, premissas e fontes de cada número.",
     "v2": "Segurança",
-    "v2d": "Parceiros e processos auditados; contratos testados e custódia até o fim da oferta.",
+    "v2d": "Contratos testados e revisados internamente, com auditoria externa prevista antes da rede principal; o dinheiro fica em contrato até o fim da oferta.",
     "v3": "Sustentabilidade",
     "v3d": "Energia limpa para um futuro melhor, com CO₂ evitado medido por usina.",
     "v4": "Inovação",

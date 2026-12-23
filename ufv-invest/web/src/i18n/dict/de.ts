@@ -718,7 +718,7 @@ export const de: Dict = {
     "v1": "Transparenz",
     "v1d": "Klare, aktuelle Informationen: offene Daten, Annahmen und Quellen zu jeder Zahl.",
     "v2": "Sicherheit",
-    "v2d": "Geprüfte Partner und Prozesse; getestete Verträge und Verwahrung bis Angebotsende.",
+    "v2d": "Intern getestete und geprüfte Verträge, externes Audit vor dem Mainnet geplant; die Mittel bleiben bis zum Angebotsende im Vertrag.",
     "v3": "Nachhaltigkeit",
     "v3d": "Saubere Energie für eine bessere Zukunft, mit vermiedenem CO₂ je Park gemessen.",
     "v4": "Innovation",
