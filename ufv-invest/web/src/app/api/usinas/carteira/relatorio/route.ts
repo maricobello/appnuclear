@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth/session";
 import { advisorMarketFrom, advisorPlantFromAnalysis, buildPortfolioReport, demoAsOf, demoPortfolio, type PortfolioReportInput } from "@/lib/advisor";
 import { readWalletPortfolio } from "@/lib/advisor/onchain";
 import { rateLimit } from "@/lib/rateLimit";
+import { loadFontBytes } from "@/lib/report";
 import { renderPortfolioReport } from "@/lib/report/portfolio";
 import { siteUrl, TARGET_CHAIN_ID } from "@/lib/web3/chains";
 
@@ -26,6 +27,10 @@ const json = (status: number, error: string) => NextResponse.json({ error }, { s
 export async function GET(req: NextRequest) {
   const limited = await rateLimit(req, "portfolio-report", 5, 60_000);
   if (limited) return limited;
+  // Fontes antes dos dados: na Cloudflare (plano gratuito) cada requisição tem um teto de
+  // subrequisições, e as fontes vêm do binding ASSETS. Buscá-las depois das fontes de clima das
+  // usinas esgotava o teto e o PDF caía em 500. A promessa fica em cache e o gerador a reaproveita.
+  loadFontBytes().catch(() => {});
   const sp = req.nextUrl.searchParams;
   const demo = sp.get("modo") === "demo";
 
