@@ -1,98 +1,54 @@
 @import "tailwindcss";
 
 /*
- * Identidade "gestora de ativos": papel quase branco, tinta azul-marinho, verde profundo e
- * dessaturado para números positivos e o botão principal, âmbar só para avisos e vermelho só para
- * risco. Nada de brilho, vidro ou gradiente: bordas finas, sombra contida e muito respiro.
- * O tema escuro (prefers-color-scheme) troca só os tokens: componentes não conhecem cores.
+ * Identidade "casa de investimentos": fundo preto, tipografia sem serifa pesada e grande, números
+ * em destaque e um único acento laranja-sol (cor própria da Aferi) para o botão principal e
+ * destaques. Verde só para números positivos, âmbar para avisos e vermelho para risco.
+ * Tema único escuro: componentes não conhecem cores, só tokens.
  * Contraste (WCAG AA) conferido para tinta, tinta-2, muted e cores de estado sobre page/surface/surface-2.
  */
 :root {
-  color-scheme: light;
-  --page: #f7f6f3;
-  --surface: #ffffff;
-  --surface-2: #f2f0eb;
-  --surface-3: #e7e4dd;
-  --border: #e4e1da;
-  --border-strong: #cdc8be;
-  --ink: #0e1a2b;
-  --ink-2: #364152;
-  --muted: #5d6878;
-  /* verde Aferi: botão principal com texto branco (contraste 8:1) */
-  --brand: #1d5b45;
-  --brand-hover: #154736;
-  --brand-ink: #ffffff;
-  --brand-soft: #e8f0ec;
-  --leaf: #2e7d5b;
-  --sun: #8a5a00;
-  --navy: #0e1a2b;
-  --navy-2: #1b2a3f;
-  --series-1: #23508a;
-  --series-2: #2e7d5b;
-  --series-3: #a8b4c4;
-  --series-neg: #b42318;
-  --cat-1: #23508a;
-  --cat-2: #2e7d5b;
-  --cat-3: #8a6a3a;
-  --cat-4: #5b6b85;
-  --cat-5: #3d7f8a;
-  --cat-6: #7a5a7c;
-  --cat-7: #9a4a3a;
-  --grid: #ebe8e2;
-  --axis: #c9c4ba;
-  --good: #1b6b47;
-  --warning: #8a5a00;
-  --serious: #a4460c;
-  --critical: #b42318;
-  --info: #1f4f8f;
-  --overlay: rgba(14, 26, 43, 0.45);
-  --shadow-sm: 0 1px 2px rgba(14, 26, 43, 0.05);
-  --shadow-md: 0 1px 2px rgba(14, 26, 43, 0.04), 0 8px 24px -12px rgba(14, 26, 43, 0.14);
-  --radius: 12px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --page: #0c1016;
-    --surface: #121821;
-    --surface-2: #171e28;
-    --surface-3: #1e2632;
-    --border: rgba(255, 255, 255, 0.08);
-    --border-strong: rgba(255, 255, 255, 0.16);
-    --ink: #e9edf2;
-    --ink-2: #b6bfcb;
-    --muted: #8e99a7;
-    --brand: #7cc4a0;
-    --brand-hover: #95d2b3;
-    --brand-ink: #06140e;
-    --brand-soft: rgba(124, 196, 160, 0.12);
-    --leaf: #7cc4a0;
-    --sun: #d9a550;
-    --navy: #0c1016;
-    --navy-2: #18212d;
-    --series-1: #86aee0;
-    --series-2: #7cc4a0;
-    --series-3: #4a5666;
-    --series-neg: #e98078;
-    --cat-1: #86aee0;
-    --cat-2: #7cc4a0;
-    --cat-3: #d2b07a;
-    --cat-4: #a3b1c6;
-    --cat-5: #7fbcc6;
-    --cat-6: #bf9cc1;
-    --cat-7: #e0937f;
-    --grid: rgba(255, 255, 255, 0.07);
-    --axis: rgba(255, 255, 255, 0.18);
-    --good: #7cc4a0;
-    --warning: #d9a550;
-    --serious: #e08a55;
-    --critical: #ec8a82;
-    --info: #8fb3e0;
-    --overlay: rgba(0, 0, 0, 0.6);
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -12px rgba(0, 0, 0, 0.5);
-  }
+  color-scheme: dark;
+  --page: #08090b;
+  --surface: #111317;
+  --surface-2: #171a1f;
+  --surface-3: #1f2329;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --ink: #f5f6f7;
+  --ink-2: #c3c8cf;
+  --muted: #9198a2;
+  /* laranja-sol Aferi: botão principal com texto quase preto */
+  --brand: #ff7a1a;
+  --brand-hover: #ff9142;
+  --brand-ink: #0b0b0c;
+  --brand-soft: rgba(255, 122, 26, 0.12);
+  --leaf: #3dd68c;
+  --sun: #f5b84b;
+  --navy: #08090b;
+  --navy-2: #14171c;
+  --series-1: #ff7a1a;
+  --series-2: #3dd68c;
+  --series-3: #4b525c;
+  --series-neg: #f2726b;
+  --cat-1: #ff7a1a;
+  --cat-2: #3dd68c;
+  --cat-3: #7fb0f5;
+  --cat-4: #c3c8cf;
+  --cat-5: #f5b84b;
+  --cat-6: #c19cf0;
+  --cat-7: #f2726b;
+  --grid: rgba(255, 255, 255, 0.07);
+  --axis: rgba(255, 255, 255, 0.2);
+  --good: #3dd68c;
+  --warning: #f5b84b;
+  --serious: #ff9a5c;
+  --critical: #f2726b;
+  --info: #7fb0f5;
+  --overlay: rgba(0, 0, 0, 0.65);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px -16px rgba(0, 0, 0, 0.7);
+  --radius: 14px;
 }
 
 @theme inline {
@@ -126,8 +82,8 @@
   --shadow-pop: var(--shadow-md);
   --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), "SF Mono", ui-monospace, Menlo, monospace;
-  /* títulos: serifa editorial; CJK cai na serifa do sistema */
-  --font-display: var(--font-serif), "Iowan Old Style", Georgia, "Noto Serif CJK SC", "Hiragino Mincho ProN", serif;
+  /* títulos: sans geométrica pesada; CJK cai na sans do sistema */
+  --font-display: var(--font-display-sans), var(--font-geist-sans), "Noto Sans CJK SC", "Hiragino Sans", system-ui, sans-serif;
 }
 
 html {
@@ -159,12 +115,11 @@ body {
   box-shadow: var(--shadow-sm);
 }
 
-/* títulos editoriais: serifa, peso contido, entreletra levemente fechada */
+/* títulos: sans pesada, entreletra fechada, como casas de investimento */
 .font-display {
   font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -0.015em;
-  font-optical-sizing: auto;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
 /* compatibilidade: o antigo título em gradiente vira tinta sólida */
@@ -176,16 +131,9 @@ body {
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted);
-}
-.eyebrow::before {
-  content: "";
-  width: 1.5rem;
-  height: 1px;
-  background: var(--brand);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--brand);
 }
 }
 

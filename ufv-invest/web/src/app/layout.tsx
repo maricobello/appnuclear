@@ -15,14 +15,14 @@ import { I18nProvider } from "@/i18n/client";
 import { CloudflareAnalytics } from "@/components/security/CloudflareAnalytics";
 import "./globals.css";
 
-/** Serifa editorial dos títulos (Source Serif 4, OFL), servida pelo próprio site: nenhum host externo. */
-const serif = localFont({
-  src: "../../node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2",
-  weight: "200 900",
+/** Sans geométrica dos títulos (Manrope, OFL), servida pelo próprio site: nenhum host externo. */
+const display = localFont({
+  src: "../../node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2",
+  weight: "200 800",
   style: "normal",
   display: "swap",
-  variable: "--font-serif",
-  fallback: ["Georgia", "serif"],
+  variable: "--font-display-sans",
+  fallback: ["system-ui", "sans-serif"],
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -38,8 +38,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f6f3" },
-    { media: "(prefers-color-scheme: dark)", color: "#0c1016" },
+    { media: "(prefers-color-scheme: light)", color: "#08090b" },
+    { media: "(prefers-color-scheme: dark)", color: "#08090b" },
   ],
   colorScheme: "light dark",
 };
@@ -48,7 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const initialState = cookieToInitialState(wagmiConfig, (await headers()).get("cookie"));
   const { locale, d } = await getT();
   return (
-    <html lang={locale} className={`${GeistSans.variable} ${GeistMono.variable} ${serif.variable} h-full antialiased`}>
+    <html lang={locale} className={`${GeistSans.variable} ${GeistMono.variable} ${display.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <I18nProvider locale={locale} dict={d}>
         <Providers initialState={initialState}>

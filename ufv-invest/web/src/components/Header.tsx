@@ -61,7 +61,7 @@ export function Header() {
   const active = (href: string) => (href === "/" ? path === "/" : path?.startsWith(href));
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-surface/95 supports-[backdrop-filter]:bg-surface/85 supports-[backdrop-filter]:backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-line bg-page/95 supports-[backdrop-filter]:bg-page/80 supports-[backdrop-filter]:backdrop-blur">
       <Container className="flex h-16 items-stretch justify-between gap-2 sm:gap-4">
         <div className="flex shrink-0 items-center gap-3">
           <Link href="/" className="rounded-md">

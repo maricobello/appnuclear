@@ -82,14 +82,14 @@ export function SectionTitle({ eyebrow, title, children, id, as: H = "h2" }: { e
   );
 }
 
-const btn = "inline-flex items-center justify-center gap-2 rounded-lg text-[14px] transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+const btn = "inline-flex items-center justify-center gap-2 rounded-full text-[14px] transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 export const buttonClass = {
-  /** ação principal: verde profundo sólido, sem brilho */
-  primary: `${btn} font-semibold bg-brand px-4 py-2.5 text-brand-ink shadow-card hover:bg-brand-hover`,
-  /** ação secundária: contorno fino sobre a superfície */
-  secondary: `${btn} font-semibold border border-line-strong bg-surface px-4 py-2.5 text-ink hover:border-ink/40 hover:bg-surface-2`,
+  /** ação principal: laranja-sol sólido, sem brilho */
+  primary: `${btn} font-bold bg-brand px-4 py-2.5 text-brand-ink shadow-card hover:bg-brand-hover`,
+  /** ação secundária: contorno claro sobre fundo transparente */
+  secondary: `${btn} font-bold border border-ink/35 bg-transparent px-4 py-2.5 text-ink hover:border-ink hover:bg-ink/5`,
   outline: `${btn} font-semibold border border-brand/40 bg-transparent px-4 py-2 text-[13px] text-brand hover:bg-brand-soft`,
-  /** tinta sólida (azul-marinho no claro, quase branco no escuro) */
+  /** tinta sólida: branco sobre o fundo preto */
   dark: `${btn} font-semibold bg-ink px-4 py-2.5 text-page shadow-card hover:bg-ink/85`,
   ghost: `${btn} px-3 py-2 font-medium text-ink-2 hover:bg-surface-2 hover:text-ink`,
 };

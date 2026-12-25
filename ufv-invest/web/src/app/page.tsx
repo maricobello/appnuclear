@@ -70,31 +70,29 @@ export default async function Home() {
 
   return (
     <>
-      {/* tese */}
-      <section className="border-b border-line">
-        <Container className="grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16 lg:py-20">
-          <div>
+      {/* tese: foto da usina em largura total, título grande à esquerda */}
+      <section className="relative isolate overflow-hidden border-b border-line bg-navy">
+        <Image src={hero} alt="" fill preload fetchPriority="high" placeholder="blur" quality={80} sizes="100vw" className="-z-20 object-cover" style={{ objectPosition: "70% 50%" }} />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(8,9,11,0.96)_0%,rgba(8,9,11,0.86)_38%,rgba(8,9,11,0.35)_75%,rgba(8,9,11,0.2)_100%)]" />
+        <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-t from-page to-transparent" />
+        <Container className="flex min-h-[560px] flex-col justify-center py-16 sm:min-h-[640px] lg:min-h-[700px]">
+          <div className="max-w-2xl">
             <p className="eyebrow">{d.lp.eyebrow}</p>
-            <h1 className="font-display mt-5 text-[46px] leading-[1.02] text-ink sm:text-[64px] lg:text-[76px]">{d.lp.h1}</h1>
-            <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-ink-2 sm:text-[18px]">{d.home.lead}</p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <TrackLink href="/usinas" source="landing-hero" className={cx(buttonClass.primary, "px-6 py-3 text-[15px]")}>
+            <h1 className="font-display mt-5 text-[48px] leading-[0.98] text-ink sm:text-[68px] lg:text-[84px]">{d.lp.h1}</h1>
+            <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-ink-2 sm:text-[19px]">{d.home.lead}</p>
+            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+              <TrackLink href="/usinas" source="landing-hero" className={cx(buttonClass.primary, "px-7 py-3.5 text-[16px]")}>
                 {d.cv.lp.cta} <ArrowRight className="size-4" aria-hidden />
               </TrackLink>
-              <TrackLink href="/simulador" source="landing-simulate" className={cx(buttonClass.secondary, "px-6 py-3 text-[15px]")}>
+              <TrackLink href="/simulador" source="landing-simulate" className={cx(buttonClass.secondary, "px-7 py-3.5 text-[16px]")}>
                 {d.cv.lp.simulate}
               </TrackLink>
             </div>
-            <p className="mt-6 flex items-start gap-2 text-[13px] text-muted">
+            <p className="mt-7 flex items-start gap-2 text-[13px] text-ink-2">
               <KeyRound className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden /> {d.ix.banner.seed}
             </p>
           </div>
-          <figure>
-            <div className="relative aspect-[4/3] overflow-hidden rounded-[var(--radius)] border border-line bg-navy-2 lg:aspect-[6/7]">
-              <Image src={hero} alt="" fill preload fetchPriority="high" placeholder="blur" quality={80} sizes="(min-width:1024px) 44vw, 100vw" className="object-cover" style={{ objectPosition: "72% 50%" }} />
-            </div>
-            <figcaption className="mt-2 text-[12px] text-muted">{d.home.photo}</figcaption>
-          </figure>
+          <p className="mt-10 text-[12px] text-muted">{d.home.photo}</p>
         </Container>
       </section>
 
@@ -108,7 +106,7 @@ export default async function Home() {
                   {k.label}
                   {k.note && <span aria-hidden>*</span>}
                 </dt>
-                <dd className="mt-2 text-[30px] font-semibold leading-none tracking-[-0.02em] text-ink tnum sm:text-[36px]">{k.value}</dd>
+                <dd className="font-display mt-2 text-[34px] leading-none text-ink tnum sm:text-[44px]">{k.value}</dd>
               </div>
             ))}
           </dl>
