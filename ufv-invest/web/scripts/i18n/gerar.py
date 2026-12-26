@@ -36,4 +36,15 @@ for i, l in enumerate(LOC):
     else:
         src = f"/* Gerado por scripts/i18n/gerar.py a partir de scripts/i18n/textos_*.py — edite lá e rode npm run i18n. */\nimport type {{ Dict }} from \"./pt\";\n\nexport const {l}: Dict = {body};\n"
     open(os.path.join(OUT, f"{l}.ts"), "w").write(src)
+# Só os textos dos e-mails (mail.*, a situação da usina e o aviso de projeto ilustrativo): as rotas de API carregam este arquivo
+# em vez dos dicionários inteiros dos 7 idiomas.
+mail = {}
+for i, l in enumerate(LOC):
+    t = tree(i)
+    mail[l] = {"mail": t["mail"], "status": t["status"], "ill": t["pd"]["ill"]}
+open(os.path.join(OUT, "mail.ts"), "w").write(
+    "/* Gerado por scripts/i18n/gerar.py a partir de scripts/i18n/textos_*.py — edite lá e rode npm run i18n. */\n"
+    "import type { Locale } from \"../config\";\nimport type { Dict } from \"./pt\";\n\n"
+    f"export const mailTexts: Record<Locale, {{ mail: Dict[\"mail\"]; status: Dict[\"status\"]; ill: Dict[\"pd\"][\"ill\"] }}> = {json.dumps(mail, ensure_ascii=False, indent=2)};\n"
+)
 print(len(order), "chaves")

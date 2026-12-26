@@ -1,5 +1,5 @@
 import { interpolate, type Locale } from "@/i18n/config";
-import { getDict } from "@/i18n/dicts";
+import { mailTexts } from "@/i18n/dict/mail";
 import { makeFmt } from "@/lib/fmt";
 import type { Plant } from "@/lib/types";
 import { siteUrl } from "@/lib/web3/chains";
@@ -89,7 +89,7 @@ export function unsubscribeHeaders(optoutUrl: string): Record<string, string> {
 }
 
 function footerFor(locale: Locale, optoutUrl: string, why: string): Block[] {
-  const d = getDict(locale);
+  const d = mailTexts[locale];
   return [
     { p: d.mail.noSeed, small: true },
     { p: interpolate(why, { site: siteHost() }), small: true },
@@ -113,7 +113,7 @@ export interface ConfirmationInput {
 }
 
 export function confirmationEmail(i: ConfirmationInput): MailContent {
-  const d = getDict(i.locale);
+  const d = mailTexts[i.locale];
   const f = makeFmt(i.locale);
   const { protocolo, tipo, cotas } = i.pedido;
   const body: Block[] = [
@@ -148,7 +148,7 @@ export interface TeamInput {
 
 /** Sempre em português (equipe). Aqui o texto livre entra — escapado — porque é para responder. */
 export function teamEmail(i: TeamInput): MailContent {
-  const d = getDict("pt");
+  const d = mailTexts.pt;
   const f = makeFmt("pt");
   const tipo = d.mail.tipo[i.pedido.tipo as LeadTipo];
   const subject = interpolate(i.novo ? d.mail.team.subject : d.mail.team.subjectAgain, { tipo, p: i.pedido.protocolo });
@@ -187,7 +187,7 @@ function lowerFirst(s: string): string {
 
 export function offerEmail(i: OfferInput): MailContent {
   const locale = i.lead.idioma;
-  const d = getDict(locale);
+  const d = mailTexts[locale];
   const f = makeFmt(locale);
   const p = i.plant;
   const tk = p.token;
@@ -211,7 +211,7 @@ export function offerEmail(i: OfferInput): MailContent {
     { label: d.mail.offer.label },
     { p: interpolate(d.mail.offer.intro, { usina: p.name }) },
     { facts },
-    ...(p.illustrative ? ([{ note: `${d.pd.ill.t}: ${d.pd.ill.d}` }] as Block[]) : []),
+    ...(p.illustrative ? ([{ note: `${d.ill.t}: ${d.ill.d}` }] as Block[]) : []),
     { p: d.mail.essential, strong: true },
     { button: d.mail.offer.cta, href: plantUrl(p.slug) },
     { note: d.mail.risk },

@@ -46,7 +46,7 @@ export function SimulatorView({ items }: { items: PlantSummary[] }) {
       yAxis: valAxis("R$", (v: number) => new Intl.NumberFormat(f.tag, { notation: "compact", maximumFractionDigits: 1 }).format(v)),
       series: [
         { name: sm.cumulative, type: "bar", barMaxWidth: 14, itemStyle: { color: C.s2, borderRadius: [3, 3, 0, 0] }, data: cumulative.map((c) => +c.value.toFixed(0)) },
-        { name: sm.invested, type: "line", symbol: "none", lineStyle: { color: C.s1, width: 2, type: "dashed" }, data: cumulative.map(() => n * price) },
+        { name: sm.invested, type: "line", symbol: "none", lineStyle: { color: C.s1, width: 2, type: "dashed" }, itemStyle: { color: C.s1 }, data: cumulative.map(() => n * price) },
       ],
       tooltip: { ...base().tooltip, valueFormatter: (v: number) => brl(v, 0) },
     }),

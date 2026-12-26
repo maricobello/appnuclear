@@ -17,10 +17,11 @@ const email = (tag: string) => `e2e-${tag}-${randomBytes(4).toString("hex")}@exa
 
 test("formulário de interesse devolve o protocolo e o admin vê o lead com a origem da campanha", async ({ page, state, useWallet, consoleErrors }) => {
   const me = email("form");
-  // entrada pela campanha: o primeiro toque fica no sessionStorage da aba
-  await page.goto("/?utm_source=Newsletter&utm_medium=email&utm_campaign=Verão%202027");
-  await page.waitForLoadState("networkidle");
-  await page.goto(`/usinas/${SLUG}/investir`);
+  // entrada pela campanha: o primeiro toque fica no sessionStorage da aba. Se a pessoa sai da página
+  // antes de os scripts rodarem (celular lento), vale o endereço anterior — por isso o `referer`.
+  const entrada = "/?utm_source=Newsletter&utm_medium=email&utm_campaign=Ver%C3%A3o%202027";
+  await page.goto(entrada, { waitUntil: "commit" });
+  await page.goto(`/usinas/${SLUG}/investir`, { referer: new URL(entrada, page.url()).href });
 
   await page.getByRole("button", { name: "Demonstrar interesse" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Demonstrar interesse" });
@@ -65,6 +66,36 @@ test("formulário de interesse devolve o protocolo e o admin vê o lead com a or
 
   // a recusa do aviso volta como 409 (o Chrome registra o status no console); fora isso, nada
   expect(consoleErrors.filter((e) => !/status of 409/.test(e))).toEqual([]);
+});
+
+test("aviso de privacidade: abre em outra aba a partir da autorização, sem marcar nem perder o formulário", async ({ page, context, consoleErrors }) => {
+  await page.goto(`/usinas/${SLUG}/investir`);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Demonstrar interesse" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Demonstrar interesse" });
+  await dialog.locator('input[name="email"]').fill("leitura@example.com");
+
+  const novaAba = context.waitForEvent("page");
+  await dialog.getByRole("link", { name: "aviso de privacidade" }).click();
+  const aviso = await novaAba;
+  await expect(aviso).toHaveURL(/\/privacidade$/);
+  await expect(aviso.getByRole("heading", { level: 1, name: "Aviso de privacidade" })).toBeVisible();
+  // prazos do código dentro do texto (sem marcador {x} sobrando)
+  await expect(aviso.getByText("90 dias sem o e-mail confirmado; 2 anos depois do último contato", { exact: false })).toBeVisible();
+  await expect(aviso.locator("main")).not.toContainText(/\{\w+\}/);
+  await aviso.close();
+
+  // ler o aviso não é autorizar: a caixa continua desmarcada e o e-mail digitado continua lá
+  await expect(dialog.locator('input[name="aceite"]')).not.toBeChecked();
+  await expect(dialog.locator('input[name="email"]')).toHaveValue("leitura@example.com");
+
+  // o rodapé leva à mesma página, no idioma escolhido
+  await context.addCookies([{ name: "aferi-lang", value: "de", url: new URL("/", page.url()).href }]);
+  await page.goto("/sobre");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Datenschutz", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Datenschutzhinweis" })).toBeVisible();
+  await expect(page.locator("main")).toContainText("90 Tage ohne bestätigte E-Mail-Adresse");
+  expect(consoleErrors).toEqual([]);
 });
 
 test("links do e-mail: confirmar o endereço e excluir os dados", async ({ page, consoleErrors }) => {

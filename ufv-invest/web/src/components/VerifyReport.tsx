@@ -8,7 +8,6 @@ import { plants } from "@/data/plants";
 import { plantTokenAbi } from "@/lib/web3/abi";
 import { TARGET_CHAIN_ID } from "@/lib/web3/chains";
 import { plantContracts } from "@/lib/web3/deployments";
-import { extractAttachments, readPdfInfo, sha256HexBrowser } from "@/lib/pdfAttachment";
 import { dateBR } from "@/lib/fmt";
 import { Card, cx, Notice } from "@/components/ui";
 import { docName } from "@/components/plant/OnChainPanel";
@@ -52,10 +51,13 @@ export function VerifyReport() {
   });
 
   async function handle(file: File) {
+    if (typeof window === "undefined") return; // tira o leitor de PDF do pacote do servidor
     setErr(null);
     setBusy(true);
     try {
       if (file.size > 20 * 1024 * 1024) throw new Error("Arquivo grande demais (máx. 20 MB).");
+      // o leitor de PDF só é carregado quando alguém escolhe um arquivo
+      const { extractAttachments, readPdfInfo, sha256HexBrowser } = await import("@/lib/pdfAttachment");
       const bytes = new Uint8Array(await file.arrayBuffer());
       const fileHash = await sha256HexBrowser(bytes);
       let title: string | undefined;

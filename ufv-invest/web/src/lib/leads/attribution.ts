@@ -2,6 +2,8 @@
  * Atribuição de primeiro toque dos leads (de onde a pessoa chegou), sem cookies:
  *  - capturada no navegador na primeira página da visita (utm_source/medium/campaign da URL de
  *    entrada e o HOST do referrer externo — nunca o caminho nem a query de quem indicou);
+ *  - quem clica num link antes de a página de entrada terminar de carregar (celular lento) não perde
+ *    a campanha: ela é lida do endereço anterior, só quando ele é do próprio site;
  *  - guardada só no sessionStorage da aba (some ao fechar) e enviada apenas junto com o formulário,
  *    quando a pessoa já marcou a autorização;
  *  - respeita Do Not Track / Global Privacy Control (como o analytics do site): com eles, nada é guardado.
@@ -52,22 +54,24 @@ export function referrerHost(referrer: string | null | undefined, selfHost: stri
   }
 }
 
+/** utm_* de um endereço, normalizados; null se não houver nenhum válido. */
+function campaignOf(url: URL): Attribution | null {
+  const a: Attribution = {};
+  for (const k of ["utm_source", "utm_medium", "utm_campaign"] as const) {
+    const v = normalizeUtm(url.searchParams.get(k));
+    if (v) a[k] = v;
+  }
+  return Object.keys(a).length ? a : null;
+}
+
 /** Atribuição a partir da URL de entrada e do referrer (puro: testável fora do navegador). */
 export function attributionFrom(href: string, referrer: string): Attribution | null {
-  let url: URL;
-  try {
-    url = new URL(href);
-  } catch {
-    return null;
-  }
-  const a: Attribution = {
-    utm_source: normalizeUtm(url.searchParams.get("utm_source")),
-    utm_medium: normalizeUtm(url.searchParams.get("utm_medium")),
-    utm_campaign: normalizeUtm(url.searchParams.get("utm_campaign")),
-    referrer: referrerHost(referrer, url.hostname),
-  };
-  for (const k of ATTRIBUTION_KEYS) if (a[k] === undefined) delete a[k];
-  return Object.keys(a).length ? a : null;
+  if (!URL.canParse(href)) return null;
+  const url = new URL(href);
+  const previous = URL.canParse(referrer) ? new URL(referrer) : null;
+  const campaign = campaignOf(url) ?? (previous?.origin === url.origin ? campaignOf(previous) : null);
+  const host = referrerHost(referrer, url.hostname);
+  return campaign || host ? { ...campaign, ...(host && { referrer: host }) } : null;
 }
 
 function privacySignal(): boolean {

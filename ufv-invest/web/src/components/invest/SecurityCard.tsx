@@ -57,9 +57,10 @@ export function SecurityCard({ contracts, wiring, className }: { contracts: Expe
         <ShieldCheck className="size-4 text-good" aria-hidden /> {s.title}
       </h2>
       <ul className="mt-3 space-y-2.5 text-[13px] text-ink-2">
-        <li className={cx("flex items-start gap-2", !dom.ok && "text-warning")} role={dom.ok ? undefined : "alert"}>
+        <li className={cx("flex items-start gap-2", !dom.ok && "text-warning")}>
           {dom.ok ? <Lock className="mt-0.5 size-4 shrink-0 text-good" aria-hidden /> : <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />}
-          <span>{dom.ok ? t(s.domain, { h: dom.host }) : t(s.domainBad, { h: dom.host, o: dom.official })}</span>
+          {/* o alerta fica no texto: no <li>, ele deixaria de ser item da lista para leitores de tela */}
+          <span role={dom.ok ? undefined : "alert"}>{dom.ok ? t(s.domain, { h: dom.host }) : t(s.domainBad, { h: dom.host, o: dom.official })}</span>
         </li>
         <li className="flex items-start gap-2">
           <KeyRound className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />

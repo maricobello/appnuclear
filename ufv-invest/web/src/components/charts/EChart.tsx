@@ -1,14 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import * as echarts from "echarts/core";
-import { BarChart, LineChart, PieChart } from "echarts/charts";
-import { GridComponent, LegendComponent, MarkLineComponent, TooltipComponent } from "echarts/components";
-import { CanvasRenderer } from "echarts/renderers";
+import type { ECharts, EChartsCoreOption } from "echarts/core";
 
-echarts.use([BarChart, LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, CanvasRenderer]);
-
-export type ChartOption = echarts.EChartsCoreOption;
+export type ChartOption = EChartsCoreOption;
 
 const VAR = /var\((--[\w-]+)\)/g;
 
@@ -24,27 +19,41 @@ function resolveTokens<T>(value: T, read: (name: string) => string): T {
   return value;
 }
 
-/** Wrapper do ECharts (tree-shaken), redimensiona com o container e acompanha o tema claro/escuro. */
+/**
+ * Wrapper do ECharts, redimensiona com o container e acompanha o tema claro/escuro. A biblioteca chega
+ * depois da página (import() no efeito): no servidor ela só gastaria CPU e no celular atrasaria os botões.
+ */
 export function EChart({ option, height = 280, label }: { option: ChartOption; height?: number; label: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const chart = useRef<echarts.ECharts | null>(null);
+  const chart = useRef<ECharts | null>(null);
   const latest = useRef(option);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    const c = echarts.init(el, undefined, { renderer: "canvas" });
-    chart.current = c;
-    const ro = new ResizeObserver(() => c.resize());
-    ro.observe(el);
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const repaint = () => c.setOption(draw(el, latest.current), { notMerge: true });
-    mq.addEventListener("change", repaint);
+    // `typeof window` tira a biblioteca do pacote do servidor (o compilador descarta o resto do efeito)
+    if (typeof window === "undefined" || !el) return;
+    let gone = false;
+    let cleanup = () => {};
+    void import("./echarts").then(({ init }) => {
+      if (gone) return;
+      const c = init(el, undefined, { renderer: "canvas" });
+      chart.current = c;
+      const paint = () => c.setOption(draw(el, latest.current), { notMerge: true });
+      paint();
+      const ro = new ResizeObserver(() => c.resize());
+      ro.observe(el);
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      mq.addEventListener("change", paint);
+      cleanup = () => {
+        ro.disconnect();
+        mq.removeEventListener("change", paint);
+        c.dispose();
+        chart.current = null;
+      };
+    });
     return () => {
-      ro.disconnect();
-      mq.removeEventListener("change", repaint);
-      c.dispose();
-      chart.current = null;
+      gone = true;
+      cleanup();
     };
   }, []);
 
