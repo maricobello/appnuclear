@@ -20,7 +20,7 @@ Cloudflare (Turnstile, Web Analytics, Workers e WAF na borda): [docs/cloudflare.
 | Endereços dos contratos exibidos | bundle do front (`lib/web3/*`) | trocar um endereço desvia o aporte |
 | Sessão SIWE | cookie `__Host-ufv_session` (HMAC do `SESSION_SECRET`) | dá acesso ao KYC e às áreas logadas |
 | Dados de KYC (nome, e-mail, CPF/passaporte) | `/api/kyc` → webhook do provedor | dado pessoal (LGPD) |
-| Leads (nome, e-mail, telefone) | `/api/interesse` → webhook do CRM | dado pessoal (LGPD) |
+| Leads (e-mail, nome e telefone opcionais, primeiro toque) | `/api/interesse` → KV `LEADS` (Worker) ou memória, e-mails pela Resend, webhook do CRM; painel `/admin/leads` (docs/captacao.md) | dado pessoal (LGPD); links de confirmar/excluir assinados com o `SESSION_SECRET` |
 | Gás do relayer de KYC (testnet) | carteira derivada do `SESSION_SECRET` | drenada, o fluxo de demonstração para para todos |
 | CPU/memória das funções | PDFs (`/api/usinas/[slug]/relatorio`, `/api/prontuario`) | geração custa ~1 s de CPU por PDF |
 
@@ -63,7 +63,8 @@ Cloudflare (Turnstile, Web Analytics, Workers e WAF na borda): [docs/cloudflare.
 Testes (Vitest): `tests/security.request.test.ts` (CSRF, 413/415), `tests/security.webhook.test.ts`
 (SSRF), `tests/turnstile.test.ts` (ligado/desligado, chaves de teste oficiais, hostname, action,
 idempotência, fail-open/closed), `tests/rateLimit.test.ts` (stores, IP do cliente, cotas do relayer),
-`tests/api.protecoes.test.ts` (rotas de leads e KYC ponta a ponta), `tests/auth.siwe.test.ts`
+`tests/api.protecoes.test.ts` (rotas de leads e KYC ponta a ponta), `tests/leads.*.test.ts`
+(store, links assinados, CSV sem injeção de fórmula, painel e exclusão), `tests/auth.siwe.test.ts`
 (replay, corrida, phishing de domínio/URI, logout/revogação), `tests/proxy.test.ts` e
 `tests/headers.test.ts` (CSP e cabeçalhos).
 
@@ -85,6 +86,9 @@ idempotência, fail-open/closed), `tests/rateLimit.test.ts` (stores, IP do clien
 | `KYC_RELAYER_MIN_BALANCE_WEI` | servidor | 5000000000000000 | saldo mínimo para o relayer enviar transação |
 | `KYC_RELAYER_PRIVATE_KEY` | servidor (Sensitive) | derivada do `SESSION_SECRET` | chave explícita do relayer (testnet) |
 | `LEADS_WEBHOOK_URL` / `KYC_WEBHOOK_URL` (+ `_TOKEN`) | servidor | vazio | destinos validados contra SSRF |
+| `RESEND_API_KEY` + `LEADS_FROM_EMAIL` | servidor (chave Sensitive) | vazio (e-mail desligado) | confirmação, aviso à equipe e aviso de oferta (docs/captacao.md) |
+| `LEADS_TEAM_EMAIL` | servidor | vazio | até 5 destinatários do aviso de lead novo |
+| `ADMIN_WALLETS` | servidor | vazio | carteiras com acesso ao prontuário e ao painel de leads além dos papéis no registro |
 
 ## 5. Rate limit distribuído
 
@@ -138,13 +142,17 @@ reavaliar a cada atualização (`npm audit --omit=dev`). O zod usado nas rotas d
 - [ ] Testar em produção: `curl -I` mostra CSP com nonce, HSTS, `X-Frame-Options: DENY`; POST
       cross-site em `/api/interesse` retorna 403; formulário de KYC funciona com o Turnstile ligado.
 - [ ] Aviso de privacidade (LGPD) cita o Turnstile e o Web Analytics da Cloudflare como operadores
-      (o IP do visitante é enviado ao siteverify).
+      (o IP do visitante é enviado ao siteverify), o KV da Cloudflare e a Resend (leads), e a
+      retenção de 90 dias / 2 anos (docs/captacao.md §7). A página ainda não existe.
+- [ ] Resend: domínio verificado, Open/Click tracking desligados, chave só de envio.
 
 ## 8. Limitações conhecidas
 
 - Estado de segurança em memória (rate limit, nonce, revogação) é por instância sem Upstash.
-- Leads e pedidos de KYC de demonstração ficam em memória (perdem-se no redeploy); em produção o
-  destino é o webhook do CRM/provedor de KYC.
+- Pedidos de KYC de demonstração ficam em memória (perdem-se no redeploy); em produção o destino
+  é o webhook do provedor de KYC. Leads: KV `LEADS` no Worker; na Vercel/`next start` continuam na
+  memória (o webhook do CRM é o destino permanente) até existir um `LeadStore` com banco
+  (docs/captacao.md §2).
 - DNS rebinding nos webhooks não é verificado no runtime da Vercel (sem resolução de DNS na borda).
 - PDFs não funcionam no espelho Cloudflare Workers até a leitura das fontes deixar de usar `fs`
   (solução em docs/cloudflare.md §3).
