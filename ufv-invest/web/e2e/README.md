@@ -101,3 +101,8 @@ O job `e2e` de `.github/workflows/ufv-invest.yml` instala as dependências de `w
 `contracts/`, roda `npx playwright install --with-deps chromium` e `npm run test:e2e`. Em falha,
 publica `playwright-report/`, `test-results/` (traces e screenshots) e os logs de `e2e/.tmp/`
 como artefatos.
+
+A regressão agendada (`.github/workflows/regressao.yml`) também roda esta suíte todas as noites —
+aos domingos com `E2E_SCREENSHOTS=1` — junto com a regressão ao vivo contra o site publicado
+(`e2e-live/`). Para rodar tudo localmente, em ordem: `npm run test:all`. Guia:
+[docs/qualidade.md](../docs/qualidade.md).
