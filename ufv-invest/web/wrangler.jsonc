@@ -21,6 +21,9 @@
   "images": {
     "binding": "IMAGES",
   },
+  // contatos de investidores (lib/leads/store.ts): um registro por e-mail (chave = HMAC do e-mail),
+  // resumo nos metadados, retenção por expiração. Sem o binding o app usa a memória (docs/captacao.md).
+  "kv_namespaces": [{ "binding": "LEADS", "id": "00d3c1b0c9634dfd9311146436b202cc" }],
   // logs do Worker no painel (Workers → aferi-capital → Logs); o app não registra PII
   "observability": {
     "enabled": true,
