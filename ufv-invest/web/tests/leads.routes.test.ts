@@ -216,7 +216,15 @@ describe("/api/interesse/confirmar — dupla confirmação", () => {
     expect(await loc("abc.def")).toBe("/interesse/confirmacao?s=invalido");
     expect(await loc(leadToken("sair", id))).toBe("/interesse/confirmacao?s=invalido");
     expect(await loc(leadToken("confirmar", id, Date.now() - 31 * 86_400_000))).toBe("/interesse/confirmacao?s=expirado");
-    expect(await loc(leadToken("confirmar", id))).toBe("/interesse/confirmacao?s=removido");
+    expect(await loc(leadToken("confirmar", id, Date.now() - 10 * 60_000))).toBe("/interesse/confirmacao?s=removido");
+  });
+
+  it("link recém-enviado cujo cadastro ainda não aparece (o KV leva até 60 s entre regiões) → tente de novo, não 'removido'", async () => {
+    const id = leadId("recem@example.com");
+    const loc = async (idade: number) => (await confirmar(get(`/api/interesse/confirmar?t=${leadToken("confirmar", id, Date.now() - idade)}`))).headers.get("location");
+    expect(await loc(0)).toBe("/interesse/confirmacao?s=erro");
+    expect(await loc(90_000)).toBe("/interesse/confirmacao?s=erro");
+    expect(await loc(3 * 60_000)).toBe("/interesse/confirmacao?s=removido");
   });
 });
 

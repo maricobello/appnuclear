@@ -34,7 +34,8 @@ export const OPTOUT_TOKEN_TTL_S = 800 * 86_400;
 const MAX_TOKEN_LENGTH = 512;
 
 export type LeadTokenKind = "confirmar" | "sair";
-export type LeadTokenCheck = { ok: true; id: string } | { ok: false; reason: "invalido" | "expirado" };
+/** `emitidoEm` em ms (o token guarda só os prazos; a emissão sai deles) */
+export type LeadTokenCheck = { ok: true; id: string; emitidoEm: number } | { ok: false; reason: "invalido" | "expirado" };
 
 export function leadToken(kind: LeadTokenKind, id: string, now = Date.now()): string {
   const s = Math.floor(now / 1000);
@@ -43,11 +44,12 @@ export function leadToken(kind: LeadTokenKind, id: string, now = Date.now()): st
     : signToken({ id, exp: s + OPTOUT_TOKEN_TTL_S }, "lead-optout");
 }
 
-/** Token íntegro, do propósito certo e dentro do prazo → id do lead. */
+/** Token íntegro, do propósito certo e dentro do prazo → id do lead e quando o link foi emitido. */
 export function readLeadToken(kind: LeadTokenKind, token: string | null | undefined, now = Date.now()): LeadTokenCheck {
   if (!token || token.length > MAX_TOKEN_LENGTH) return { ok: false, reason: "invalido" };
   const p = verifyToken<{ id?: unknown; ate?: unknown; exp: number }>(token, kind === "confirmar" ? "lead-confirm" : "lead-optout");
   if (!p || typeof p.id !== "string" || !LEAD_ID_RE.test(p.id)) return { ok: false, reason: "invalido" };
-  if (kind === "confirmar" && (typeof p.ate !== "number" || p.ate * 1000 < now)) return { ok: false, reason: "expirado" };
-  return { ok: true, id: p.id };
+  if (kind === "sair") return { ok: true, id: p.id, emitidoEm: (p.exp - OPTOUT_TOKEN_TTL_S) * 1000 };
+  if (typeof p.ate !== "number" || p.ate * 1000 < now) return { ok: false, reason: "expirado" };
+  return { ok: true, id: p.id, emitidoEm: (p.ate - CONFIRM_TOKEN_TTL_S) * 1000 };
 }

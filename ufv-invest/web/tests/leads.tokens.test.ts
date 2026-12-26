@@ -20,9 +20,15 @@ describe("id do lead (índice por hash do e-mail)", () => {
 });
 
 describe("tokens dos links (confirmar / sair)", () => {
-  it("token íntegro devolve o id", () => {
-    expect(readLeadToken("confirmar", leadToken("confirmar", ID))).toEqual({ ok: true, id: ID });
-    expect(readLeadToken("sair", leadToken("sair", ID))).toEqual({ ok: true, id: ID });
+  it("token íntegro devolve o id e quando foi emitido", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-01T00:00:00Z"));
+    const emitidoEm = Date.now();
+    const confirmar = leadToken("confirmar", ID);
+    const sair = leadToken("sair", ID);
+    vi.setSystemTime(emitidoEm + 5 * 86_400_000);
+    expect(readLeadToken("confirmar", confirmar)).toEqual({ ok: true, id: ID, emitidoEm });
+    expect(readLeadToken("sair", sair)).toEqual({ ok: true, id: ID, emitidoEm });
   });
 
   it("adulterado (corpo ou assinatura) → inválido", () => {

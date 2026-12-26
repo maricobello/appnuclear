@@ -96,8 +96,8 @@ test("links do e-mail: confirmar o endereço e excluir os dados", async ({ page,
   await expect(page.getByTestId("optout-done")).toContainText("Dados excluídos");
   await expect(page).toHaveURL(/\/interesse\/sair\?l=pt$/);
 
-  // depois da exclusão, o cadastro não existe mais
-  await page.goto(`/api/interesse/confirmar?t=${leadToken("confirmar", id)}`);
+  // depois da exclusão, o cadastro não existe mais (link de 10 min atrás: o recém-emitido diz "tente de novo")
+  await page.goto(`/api/interesse/confirmar?t=${leadToken("confirmar", id, Date.now() - 10 * 60_000)}`);
   await expect(page.getByRole("heading", { name: "Cadastro não encontrado" })).toBeVisible();
 
   expect(consoleErrors).toEqual([]);

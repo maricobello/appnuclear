@@ -18,6 +18,13 @@ export const dynamic = "force-dynamic";
  */
 export type ConfirmStatus = "ok" | "expirado" | "invalido" | "removido" | "erro";
 
+/**
+ * O KV leva até ~60 s para mostrar um registro novo em outra região: quem abre o link logo depois de
+ * recebê-lo pode cair num servidor que ainda não vê o cadastro. Nessa janela a resposta é "tente de
+ * novo", nunca "não encontrado" (que faria a pessoa achar que os dados dela foram apagados).
+ */
+const RECENT_LINK_MS = 2 * 60_000;
+
 function toPage(status: ConfirmStatus, locale?: Locale) {
   const q = new URLSearchParams({ s: status, ...(locale ? { l: locale } : {}) });
   return new NextResponse(null, {
@@ -39,7 +46,7 @@ export async function GET(req: NextRequest) {
   } catch {
     return toPage("erro");
   }
-  if (!lead) return toPage("removido");
+  if (!lead) return toPage(Date.now() - check.emitidoEm < RECENT_LINK_MS ? "erro" : "removido");
 
   const { id, confirmadoEm } = lead;
   await runAfterResponse(() => postWebhook("leads", process.env.LEADS_WEBHOOK_URL, process.env.LEADS_WEBHOOK_TOKEN, { evento: "lead_confirmado", id, confirmadoEm }));

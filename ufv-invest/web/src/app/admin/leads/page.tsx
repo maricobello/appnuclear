@@ -156,7 +156,7 @@ function BucketCard({ title, rows, label = (k) => k }: { title: string; rows: Bu
 function DayBars({ rows }: { rows: { dia: string; novos: number; confirmados: number }[] }) {
   const max = Math.max(1, ...rows.map((r) => r.novos));
   return (
-    <div className="overflow-x-auto px-5 py-4">
+    <div className="overflow-x-auto px-5 py-4" tabIndex={0} role="region" aria-label="Gráfico de leads por dia (role para o lado)">
       <div className="flex h-32 min-w-[600px] items-end gap-1" role="img" aria-label="Novos leads e confirmações por dia nos últimos 30 dias">
         {rows.map((r) => (
           <div key={r.dia} className="flex flex-1 flex-col items-center justify-end gap-0.5" title={`${r.dia.split("-").reverse().join("/")}: ${r.novos} novo(s), ${r.confirmados} confirmação(ões)`}>
