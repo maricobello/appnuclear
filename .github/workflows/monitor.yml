@@ -1,0 +1,50 @@
+# Monitor de disponibilidade do site publicado (guia: ufv-invest/web/docs/qualidade.md).
+#
+# De hora em hora, um job curto (sem npm install): GETs com curl nas rotas-chave do espelho na
+# Cloudflare (bloqueante) e da Vercel (só informativo). Se o espelho cair, abre o issue
+# "Monitor: site fora do ar" (ou atualiza o que estiver aberto); quando volta, comenta e fecha.
+# Só leitura no site; o issue traz rotas, códigos HTTP e tempos — nunca o conteúdo das respostas.
+# O job fica verde mesmo com o site fora (o alerta é o issue) e vermelho só se não conseguir
+# registrar no GitHub.
+#
+# Custo: ~1 minuto cobrado por execução × 24 × 31 ≈ 744 min/mês. Para verificar com mais
+# frequência, use um serviço externo de uptime ou um Cron Trigger da Cloudflare (ver o guia).
+# Agendamentos só disparam a partir do branch padrão (main).
+name: Monitor (uptime)
+
+on:
+  schedule:
+    - cron: "23 * * * *" # minuto 23 de cada hora (fora do pico do minuto 0)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry-run: só mostra o que faria no issue, sem escrever no GitHub"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: monitor-uptime
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          sparse-checkout: ufv-invest/web/scripts/monitor
+          persist-credentials: false
+
+      - name: Verificar o site e atualizar o issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MONITOR_ESPELHO: ${{ vars.CF_SITE_URL || 'https://aferi-capital.matheusricobello.workers.dev' }}
+          MONITOR_VERCEL: ${{ vars.VERCEL_SITE_URL || 'https://ufv-invest.vercel.app' }}
+          CF_WORKERS_PLANO: ${{ vars.CF_WORKERS_PLANO || 'free' }}
+          MONITOR_DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: bash ufv-invest/web/scripts/monitor/uptime.sh
