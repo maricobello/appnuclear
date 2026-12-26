@@ -86,6 +86,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'e431f91efec24bbd273561f2b401ba11' }}
         run: npx opennextjs-cloudflare upload
       - name: Publicar na produção
+        id: publicar
         if: env.HAS_CF_TOKEN == 'true' && env.MODO == 'producao'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -97,10 +98,17 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'e431f91efec24bbd273561f2b401ba11' }}
         run: |
-          if npx wrangler secret list --format json | grep -q '"SESSION_SECRET"'; then
+          # A consulta vem antes, separada: se ela falhar, o passo para aqui (bash -e). Criar outro
+          # segredo por engano encerraria as sessões e invalidaria os links já enviados por e-mail e
+          # os ids dos contatos (docs/captacao.md).
+          lista="$(npx wrangler secret list --format json)"
+          if grep -q '"SESSION_SECRET"' <<<"$lista"; then
             echo "SESSION_SECRET já cadastrado no Worker"
-          else
+          elif grep -q '^\[' <<<"$lista"; then
             openssl rand -hex 32 | npx wrangler secret put SESSION_SECRET
+          else
+            echo "::error title=SESSION_SECRET::resposta inesperada de 'wrangler secret list'; nenhum segredo foi alterado"
+            exit 1
           fi
       - name: Smoke test do espelho publicado
         if: env.HAS_CF_TOKEN == 'true' && env.MODO == 'producao'
@@ -117,10 +125,13 @@ jobs:
           checa() { # caminho, códigos aceitos (regex), content-type esperado (regex), [pesada]
             local code ctype codes="" pesada="${4:-}"
             # repete só em erro de rede/5xx (Worker recém-publicado); 4xx é resposta final
-            for i in 1 2 3 4; do
+            for _ in 1 2 3 4; do
               read -r code ctype < <(curl -s -o /tmp/corpo -D /tmp/cabecalhos -w '%{http_code} %{content_type}\n' --max-time 30 "$base$1") || true
               codes="$codes $code"
               [[ "$code" =~ ^(000|5[0-9][0-9])$ ]] || break
+              # 1102 não melhora com nova tentativa, e insistir faz a Cloudflare cortar o Worker inteiro
+              # nos 10 ms: a instância interrompida no meio da carga passa a responder errado (405, 500)
+              if [[ "$pesada" == pesada && "$plano" == free ]] && grep -q 'error code: 1102' /tmp/corpo; then break; fi
               sleep 10
             done
             [[ "$code" =~ ^($2)$ ]] || echo "::warning title=tentativas $1::códigos:$codes; corpo: $(head -c 300 /tmp/corpo | tr -d '\n')"
@@ -136,12 +147,35 @@ jobs:
           cp /tmp/cabecalhos /tmp/cabecalhos_raiz 2>/dev/null || : > /tmp/cabecalhos_raiz
           checa /usinas '200' 'text/html'
           checa /simulador '200' 'text/html'
-          checa '/api/usinas/carteira/relatorio?modo=demo' '200' 'application/pdf' pesada
           checa /api/saude '200|503' 'application/json' pesada
           echo "::notice title=espelho saude::$(head -c 400 /tmp/corpo | tr -d '\n')"
+          # o PDF é a rota mais cara: por último, para não derrubar as outras no plano Free
+          checa '/api/usinas/carteira/relatorio?modo=demo' '200' 'application/pdf' pesada
           # cabeçalhos de segurança da resposta de / já obtida acima (um pedido a menos no limite de CPU do plano Free)
           hdrs=$(cat /tmp/cabecalhos_raiz)
           for h in content-security-policy strict-transport-security x-frame-options; do
             grep -qi "^$h:" <<<"$hdrs" && echo "::notice title=cabeçalho::$h presente" || { echo "::error title=cabeçalho ausente::$h"; falhou=1; }
           done
           exit $falhou
+      # O site recém-publicado num navegador de verdade, no computador e no celular, com a parte de
+      # acessibilidade. Só leitura: nenhum formulário é enviado (e2e-live/, docs/qualidade.md). Roda
+      # também se o smoke falhar, para o log dizer o que quebrou para o visitante; sem segredos aqui.
+      - name: Regressão ao vivo no espelho publicado
+        id: ao_vivo
+        if: ${{ !cancelled() && env.HAS_CF_TOKEN == 'true' && env.MODO == 'producao' && steps.publicar.outcome == 'success' }}
+        timeout-minutes: 10
+        env:
+          BASE_URL: ${{ env.NEXT_PUBLIC_SITE_URL }}
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:live
+      - name: Relatório da regressão ao vivo (só quando falha)
+        if: ${{ !cancelled() && steps.ao_vivo.outcome == 'failure' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ao-vivo-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ufv-invest/web/playwright-report/
+            ufv-invest/web/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
