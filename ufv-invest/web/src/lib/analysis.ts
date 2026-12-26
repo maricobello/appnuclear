@@ -63,12 +63,15 @@ export function buildLive(plant: Plant, weather: LiveWeather): LiveConditions {
   };
 }
 
-/** Calcula a análise agora, sem cache (a publicação usa esta função diretamente, com as opções dela). */
-export async function computeAnalysis(plant: Plant, sources: SourceOptions = {}): Promise<PlantAnalysis> {
+/**
+ * Calcula a análise agora, sem cache. A publicação usa esta função diretamente, com as opções dela e as
+ * mesmas taxas de mercado para todas as usinas.
+ */
+export async function computeAnalysis(plant: Plant, sources: SourceOptions = {}, rates = getMarketRates(sources)): Promise<PlantAnalysis> {
   const [resource, pvgis, market, location] = await Promise.all([
     getSolarResource(plant, sources),
     getPvgisCrossCheck(plant, sources),
-    getMarketRates(sources),
+    rates,
     getLocationInfo(plant, sources),
   ]);
 

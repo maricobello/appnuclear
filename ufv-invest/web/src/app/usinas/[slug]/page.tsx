@@ -65,6 +65,7 @@ function estimatedHistory(a: PlantAnalysis): { history: { year: number; values: 
 
 export default async function PlantPage({ params }: PageProps<"/usinas/[slug]">) {
   const { slug } = await params;
+  const { locale, d: L, t: tt, f: fm } = await getT();
   const a = await getPlantAnalysis(slug);
   if (!a) notFound();
   const { plant, finance: f } = a;
@@ -75,7 +76,6 @@ export default async function PlantPage({ params }: PageProps<"/usinas/[slug]">)
   const { history, historyNote } = estimatedHistory(a);
   const contracts = plantContracts(plant.slug);
 
-  const { locale, d: L, t: tt, f: fm } = await getT();
   const pg = L.pg;
   const pd = L.pd;
 

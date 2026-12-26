@@ -14,8 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function UsinasPage() {
-  const all = (await getAllAnalyses()).map(summarize);
   const { d, t, f } = await getT();
+  const all = (await getAllAnalyses()).map(summarize);
   const cards = Object.fromEntries(all.map((s, i) => [s.slug, <PlantCard key={s.slug} s={s} cta="solid" priority={i < 2} />]));
   return (
     <div>

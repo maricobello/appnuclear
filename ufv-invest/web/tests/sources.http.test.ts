@@ -62,6 +62,12 @@ describe("fetchJson", () => {
     expect(mock.calls).toHaveLength(2);
   });
 
+  it("nova tentativa em HTTP 429 (pedidos demais)", async () => {
+    const mock = createMockFetch([route(URL_A, [status(429, { reason: "Too many concurrent requests" }), json({ value: 3 })])]);
+    expect((await fetchJson(URL_A, schema, { fetchImpl: mock, backoffMs: 0 })).data.value).toBe(3);
+    expect(mock.calls).toHaveLength(2);
+  });
+
   it("nova tentativa em erro de rede; desiste após retries", async () => {
     const mock = createMockFetch([route(URL_A, networkError("ECONNREFUSED"))]);
     const err = await fetchJson(URL_A, schema, { fetchImpl: mock, backoffMs: 0 }).catch((e) => e);

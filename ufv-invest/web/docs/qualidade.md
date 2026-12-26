@@ -119,7 +119,8 @@ O que ela cobra de quem mexe nas páginas (medido em 26/12/2026 num celular em 4
 - **Nenhuma página espera um serviço externo.** As contas das usinas vêm da
   [análise publicada](#análise-publicada); o que muda a toda hora (clima, cotação, blockchain) o
   navegador busca depois, com o espaço já reservado. Com o servidor frio, a página inicial esperava
-  3 s por NASA, PVGIS, IBGE e Banco Central.
+  3 s por NASA, PVGIS, IBGE e Banco Central. Numa página nova, peça o idioma (`getT()`) ou
+  `connection()` antes da análise: é ali que o build para, sem consultar as fontes à toa.
 - **Fotos fixas prontas** com `npm run imagens` ([imagens.md](imagens.md)). Com a foto convertida na
   hora, a página inicial publicada terminava de carregar em 4,6 s no computador e 1,9 s no celular,
   contra 0,5 a 1 s das outras.

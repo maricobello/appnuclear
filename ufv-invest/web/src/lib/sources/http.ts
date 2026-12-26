@@ -2,7 +2,7 @@
  * Infraestrutura HTTP compartilhada pelos adaptadores de dados públicos.
  *
  *  - `fetchJson`: GET com timeout (AbortSignal.timeout), 1 nova tentativa com backoff em erro de
- *    rede/timeout/5xx (nunca em 4xx), validação do corpo com zod e `next.revalidate` para o
+ *    rede/timeout/5xx/429 (nunca nos outros 4xx), validação do corpo com zod e `next.revalidate` para o
  *    Data Cache do Next.js no servidor.
  *  - Cache em memória por processo (TTL), chaveado pela URL: acertos voltam com status "cache" e o
  *    `fetchedAt` original. Cópias expiradas ainda servem como "stale-if-error" se a API falhar.
@@ -35,7 +35,7 @@ export interface SourceOptions {
   fetchImpl?: FetchLike;
   /** timeout por tentativa, ms (cada fonte tem seu padrão) */
   timeoutMs?: number;
-  /** novas tentativas em erro de rede/timeout/5xx (padrão 1) */
+  /** novas tentativas em erro de rede/timeout/5xx/429 (padrão 1) */
   retries?: number;
   /** base do backoff exponencial entre tentativas, ms (padrão 400) */
   backoffMs?: number;
@@ -79,9 +79,9 @@ export class SourceError extends Error {
     this.kind = kind;
     this.status = status;
   }
-  /** rede, timeout e 5xx merecem nova tentativa; 4xx, JSON inválido e formato inesperado não */
+  /** rede, timeout, 5xx e 429 (pedidos demais) merecem nova tentativa; outros 4xx, JSON inválido e formato inesperado não */
   get retryable(): boolean {
-    return this.kind === "timeout" || this.kind === "network" || (this.kind === "http" && (this.status ?? 0) >= 500);
+    return this.kind === "timeout" || this.kind === "network" || (this.kind === "http" && ((this.status ?? 0) >= 500 || this.status === 429));
   }
   get isClientError(): boolean {
     return this.kind === "http" && (this.status ?? 0) >= 400 && (this.status ?? 0) < 500;

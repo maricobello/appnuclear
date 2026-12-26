@@ -20,10 +20,10 @@ export async function generateMetadata({ params }: PageProps<"/usinas/[slug]/inv
 
 export default async function InvestirPage({ params, searchParams }: PageProps<"/usinas/[slug]/investir">) {
   const { slug } = await params;
+  const { d, t, f: fm } = await getT();
   const a = await getPlantAnalysis(slug);
   if (!a) notFound();
   const { plant, finance: f, market } = a;
-  const { d, t, f: fm } = await getT();
   const { brl, num, pct, date: dateBR } = fm;
   const iv = d.inv;
   // quantidade vinda da caixa "Investir" da página da usina (?cotas=N); validada como inteiro

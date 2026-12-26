@@ -10,8 +10,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SimuladorPage() {
-  const all = (await getAllAnalyses()).map(summarize);
   const { d } = await getT();
+  const all = (await getAllAnalyses()).map(summarize);
   return (
     <Container className="pt-8">
       <h1 className="font-display text-[34px] leading-tight text-ink sm:text-[40px]">{d.sim.title}</h1>

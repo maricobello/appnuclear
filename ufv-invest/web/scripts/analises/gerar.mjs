@@ -26,6 +26,7 @@ const { demoReport } = await jiti.import("@/lib/advisor");
 const { PUBLISHED_DATA, PUBLISHED_DIR, PUBLISHED_SOURCES, usableAnswers } = await jiti.import("@/lib/publishedAnalysis");
 const { defaultReportId, renderAuditReport } = await jiti.import("@/lib/report");
 const { renderPortfolioReport } = await jiti.import("@/lib/report/portfolio");
+const { getMarketRates } = await jiti.import("@/lib/sources");
 const { siteUrl } = await jiti.import("@/lib/web3/chains");
 
 /** Respostas das fontes na publicação que está no ar */
@@ -41,10 +42,12 @@ async function respostasGuardadas() {
   return {};
 }
 
+const inicio = Date.now();
 const saved = usableAnswers(await respostasGuardadas());
 // ninguém está esperando a página: dá mais tempo e mais tentativas do que o site daria
 const fontes = { saved, timeoutMs: 30_000, retries: 2, backoffMs: 4_000 };
-const analises = await Promise.all(plants.map((p) => computeAnalysis(p, fontes)));
+const taxas = getMarketRates(fontes); // as mesmas para todas as usinas: uma consulta só
+const analises = await Promise.all(plants.map((p) => computeAnalysis(p, fontes, taxas)));
 
 const dir = path.join(root, ".open-next/assets", PUBLISHED_DIR);
 rmSync(dir, { recursive: true, force: true });
@@ -70,11 +73,12 @@ gravar(`${demo.reportId}.pdf`, demo.bytes);
 const faltas = new Map();
 for (const a of analises) {
   for (const p of a.provenance) {
-    if (p.id === "tesouro-ipca-longo") continue;
-    if (!["live", "cache"].includes(p.status)) faltas.set(p.id, "valor de referência");
-    else if (p.note?.includes("API indisponível")) faltas.set(p.id, `resposta de ${p.fetchedAt.slice(0, 10)}`);
+    const antiga = p.status === "cache" && Date.parse(p.fetchedAt) < inicio;
+    if (p.id === "tesouro-ipca-longo" || p.status === "live" || (p.status === "cache" && !antiga)) continue;
+    if (!faltas.has(p.id)) console.log(`  sem resposta (${a.plant.slug}): ${p.id} — ${p.note?.slice(0, 160)}`);
+    faltas.set(p.id, antiga ? `resposta de ${p.fetchedAt.slice(0, 10)}` : p.status === "error" ? "campo omitido" : "valor de referência");
   }
-  if (!a.pvgis) faltas.set("pvgis", "sem o item");
+  if (!a.pvgis) faltas.set("pvgis", "sem a comparação");
 }
 if (faltas.size > 0) {
   const lista = [...faltas].map(([id, troca]) => `${id} (${troca})`).join(", ");
