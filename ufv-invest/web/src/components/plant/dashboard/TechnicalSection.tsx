@@ -140,7 +140,8 @@ export async function TechnicalSection({ a, index }: { a: PlantAnalysis; index: 
               </div>
             </dl>
           </div>
-          <div className="overflow-x-auto border-t border-line px-5 py-4">
+          {/* tabela larga: no celular rola na horizontal, então a área precisa receber foco pelo teclado */}
+          <div className="overflow-x-auto border-t border-line px-5 py-4" tabIndex={0} role="region" aria-label="Tabela mensal: irradiação, temperatura e geração">
             <table className="w-full min-w-[640px] text-[12px] tnum">
               <thead className="text-muted">
                 <tr>
@@ -191,7 +192,7 @@ export async function TechnicalSection({ a, index }: { a: PlantAnalysis; index: 
             <ChevronDown className="mt-1 size-4 shrink-0 text-muted transition group-open:rotate-180" aria-hidden />
           </summary>
           <div className="space-y-6 border-t border-line p-5">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela das fontes de dados consultadas">
               <table className="w-full min-w-[560px] text-[13px]">
                 <thead className="text-muted">
                   <tr className="border-b border-line">

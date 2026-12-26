@@ -112,7 +112,8 @@ export default function SegurancaPage() {
 
       <Card as="section" className="mt-6">
         <CardHeader title={<span className="inline-flex items-center gap-2"><KeyRound className="size-4 text-brand" /> Contratos implantados — {chainName}</span>} subtitle="Confira estes endereços no BscScan; são os únicos com que o site interage." />
-        <div className="overflow-x-auto p-5">
+        {/* tabela larga: no celular rola na horizontal, então a área precisa receber foco pelo teclado */}
+        <div className="overflow-x-auto p-5" tabIndex={0} role="region" aria-label="Tabela dos contratos implantados">
           <table className="w-full min-w-[640px] text-[13px]">
             <thead className="text-muted">
               <tr className="border-b border-line">
