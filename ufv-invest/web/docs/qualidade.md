@@ -19,9 +19,10 @@ Disparo manual: GitHub → **Actions** → escolha o workflow → **Run workflow
 **dry-run** mostra o que seria escrito no issue sem escrever.
 
 > **Agendamentos só valem a partir do branch padrão (`main`)**, e um workflow só aparece em
-> Actions (agendado ou manual) depois que o arquivo chega ao `main`. A regressão agendada testa
-> o `main`; para testar o branch de desenvolvimento (o que o espelho publica), defina a variável
-> de repositório `REGRESSAO_REF` com o nome dele (Settings → Secrets and variables → Actions →
+> Actions (agendado ou manual) depois que o arquivo chega ao `main`. O arquivo do workflow vem do
+> `main`, mas a regressão e a publicação de segunda usam o código do branch que o espelho publica,
+> então um `main` atrasado não muda o que é testado. Para testar outro branch, defina a variável de
+> repositório `REGRESSAO_REF` com o nome dele (Settings → Secrets and variables → Actions →
 > Variables). Em repositório **público**, o GitHub desliga os agendamentos depois de 60 dias sem
 > atividade no repositório (reative na aba Actions). Execuções agendadas podem atrasar em horários
 > de pico — por isso os minutos "quebrados" (17 e 23) em vez do minuto 0.

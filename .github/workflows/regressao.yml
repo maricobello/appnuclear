@@ -16,8 +16,8 @@
 # vermelho se qualquer uma falhar. Relatórios do Playwright, capturas e o resumo da cobertura vão
 # como artefato (7 dias). Só leitura nos sites publicados: nenhum formulário é enviado.
 #
-# O GitHub só dispara agendamentos a partir do branch padrão (main) e testa esse branch. Para testar
-# outro (ex.: o de desenvolvimento, que é o que o espelho publica), defina a variável de repositório
+# O GitHub só dispara agendamentos a partir do branch padrão (main), mas o código testado é o do branch
+# que o espelho publica, como em cloudflare.yml. Para testar outro, defina a variável de repositório
 # REGRESSAO_REF ou use o campo "ref" do disparo manual (Actions → "Regressão (agendada)" → Run workflow).
 name: Regressão (agendada)
 
@@ -61,7 +61,8 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: ${{ inputs.ref || vars.REGRESSAO_REF || '' }}
+          # sem isto, um main atrasado faria a noite testar uma versão antiga, e não a que está no ar
+          ref: ${{ inputs.ref || vars.REGRESSAO_REF || (github.event_name == 'schedule' && 'claude/modest-hypatia-xq9i4r') || '' }}
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -218,7 +219,7 @@ jobs:
           R_LOCAL: ${{ steps.local.outcome }}
           R_ESPELHO: ${{ steps.espelho.outcome }}
           R_VERCEL: ${{ steps.vercel.outcome }}
-          REF: ${{ inputs.ref || vars.REGRESSAO_REF || github.ref_name }}
+          REF: ${{ inputs.ref || vars.REGRESSAO_REF || (github.event_name == 'schedule' && 'claude/modest-hypatia-xq9i4r') || github.ref_name }}
         run: |
           r() { case "$1" in success) echo "ok" ;; failure) echo "**FALHA**" ;; skipped|"") echo "não rodou" ;; *) echo "$1" ;; esac; }
           {
