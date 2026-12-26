@@ -134,7 +134,7 @@ export function parsePvgis(json: PvgisResponse, mode: PvgisMode): ParsedPvgis {
 
 /** Vale tentar a outra base de radiação? (localização fora da cobertura = 4xx, ou saída inesperada) */
 function shouldTryEra5(e: unknown): boolean {
-  return e instanceof SourceError && ((e.isClientError && e.status !== 429) || e.kind === "schema");
+  return e instanceof SourceError && ((e.isClientError && e.status !== 429) || e.kind === "schema" || e.kind === "parse");
 }
 
 export async function getPvgisCrossCheck(plant: Plant, opts: SourceOptions = {}): Promise<PvgisCrossCheck | null> {

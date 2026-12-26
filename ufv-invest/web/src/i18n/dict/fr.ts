@@ -1348,9 +1348,10 @@ export const fr: Dict = {
       "lead": "Équipements, site, sources de données et hypothèses du modèle — pour vérifier chaque chiffre."
     },
     "doc": {
-      "lead": "Rapports générés à la volée à partir de cette analyse, avec empreinte vérifiable.",
+      "lead": "Rapports établis à partir de cette analyse, avec empreinte vérifiable.",
       "hashTitle": "Empreinte de cette analyse",
       "hashD": "Le JSON canonique est joint aux PDF et reproduit ce SHA-256 : si un chiffre change, le hash change.",
+      "hashDate": "Analyse du {d}. La page, le fichier de données et les PDF utilisent la même.",
       "verify": "Vérifier l’authenticité d’un rapport →"
     }
   },

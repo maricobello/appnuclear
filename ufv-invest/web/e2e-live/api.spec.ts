@@ -1,10 +1,15 @@
+import { createHash } from "node:crypto";
+import { PDFDocument } from "pdf-lib";
+import { canonicalAnalysisJson } from "../src/lib/report/canonical";
+import type { PlantAnalysis } from "../src/lib/types";
 import { alvo } from "./support/alvo";
 import { expect, pularSeLimiteCpu, test } from "./support/fixtures";
 
 /**
  * Regressão ao vivo das respostas HTTP (sem navegador): cabeçalhos de segurança, saúde da
- * integração com a BNB Chain, a base de contatos e o PDF de demonstração. Só GET; cada rota é
- * pedida uma vez por execução (o PDF tem limite de 5 pedidos/min por IP).
+ * integração com a BNB Chain, a base de contatos, a impressão digital da análise e o PDF de
+ * demonstração. Só GET; cada rota é pedida uma vez por execução (o PDF tem limite de 5 pedidos/min
+ * por IP).
  */
 
 const nonce = (csp: string) => /'nonce-([^']+)'/.exec(csp)?.[1] ?? null;
@@ -83,6 +88,27 @@ test("captação: a base de contatos responde (só leitura)", async ({ request }
     expect(res.status(), JSON.stringify(j)).toBe(j.status === "down" ? 503 : 200);
     if (!alvo.local && j.status !== "ok") test.info().annotations.push({ type: "aviso", description: `/api/interesse/saude: ${j.status} (base: ${j.base})` });
   }
+});
+
+/** A promessa da página da usina: o código que ela mostra é o do arquivo e o do PDF que a pessoa baixa. */
+test("página, arquivo de dados e PDF da usina trazem a mesma impressão digital", async ({ request }) => {
+  const pagina = await request.get(`/usinas/${alvo.usina}`);
+  await pularSeLimiteCpu(pagina, "/usinas/[slug]");
+  const arquivo = await request.get(`/api/usinas/${alvo.usina}/analise`);
+  await pularSeLimiteCpu(arquivo, "/api/usinas/[slug]/analise");
+  const analise = (await arquivo.json()) as PlantAnalysis;
+  expect(createHash("sha256").update(canonicalAnalysisJson(analise)).digest("hex"), "SHA-256 recalculado do arquivo").toBe(analise.dataHash);
+  expect(await pagina.text(), "código mostrado na página").toContain(analise.dataHash);
+
+  const pdf = await request.get(`/api/usinas/${alvo.usina}/relatorio`, { timeout: 90_000 });
+  await pularSeLimiteCpu(pdf, "PDF da usina");
+  expect(pdf.status(), "HTTP do PDF").toBe(200);
+  const doc = await PDFDocument.load(await pdf.body(), { updateMetadata: false });
+  expect(doc.getKeywords(), "código dentro do PDF").toContain(`sha256:${analise.dataHash}`);
+
+  // a análise publicada vence em 30 dias (src/lib/publishedAnalysis.ts): avisa a tempo de republicar
+  const dias = Math.floor((Date.now() - Date.parse(analise.generatedAt)) / 86_400_000);
+  if (dias >= 15) test.info().annotations.push({ type: "aviso", description: `análise das usinas com ${dias} dias; publique o site de novo antes dos 30` });
 });
 
 test("PDF de demonstração da carteira", async ({ request }) => {

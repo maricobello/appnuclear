@@ -4,17 +4,27 @@ import { getPlant, plants } from "@/data/plants";
 import { analyzeFinance } from "@/lib/finance";
 import { canonicalAnalysisJson } from "@/lib/report/canonical";
 import { instantPower, simulateGeneration } from "@/lib/solar";
-import { getLiveWeather, getLocationInfo, getMarketRates, getPvgisCrossCheck, getSolarResource, type LiveWeather } from "@/lib/sources";
+import { publishedAnalysis } from "@/lib/publishedAnalysis";
+import { getLocationInfo, getMarketRates, getPvgisCrossCheck, getSolarResource, type LiveWeather } from "@/lib/sources";
 import type { LiveConditions, Plant, PlantAnalysis, Provenance } from "@/lib/types";
 
 /**
  * Orquestrador: busca as fontes em paralelo (cada uma com fallback próprio), roda o modelo de
  * geração e o econômico e carimba a análise com o SHA-256 do JSON canônico.
- * Cache em memória por usina (15 min) com deduplicação de chamadas simultâneas.
+ *
+ * No site publicado a conta já vem pronta (lib/publishedAnalysis.ts). Sem ela, calcula na hora e guarda
+ * por usina (15 min), com deduplicação de chamadas simultâneas.
  */
 
 const TTL_MS = 15 * 60_000;
-const cache = new Map<string, { at: number; value: Promise<PlantAnalysis> }>();
+type Cache = Map<string, { at: number; value: Promise<PlantAnalysis> }>;
+/**
+ * O Next carrega este módulo uma vez por rota: com um cache em cada uma, a página mostraria um SHA-256
+ * e o arquivo baixado traria outro. Por isso o cache é do processo; em desenvolvimento, não, para uma
+ * mudança no modelo aparecer logo.
+ */
+const shared = globalThis as { __plantAnalyses?: Cache };
+const cache: Cache = process.env.NODE_ENV === "production" ? (shared.__plantAnalyses ??= new Map()) : new Map();
 
 export function sha256Hex(s: string): string {
   return createHash("sha256").update(s, "utf8").digest("hex");
@@ -53,25 +63,14 @@ export function buildLive(plant: Plant, weather: LiveWeather): LiveConditions {
   };
 }
 
-async function compute(plant: Plant): Promise<PlantAnalysis> {
-  const [resource, pvgis, market, location, weather] = await Promise.all([
-    getSolarResource(plant),
-    getPvgisCrossCheck(plant),
-    getMarketRates(),
-    getLocationInfo(plant),
-    getLiveWeather(plant),
-  ]);
+/** Calcula a análise agora, sem cache (a publicação usa esta função diretamente). */
+export async function computeAnalysis(plant: Plant): Promise<PlantAnalysis> {
+  const [resource, pvgis, market, location] = await Promise.all([getSolarResource(plant), getPvgisCrossCheck(plant), getMarketRates(), getLocationInfo(plant)]);
 
   const generation = simulateGeneration(plant, resource, pvgis);
   const finance = analyzeFinance(plant, generation, market, { monteCarloRuns: 2000, seed: 42 });
-  let live: LiveConditions | null = null;
-  try {
-    live = weather ? buildLive(plant, weather) : null;
-  } catch {
-    live = null;
-  }
 
-  const provenance: Provenance[] = [...location.provenance, ...resource.provenance, ...(pvgis ? [pvgis.provenance] : []), ...market.provenance, ...(weather ? [weather.provenance] : [])];
+  const provenance: Provenance[] = [...location.provenance, ...resource.provenance, ...(pvgis ? [pvgis.provenance] : []), ...market.provenance];
 
   const analysis: PlantAnalysis = {
     plant,
@@ -82,7 +81,6 @@ async function compute(plant: Plant): Promise<PlantAnalysis> {
     generation,
     market,
     finance,
-    live,
     provenance,
     dataHash: "",
   };
@@ -93,9 +91,11 @@ async function compute(plant: Plant): Promise<PlantAnalysis> {
 export async function getPlantAnalysis(slug: string): Promise<PlantAnalysis | null> {
   const plant = getPlant(slug);
   if (!plant) return null;
+  const published = await publishedAnalysis(slug);
+  if (published) return published;
   const hit = cache.get(slug);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.value;
-  const value = compute(plant);
+  const value = computeAnalysis(plant);
   cache.set(slug, { at: Date.now(), value });
   value.catch(() => cache.delete(slug));
   return value;
@@ -123,6 +123,7 @@ export function summarize(a: PlantAnalysis) {
   if (plant.tech.module.bifacial) tags.push("Bifacial");
   return {
     slug: plant.slug,
+    analyzedAt: a.generatedAt,
     name: plant.name,
     tagline: plant.tagline,
     status: plant.status,
@@ -169,8 +170,6 @@ export function summarize(a: PlantAnalysis) {
     selicPct: a.market.selicPct,
     usdtBrl: a.market.usdtBrl,
     cdiPct: a.market.cdiPct,
-    /** previsão de geração de amanhã (Open-Meteo + modelo), quando disponível */
-    forecastNextMWh: a.live?.forecast?.[1]?.energyMWh ?? null,
   };
 }
 export type PlantSummary = ReturnType<typeof summarize>;

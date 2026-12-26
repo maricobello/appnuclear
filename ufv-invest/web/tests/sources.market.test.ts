@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { clearSourceCache } from "@/lib/sources/http";
-import { focusSchema, parseSgsLatest, pickLongTermIpca, sgsSchema } from "@/lib/sources/bcb";
+import { focusSchema, parseSgsLatest, pickLongTermIpca, sgsSchema, sgsUrl } from "@/lib/sources/bcb";
 import { MARKET_DEFAULTS } from "@/lib/sources/defaults";
 import { getMarketRates } from "@/lib/sources/market";
 import { createMockFetch, fixture, hang, json, networkError, route, status, type Route } from "./fixtures/sources/mock-fetch";
@@ -43,6 +43,22 @@ describe("SGS", () => {
       { data: "02/10/2026", valor: "" },
     ]);
     expect(parseSgsLatest(rows)).toEqual({ value: 14.25, date: "2026-10-01" });
+  });
+
+  it("vale o dia mais recente, em qualquer ordem", () => {
+    // o BCB já devolveu a série 4389 do mais novo para o mais antigo
+    const rows = sgsSchema.parse([
+      { data: "23/12/2026", valor: "13.65" },
+      { data: "22/12/2026", valor: "13.90" },
+    ]);
+    expect(parseSgsLatest(rows)).toEqual({ value: 13.65, date: "2026-12-23" });
+  });
+
+  it("consulta um período que termina hoje, no horário de Brasília", () => {
+    const u = new URL(sgsUrl(432, new Date("2026-10-05T01:00:00Z"))); // 22h do dia 4
+    expect(u.pathname).toBe("/dados/serie/bcdata.sgs.432/dados");
+    expect(u.searchParams.get("dataInicial")).toBe("06/06/2026");
+    expect(u.searchParams.get("dataFinal")).toBe("04/10/2026");
   });
 
   it("array vazio é rejeitado pelo esquema", () => {
@@ -106,6 +122,13 @@ describe("getMarketRates", () => {
     // revalidate de 1 h no BCB e 60 s na cripto
     expect(mock.callsTo(sgs(432))[0].init?.next).toEqual({ revalidate: 3600 });
     expect(mock.callsTo(BINANCE_USDT)[0].init?.next).toEqual({ revalidate: 60 });
+  });
+
+  it("o atalho `ultimos/1` do BCB, que responde 304 sem corpo, não é usado", async () => {
+    const mock = createMockFetch([route(/\/ultimos\/1\?/, () => new Response(null, { status: 304 })), ...bcbRoutes(), ...binanceRoutes()]);
+    const r = await getMarketRates({ fetchImpl: mock, ...OPTS });
+    expect(r).toMatchObject({ selicPct: 14.25, cdiPct: 14.15 });
+    for (const id of ["bcb-sgs-432", "bcb-sgs-4389", "bcb-sgs-13522", "bcb-sgs-1"]) expect(statusOf(r, id)).toBe("live");
   });
 
   it("Binance 451 (região restrita) ⇒ CoinGecko", async () => {

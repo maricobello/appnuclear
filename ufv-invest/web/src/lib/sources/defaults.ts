@@ -8,7 +8,7 @@
  */
 
 /** Data da última revisão destes valores */
-export const DEFAULTS_REVIEWED_AT = "2026-10-04";
+export const DEFAULTS_REVIEWED_AT = "2026-12-26";
 
 export interface ReferenceValue {
   value: number;
@@ -23,47 +23,47 @@ export interface ReferenceValue {
 export const MARKET_DEFAULTS = {
   /** Meta Selic definida pelo Copom (último nível confirmado na revisão) */
   selicPct: {
-    value: 15.0,
-    asOf: "2025-12",
+    value: 13.75,
+    asOf: "2026-12",
     source: "Copom/BCB — meta da taxa Selic (valor de referência)",
     url: "https://www.bcb.gov.br/controleinflacao/historicotaxasjuros",
   },
   /** CDI ≈ Selic meta − 0,10 p.p. */
   cdiPct: {
-    value: 14.9,
-    asOf: "2025-12",
+    value: 13.65,
+    asOf: "2026-12",
     source: "B3/BCB — CDI anualizado (≈ Selic meta − 0,10 p.p.)",
     url: "https://www.bcb.gov.br/estabilidadefinanceira/historicotaxasjuros",
   },
   /** IPCA acumulado em 12 meses */
   ipca12mPct: {
-    value: 4.3,
-    asOf: "2025-12",
+    value: 4.82,
+    asOf: "2026-11",
     source: "IBGE — IPCA acumulado em 12 meses (aprox.)",
     url: "https://www.ibge.gov.br/explica/inflacao.php",
   },
-  /** Expectativa de IPCA de longo prazo — medianas Focus para 3–4 anos à frente na faixa 3,5–4,0 % */
+  /** Expectativa de IPCA de longo prazo — mediana do Focus de 21/12/2026 para 2029 */
   ipcaLongTermPct: {
-    value: 3.75,
-    asOf: "2025-12",
-    source: "BCB — Relatório Focus, mediana de IPCA de longo prazo (faixa 3,5–4,0 %)",
+    value: 4.0,
+    asOf: "2026-12",
+    source: "BCB — Relatório Focus, mediana de IPCA para 2029",
     url: "https://www.bcb.gov.br/publicacoes/focus",
   },
   /**
    * Juro real de longo prazo (NTN-B / Tesouro IPCA+ longo). Não há API aberta estável (o site do
    * Tesouro Direto bloqueia scraping via Cloudflare; o CSV do Tesouro Transparente tem >10 MB) —
-   * por isso é SEMPRE fallback. Atualize com a taxa do Tesouro IPCA+ mais longo.
+   * por isso é SEMPRE fallback. Atualize com a taxa de compra do Tesouro IPCA+ 2050.
    */
   realRatePct: {
-    value: 7.0,
-    asOf: "2025-12",
-    source: "Tesouro Direto — taxa real do Tesouro IPCA+ longo (NTN-B), referência",
+    value: 7.18,
+    asOf: "2026-12-21",
+    source: "Tesouro Direto — taxa real do Tesouro IPCA+ 2050 (NTN-B), referência",
     url: "https://www.tesourodireto.com.br/titulos/precos-e-taxas.htm",
   },
   /** Dólar PTAX venda */
   usdBrl: {
-    value: 5.4,
-    asOf: "2025-12",
+    value: 5.68,
+    asOf: "2026-12",
     source: "BCB — dólar PTAX venda (aprox.)",
     url: "https://www.bcb.gov.br/estabilidadefinanceira/historicocotacoes",
   },

@@ -2,17 +2,19 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getAddress, isAddress } from "viem";
 import { getAllAnalyses } from "@/lib/analysis";
 import { getSession } from "@/lib/auth/session";
-import { advisorMarketFrom, advisorPlantFromAnalysis, buildPortfolioReport, demoAsOf, demoPortfolio, type PortfolioReportInput } from "@/lib/advisor";
+import { advisorMarketFrom, advisorPlantFromAnalysis, buildPortfolioReport, demoReport } from "@/lib/advisor";
 import { readWalletPortfolio } from "@/lib/advisor/onchain";
+import { publishedPdf } from "@/lib/publishedAnalysis";
 import { rateLimit } from "@/lib/rateLimit";
 import { loadFontBytes } from "@/lib/report";
-import { renderPortfolioReport } from "@/lib/report/portfolio";
+import { portfolioReportHash, portfolioReportId, renderPortfolioReport } from "@/lib/report/portfolio";
+import { getMarketRates } from "@/lib/sources";
 import { siteUrl, TARGET_CHAIN_ID } from "@/lib/web3/chains";
 
 export const maxDuration = 60;
 
-/** Só a demonstração (dados fictícios, iguais para todos) é cacheada; relatórios de carteira nunca. */
-const demoCache = new Map<string, { bytes: Uint8Array; reportId: string; hash: string }>();
+/** Só a demonstração (dados fictícios, iguais para todos) é cacheada, por hash; relatórios de carteira nunca. */
+const demoCache = new Map<string, Uint8Array>();
 
 const json = (status: number, error: string) => NextResponse.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -28,8 +30,8 @@ export async function GET(req: NextRequest) {
   const limited = await rateLimit(req, "portfolio-report", 5, 60_000);
   if (limited) return limited;
   // Fontes antes dos dados: na Cloudflare (plano gratuito) cada requisição tem um teto de
-  // subrequisições, e as fontes vêm do binding ASSETS. Buscá-las depois das fontes de clima das
-  // usinas esgotava o teto e o PDF caía em 500. A promessa fica em cache e o gerador a reaproveita.
+  // subrequisições, e as fontes vêm do binding ASSETS. Com a análise publicada vencida, as consultas de
+  // clima das sete usinas esgotam o teto, e o PDF cairia em 500. A promessa fica em cache.
   loadFontBytes().catch(() => {});
   const sp = req.nextUrl.searchParams;
   const demo = sp.get("modo") === "demo";
@@ -45,35 +47,38 @@ export async function GET(req: NextRequest) {
 
   const analyses = await getAllAnalyses().catch(() => []);
   if (analyses.length === 0) return json(503, "Dados das usinas indisponíveis no momento. Tente novamente em instantes.");
-  const plants = analyses.map(advisorPlantFromAnalysis);
-  const market = advisorMarketFrom(analyses[0]);
 
-  let input: PortfolioReportInput;
   if (demo) {
-    const asOf = demoAsOf();
-    const key = `${asOf.toISOString()}:${analyses.map((a) => a.dataHash).join(",")}:${market.cdiPct}:${market.selicPct}`;
-    const hit = demoCache.get(key);
-    if (hit) return pdfResponse(hit, "demo");
-    const d = demoPortfolio(plants, asOf);
-    input = { mode: "demo", asOf: asOf.toISOString(), holder: null, positions: d.positions, txs: d.txs, plants, market };
-    const out = await renderPortfolioReport(buildPortfolioReport(input), { siteUrl });
-    demoCache.clear();
-    demoCache.set(key, out);
-    return pdfResponse(out, "demo");
+    const report = demoReport(analyses);
+    const { hash } = portfolioReportHash(report);
+    const reportId = portfolioReportId(report, hash);
+    // já pronto no pacote publicado; sem ele, é feito uma vez por análise
+    const ready = await publishedPdf(`${reportId}.pdf`);
+    if (ready) return pdfResponse(ready.body, { reportId, hash }, "demo");
+    let bytes = demoCache.get(hash);
+    if (!bytes) {
+      ({ bytes } = await renderPortfolioReport(report, { siteUrl }));
+      demoCache.clear();
+      demoCache.set(hash, bytes);
+    }
+    return pdfResponse(Buffer.from(bytes), { reportId, hash }, "demo");
   }
 
+  const plants = analyses.map(advisorPlantFromAnalysis);
   let wallet: Awaited<ReturnType<typeof readWalletPortfolio>>;
   try {
-    wallet = await readWalletPortfolio(holder!, plants, analyses[0].market.usdtBrl);
+    // valores em reais pela cotação de agora, não pela da data da análise
+    wallet = await readWalletPortfolio(holder!, plants, (await getMarketRates()).usdtBrl);
   } catch {
     return json(502, "Não foi possível ler a carteira na blockchain agora. Tente novamente em instantes.");
   }
-  input = { mode: "onchain", asOf: new Date().toISOString(), holder, positions: wallet.positions, txs: wallet.txs, plants, market };
-  return pdfResponse(await renderPortfolioReport(buildPortfolioReport(input), { siteUrl }), "onchain");
+  const report = buildPortfolioReport({ mode: "onchain", asOf: new Date().toISOString(), holder, positions: wallet.positions, txs: wallet.txs, plants, market: advisorMarketFrom(analyses[0]) });
+  const out = await renderPortfolioReport(report, { siteUrl });
+  return pdfResponse(Buffer.from(out.bytes), out, "onchain");
 }
 
-function pdfResponse(out: { bytes: Uint8Array; reportId: string; hash: string }, mode: "demo" | "onchain") {
-  return new NextResponse(Buffer.from(out.bytes), {
+function pdfResponse(body: BodyInit | null, out: { reportId: string; hash: string }, mode: "demo" | "onchain") {
+  return new NextResponse(body, {
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": `attachment; filename="${out.reportId}.pdf"`,

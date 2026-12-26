@@ -25,6 +25,7 @@ import { fallbackGasPrice, gasCostWei, TYPICAL_GAS } from "@/lib/invest/gas";
 import { clearFlow, loadFlow, saveFlow, worthResuming } from "@/lib/invest/persist";
 import { currentStep, type InvestStep } from "@/lib/invest/steps";
 import { useGasQuote, useSafeTx, useStepTracking, type SafeTxParams } from "@/lib/invest/hooks";
+import { useUsdtBrl } from "@/lib/invest/useUsdtBrl";
 import { AmountPicker } from "./AmountPicker";
 import { Receipt, type ReceiptData } from "./Receipt";
 import { SecurityCard } from "./SecurityCard";
@@ -38,6 +39,7 @@ export interface InvestFlowProps {
   cotaPriceUSDT: number;
   minCotas: number;
   monthlyPerCotaBRL: number;
+  /** cotação da análise: vale até chegar a de agora (useUsdtBrl) */
   usdtBrl: number;
   /** nome da usina (formulário de interesse do modo demonstração) */
   name?: string;
@@ -329,7 +331,8 @@ function LiveFlow(p: InvestFlowProps & { expected: ExpectedContracts; decimals: 
   }
 
   // preço da cota em reais a partir do preço on-chain (os atalhos batem com o "Equivalente")
-  const cotaBRL = price !== undefined && p.usdtBrl > 0 ? Number(formatUnits(price, dec)) * p.usdtBrl : p.cotaPriceBRL;
+  const usdtBrl = useUsdtBrl(p.usdtBrl);
+  const cotaBRL = price !== undefined && usdtBrl > 0 ? Number(formatUnits(price, dec)) * usdtBrl : p.cotaPriceBRL;
   const picker = (
     <AmountPicker
       slug={slug}
@@ -355,7 +358,7 @@ function LiveFlow(p: InvestFlowProps & { expected: ExpectedContracts; decimals: 
         </div>
         <div className="flex justify-between">
           <dt className="text-muted">{ip.equiv}</dt>
-          <dd className="tnum">≈ {brl(cost !== undefined ? Number(formatUnits(cost, dec)) * p.usdtBrl : undefined)}</dd>
+          <dd className="tnum">≈ {brl(cost !== undefined ? Number(formatUnits(cost, dec)) * usdtBrl : undefined)}</dd>
         </div>
         <div className="flex justify-between">
           <dt className="text-muted">{ip.balance}</dt>

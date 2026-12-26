@@ -14,7 +14,8 @@
 import type { z } from "zod";
 import type { Provenance, SourceStatus } from "@/lib/types";
 
-export const USER_AGENT = "UFVInvest/0.1 (+https://github.com/maricobello/appnuclear)";
+/** Identificação genérica de propósito: nada de nome, repositório ou contato para as fontes. */
+export const USER_AGENT = "Mozilla/5.0 (compatible; solar-analysis/1.0)";
 
 /** RequestInit com a extensão `next` do Next.js (Data Cache) */
 export type NextFetchInit = RequestInit & { next?: { revalidate?: number | false; tags?: string[] } };
@@ -142,23 +143,17 @@ function summarizeIssues(error: z.ZodError): string {
     .join("; ");
 }
 
-/** Extrai uma mensagem curta do corpo de erro (JSON {message|msg|error} ou texto/HTML) */
-async function errorDetail(res: Response): Promise<string> {
+/** Mensagem curta do corpo de uma resposta inesperada (JSON {message|msg|error} ou texto/HTML) */
+function bodyDetail(text: string): string {
   try {
-    const text = (await res.text()).trim();
-    if (!text) return "";
-    try {
-      const j = JSON.parse(text) as Record<string, unknown>;
-      const m = j.message ?? j.msg ?? j.error ?? j.reason;
-      if (typeof m === "string" && m) return ` — ${m.slice(0, 200)}`;
-    } catch {
-      /* corpo não é JSON */
-    }
-    const plain = text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-    return plain ? ` — ${plain.slice(0, 120)}` : "";
+    const j = JSON.parse(text) as Record<string, unknown>;
+    const m = j.message ?? j.msg ?? j.error ?? j.reason;
+    if (typeof m === "string" && m) return ` — ${m.slice(0, 200)}`;
   } catch {
-    return "";
+    /* corpo não é JSON */
   }
+  const plain = text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  return plain ? ` — ${plain.slice(0, 120)}` : "";
 }
 
 async function attemptOnce<S extends z.ZodType>(
@@ -178,14 +173,14 @@ async function attemptOnce<S extends z.ZodType>(
 
   const res = await fetchImpl(url, init);
   if (!res.ok) {
-    throw new SourceError("http", `HTTP ${res.status}${await errorDetail(res)}`, res.status);
+    throw new SourceError("http", `HTTP ${res.status}${bodyDetail(await res.text().catch(() => ""))}`, res.status);
   }
+  const text = await res.text();
   let body: unknown;
   try {
-    body = JSON.parse(await res.text());
-  } catch (e) {
-    if (isAbort(e)) throw e;
-    throw new SourceError("parse", "resposta não é JSON válido");
+    body = JSON.parse(text);
+  } catch {
+    throw new SourceError("parse", `resposta não é JSON válido${bodyDetail(text)}`);
   }
   const parsed = schema.safeParse(body);
   if (!parsed.success) {

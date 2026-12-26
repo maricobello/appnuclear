@@ -1,4 +1,6 @@
+import type { Page } from "@playwright/test";
 import { pt } from "../src/i18n/dict/pt";
+import type { LiveConditions } from "../src/lib/types";
 import { connectFromHeader, expect, test } from "./support/fixtures";
 
 /**
@@ -45,6 +47,54 @@ for (const width of [360, 1280]) {
     }
   });
 }
+
+/**
+ * "Agora na usina" é buscado pelo navegador depois que a página abre: o serviço de clima não segura a
+ * página, e a troca da espera pelos dados não empurra o que vem abaixo.
+ */
+test.describe("condições da usina agora", () => {
+  const AO_VIVO = "**/api/usinas/ufv-horizonte-azul/ao-vivo";
+  const agora: LiveConditions = {
+    time: "2026-10-04T15:00:00.000Z",
+    ghiWm2: 812,
+    poaWm2: 874,
+    tempC: 27.4,
+    cloudCoverPct: 12,
+    isDay: true,
+    estimatedPowerKW: 777,
+    forecast: ["04", "05", "06", "07", "08", "09", "10"].map((d) => ({ date: `2026-10-${d}`, ghiKWhM2: 5.6, poaKWhM2: 6.1, energyMWh: 6.4, tempMaxC: 31, cloudCoverPct: 20 })),
+    provenance: { id: "open-meteo", name: "Open-Meteo", url: "https://open-meteo.com", fetchedAt: "2026-10-04T15:00:00.000Z", status: "live" },
+  };
+  const painelDe = (page: Page) => page.getByRole("heading", { name: pt.pd.live.title }).locator("xpath=..");
+
+  for (const width of [360, 1280]) {
+    test(`${width} px: espera com o espaço reservado, depois os dados`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      let liberar = () => {};
+      const resposta = new Promise<void>((r) => (liberar = r));
+      await page.route(AO_VIVO, async (route) => {
+        await resposta;
+        await route.fulfill({ json: agora });
+      });
+      await page.goto("/usinas/ufv-horizonte-azul");
+      const painel = painelDe(page);
+      await expect(painel.getByRole("status", { name: pt.common.loading })).toBeVisible();
+      const antes = (await painel.boundingBox())!.height;
+      liberar();
+      await expect(painel.getByText("777 kW")).toBeVisible();
+      await expect(painel.locator("svg, canvas").last()).toBeVisible();
+      const depois = (await painel.boundingBox())!.height;
+      expect(Math.abs(depois - antes), `altura do painel: ${antes} → ${depois}`).toBeLessThanOrEqual(24);
+    });
+  }
+
+  test("serviço de clima fora do ar: a página segue inteira e o painel avisa", async ({ page }) => {
+    await page.route(AO_VIVO, (route) => route.fulfill({ status: 503, json: { error: "indisponível" } }));
+    await page.goto("/usinas/ufv-horizonte-azul");
+    await expect(painelDe(page).getByText(pt.pd.live.unavailable)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  });
+});
 
 /**
  * Regressão: o estado da carteira de um visitante (cookie `wagmi.store`) não pode passar para o

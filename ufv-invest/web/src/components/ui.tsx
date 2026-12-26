@@ -103,7 +103,7 @@ export function IconBubble({ children, className }: { children: ReactNode; class
 
 export function SourceDot({ status }: { status: "live" | "cache" | "fallback" | "error" }) {
   const map = {
-    live: { c: "bg-good", l: "ao vivo" },
+    live: { c: "bg-good", l: "direto da fonte" },
     cache: { c: "bg-series-2", l: "cache" },
     fallback: { c: "bg-warning", l: "referência" },
     error: { c: "bg-critical", l: "erro" },

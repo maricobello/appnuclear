@@ -4,7 +4,7 @@
  * própria; falhas caem nos valores de `defaults.ts` (status "fallback"), nunca lançam exceção.
  */
 import type { MarketRates, Provenance } from "@/lib/types";
-import { fetchFocusLongTermIpca, fetchSgs, sgsUrl, SGS_SERIES, type SourcedValue } from "./bcb";
+import { fetchFocusLongTermIpca, fetchSgs, SGS_SERIES, type SourcedValue } from "./bcb";
 import { getCryptoRates } from "./crypto";
 import { CDI_SELIC_SPREAD_PP, DEFAULTS_REVIEWED_AT, MARKET_DEFAULTS, type ReferenceValue } from "./defaults";
 import { provenance, warnSource, type SourceOptions } from "./http";
@@ -55,7 +55,7 @@ export async function getMarketRates(opts: SourceOptions = {}): Promise<MarketRa
       provenance: provenance(
         cdiId,
         `${SGS_SERIES.cdi.name} — estimado`,
-        sgsUrl(SGS_SERIES.cdi.code),
+        cdiR.url,
         "fallback",
         `SGS 4389 indisponível (${cdiR.reason}); estimado como Selic meta (${selicR.value}) − ${CDI_SELIC_SPREAD_PP} p.p.`,
         nowIso,
@@ -69,7 +69,7 @@ export async function getMarketRates(opts: SourceOptions = {}): Promise<MarketRa
       provenance: provenance(
         selicId,
         `${SGS_SERIES.selic.name} — estimada`,
-        sgsUrl(SGS_SERIES.selic.code),
+        selicR.url,
         "fallback",
         `SGS 432 indisponível (${selicR.reason}); estimada como CDI (${cdiR.value}) + ${CDI_SELIC_SPREAD_PP} p.p.`,
         nowIso,

@@ -41,11 +41,11 @@ function serialize(value: unknown, inArray: boolean): string | undefined {
 }
 
 /** Campos excluídos do hash: variam a cada execução sem alterar o mérito da análise. */
-export const CANONICAL_EXCLUDED_KEYS = ["live", "generatedAt", "dataHash"] as const;
+export const CANONICAL_EXCLUDED_KEYS = ["generatedAt", "dataHash"] as const;
 
 /**
  * JSON canônico (chaves ordenadas recursivamente, sem espaços) das partes estáveis da análise —
- * exclui `live`, `generatedAt` e `dataHash`. `dataHash = sha256(canonicalAnalysisJson(analysis))`.
+ * exclui `generatedAt` e `dataHash`. `dataHash = sha256(canonicalAnalysisJson(analysis))`.
  */
 export function canonicalAnalysisJson(analysis: PlantAnalysis): string {
   const stable: Record<string, unknown> = { ...(analysis as unknown as Record<string, unknown>) };

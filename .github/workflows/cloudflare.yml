@@ -1,7 +1,9 @@
 # Publicação do app web na Cloudflare Workers (OpenNext) — espelho/alternativa à Vercel.
-# Roda manualmente (Actions → "Cloudflare (espelho)" → Run workflow) e a cada push no branch de
-# desenvolvimento que mexa no app web. Sem o segredo CLOUDFLARE_API_TOKEN nada é publicado e o job
-# falha com o motivo. Guia: ufv-invest/web/docs/cloudflare.md
+# Roda manualmente (Actions → "Cloudflare (espelho)" → Run workflow), a cada push no branch de
+# desenvolvimento que mexa no app web e toda segunda-feira, para renovar a análise das usinas: ela é
+# calculada na publicação e vence em 30 dias (src/lib/publishedAnalysis.ts). O GitHub só dispara o
+# agendamento depois que este arquivo estiver no branch padrão (main). Sem o segredo
+# CLOUDFLARE_API_TOKEN nada é publicado e o job falha com o motivo. Guia: ufv-invest/web/docs/cloudflare.md
 #
 # Segredos do repositório (Settings → Secrets and variables → Actions → Secrets), de preferência no
 # environment "cloudflare" (Settings → Environments), que pode exigir aprovação antes do deploy:
@@ -17,10 +19,12 @@ name: Cloudflare (espelho)
 
 on:
   push:
-    branches: [claude/modest-hypatia-xq9i4r]
+    branches: [claude/modest-hypatia-xq9i4r] # o branch publicado; o agendamento usa o mesmo (checkout abaixo)
     paths:
       - "ufv-invest/web/**"
       - ".github/workflows/cloudflare.yml"
+  schedule:
+    - cron: "43 7 * * 1" # segunda, 04:43 em Brasília
   workflow_dispatch:
     inputs:
       modo:
@@ -69,6 +73,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         if: env.HAS_CF_TOKEN == 'true'
         with:
+          # o agendamento roda a partir do main: sem isto, um main atrasado poria no ar uma versão antiga
+          ref: ${{ github.event_name == 'schedule' && 'claude/modest-hypatia-xq9i4r' || '' }}
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         if: env.HAS_CF_TOKEN == 'true'
@@ -80,7 +86,7 @@ jobs:
         run: npm ci
       - if: env.HAS_CF_TOKEN == 'true'
         run: npm test
-      - name: Build OpenNext (.open-next/) com as fontes dos PDFs nos assets
+      - name: Build OpenNext (.open-next/) com a análise das usinas e os PDFs prontos
         if: env.HAS_CF_TOKEN == 'true'
         run: npm run cf:build
       # Porta de saída: o pacote exato que vai ao ar, no mesmo motor da Cloudflare (workerd). Primeiro a
@@ -133,10 +139,10 @@ jobs:
           set -u
           base="$NEXT_PUBLIC_SITE_URL"
           falhou=0
-          # No Workers Free (10 ms de CPU por pedido) o PDF e o /api/saude estouram a CPU e a
-          # Cloudflare responde "error code: 1102". Nessas rotas ("pesada") isso vira aviso, não
-          # falha: o espelho no plano Free serve só as páginas. Com Workers Paid, defina a variável
-          # de repositório CF_WORKERS_PLANO=paid e o smoke volta a exigir 200 em tudo.
+          # No Workers Free (10 ms de CPU por pedido) o /api/saude e a página da usina podem estourar
+          # a CPU, e a Cloudflare responde "error code: 1102". Nessas rotas ("pesada") isso vira aviso,
+          # não falha. Com Workers Paid, defina a variável de repositório CF_WORKERS_PLANO=paid e o
+          # smoke volta a exigir 200 em tudo.
           plano="${CF_WORKERS_PLANO:-free}"
           checa() { # caminho, códigos aceitos (regex), content-type esperado (regex), [pesada]
             local code tempo ctype codes="" pesada="${4:-}"
@@ -169,8 +175,22 @@ jobs:
           grep -q '"base":"kv"' /tmp/corpo || { echo "::error title=captação::o Worker publicado não guarda os contatos no KV (binding LEADS do wrangler.jsonc): $(head -c 200 /tmp/corpo | tr -d '\n')"; falhou=1; }
           checa /api/saude '200|503' 'application/json' pesada
           echo "::notice title=espelho saude::$(head -c 400 /tmp/corpo | tr -d '\n')"
-          # o PDF é a rota mais cara: por último, para não derrubar as outras no plano Free
-          checa '/api/usinas/carteira/relatorio?modo=demo' '200' 'application/pdf' pesada
+          # os PDFs já vão prontos no pacote: têm de abrir em qualquer plano
+          checa '/api/usinas/carteira/relatorio?modo=demo' '200' 'application/pdf'
+          # a promessa da página da usina: o código que ela mostra é o do arquivo e o do PDF baixados
+          usina=ufv-horizonte-azul
+          checa "/api/usinas/$usina/relatorio" '200' 'application/pdf'
+          codigo="$(grep -i '^x-data-hash:' /tmp/cabecalhos | grep -oE '[0-9a-f]{64}' || true)"
+          checa "/api/usinas/$usina/analise" '200' 'application/json' pesada
+          cp /tmp/corpo /tmp/analise
+          checa "/usinas/$usina" '200' 'text/html' pesada
+          if grep -q 'error code: 1102' /tmp/analise /tmp/corpo; then
+            echo "::warning title=impressão digital::não conferida: limite de CPU do Workers Free"
+          elif [[ -n "$codigo" ]] && grep -q "$codigo" /tmp/analise && grep -q "$codigo" /tmp/corpo; then
+            echo "::notice title=impressão digital::página, arquivo e PDF com o mesmo SHA-256 (${codigo:0:12}…)"
+          else
+            echo "::error title=impressão digital::o SHA-256 da página, do arquivo e do PDF não é o mesmo (PDF: ${codigo:0:12}…)"; falhou=1
+          fi
           # cabeçalhos de segurança da resposta de / já obtida acima (um pedido a menos no limite de CPU do plano Free)
           hdrs=$(cat /tmp/cabecalhos_raiz)
           for h in content-security-policy strict-transport-security x-frame-options; do

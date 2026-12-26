@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// a rota importa módulos server-only, a sessão (cookies) e a leitura on-chain: simulados aqui
+// a rota importa módulos server-only, a sessão (cookies), a cotação e a leitura on-chain: simulados aqui
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 vi.mock("@/lib/analysis", () => ({ getAllAnalyses: vi.fn() }));
 vi.mock("@/lib/advisor/onchain", () => ({ readWalletPortfolio: vi.fn() }));
+vi.mock("@/lib/sources", () => ({ getMarketRates: vi.fn(async () => ({ usdtBrl: 5.91 })) }));
 
 import { PDFDocument } from "pdf-lib";
 import { NextRequest } from "next/server";
@@ -18,12 +19,14 @@ import { extractAttachments } from "@/lib/pdfAttachment";
 import { PORTFOLIO_ATTACHMENT_NAME, portfolioReportHash, renderPortfolioReport } from "@/lib/report/portfolio";
 import { TARGET_CHAIN_ID } from "@/lib/web3/chains";
 import type { PlantAnalysis } from "@/lib/types";
-import { analysisFixturesBySlug } from "./fixtures/analysis.fixture";
+import { analysisFixturesBySlug, FIXTURE_GENERATED_AT } from "./fixtures/analysis.fixture";
 
 const ANALYSES = Object.values(analysisFixturesBySlug) as PlantAnalysis[];
 const ME = "0x1111111111111111111111111111111111111111" as const;
 const OTHER = "0x2222222222222222222222222222222222222222";
 const NOW = new Date("2026-12-12T18:30:00.000Z");
+/** a carteira de demonstração fica na data da análise das usinas, ao meio-dia de Brasília */
+const DEMO_AS_OF = `${FIXTURE_GENERATED_AT.slice(0, 10)}T15:00:00.000Z`;
 
 let ipSeq = 0;
 function get(query = "", ip = `10.8.0.${++ipSeq}`) {
@@ -76,6 +79,8 @@ describe("GET /api/usinas/carteira/relatorio — autorização", () => {
     expect(res.status).toBe(200);
     expect(readWalletPortfolio).toHaveBeenCalledTimes(1);
     expect(vi.mocked(readWalletPortfolio).mock.calls[0][0]).toBe(ME);
+    // em reais pela cotação de agora, não pela da data da análise
+    expect(vi.mocked(readWalletPortfolio).mock.calls[0][2]).toBe(5.91);
     expect(res.headers.get("Content-Type")).toBe("application/pdf");
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
     expect(res.headers.get("X-Report-Mode")).toBe("onchain");
@@ -115,16 +120,16 @@ describe("GET /api/usinas/carteira/relatorio — PDF de demonstração", () => {
     expect(att.name).toBe(PORTFOLIO_ATTACHMENT_NAME);
     expect(doc.getKeywords()).toContain(attHash);
     expect(res.headers.get("X-Data-Hash")).toBe(attHash);
-    expect(res.headers.get("Content-Disposition")).toMatch(/^attachment; filename="RC-DEMO-20261212-[A-F0-9]{6}\.pdf"$/);
-    expect(json).toMatchObject({ mode: "demo", holder: null, asOf: "2026-12-12T15:00:00.000Z" });
+    expect(res.headers.get("Content-Disposition")).toMatch(new RegExp(`^attachment; filename="RC-DEMO-${DEMO_AS_OF.slice(0, 10).replaceAll("-", "")}-[A-F0-9]{6}\\.pdf"$`));
+    expect(json).toMatchObject({ mode: "demo", holder: null, asOf: DEMO_AS_OF });
     expect(json.disclaimers[0]).toMatch(/^DEMONSTRAÇÃO/);
     expect(json.plants.length).toBeGreaterThan(0);
     expect(getSession).not.toHaveBeenCalled();
   });
 
-  it("é determinístico: mesma carteira e mesmo dia → bytes idênticos", async () => {
+  it("é determinístico: mesma análise → bytes idênticos", async () => {
     const plants = ANALYSES.map(advisorPlantFromAnalysis);
-    const asOf = "2026-12-12T15:00:00.000Z";
+    const asOf = DEMO_AS_OF;
     const d = demoPortfolio(plants, asOf);
     const report = () => buildPortfolioReport({ mode: "demo", asOf, holder: null, positions: d.positions, txs: d.txs, plants, market: advisorMarketFrom(ANALYSES[0]) });
     const a = await renderPortfolioReport(report(), { siteUrl: "https://exemplo.test" });
@@ -132,9 +137,9 @@ describe("GET /api/usinas/carteira/relatorio — PDF de demonstração", () => {
     expect(Buffer.from(a.bytes).equals(Buffer.from(b.bytes))).toBe(true);
     expect(a.hash).toBe(portfolioReportHash(report()).hash);
 
-    // pela rota, horas diferentes do mesmo dia (Brasília) geram o mesmo documento
+    // pela rota, quem baixa dias depois recebe o mesmo documento
     const r1 = new Uint8Array(await (await GET(get("?modo=demo"))).arrayBuffer());
-    vi.setSystemTime(new Date("2026-12-13T02:00:00.000Z")); // 23h do dia 12 em Brasília
+    vi.setSystemTime(new Date("2026-12-20T12:00:00.000Z"));
     const r2 = new Uint8Array(await (await GET(get("?modo=demo"))).arrayBuffer());
     expect(Buffer.from(r1).equals(Buffer.from(r2))).toBe(true);
   });

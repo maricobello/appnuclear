@@ -14,14 +14,14 @@ import { Kpi } from "./Section";
  * o CDI, renda, payback, preço/mínimo e prazo, captação × meta e os próximos passos.
  */
 /** `live`: o contrato da oferta está publicado — só então há prazo real, captação e urgência. */
-export async function DecisionSummary({ a, now, live }: { a: PlantAnalysis; now: number; live: boolean }) {
+export async function DecisionSummary({ a, live }: { a: PlantAnalysis; live: boolean }) {
   const { d, t, f } = await getT();
   const x = d.pd.sum;
   const { plant, finance: fin, market } = a;
   const tok = plant.token;
   const mc = fin.monteCarlo;
   const scale = irrScale(mc.irrP10Pct, fin.irrNominalPct, mc.irrP90Pct, market.cdiPct);
-  const win = offeringWindow(tok.offeringStart, tok.offeringEnd, now);
+  const win = offeringWindow(tok.offeringStart, tok.offeringEnd);
   const closed = plant.status === "encerrada";
   const minCotas = Math.max(1, tok.minCotas);
 

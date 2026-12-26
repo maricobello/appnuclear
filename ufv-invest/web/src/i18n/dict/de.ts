@@ -1348,9 +1348,10 @@ export const de: Dict = {
       "lead": "Ausrüstung, Standort, Datenquellen und Modellannahmen – für alle, die jede Zahl prüfen möchten."
     },
     "doc": {
-      "lead": "Aus dieser Analyse sofort erzeugte Berichte mit prüfbarem Fingerabdruck.",
+      "lead": "Aus dieser Analyse erstellte Berichte mit prüfbarem Fingerabdruck.",
       "hashTitle": "Fingerabdruck dieser Analyse",
       "hashD": "Das kanonische JSON ist den PDFs beigefügt und ergibt diesen SHA-256: Ändert sich eine Zahl, ändert sich der Hash.",
+      "hashDate": "Analyse vom {d}. Seite, Datendatei und PDFs verwenden dieselbe.",
       "verify": "Echtheit eines Berichts prüfen →"
     }
   },

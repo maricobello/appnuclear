@@ -9,6 +9,7 @@ import path from "node:path";
 import fontkit from "@pdf-lib/fontkit";
 import { AFRelationship, PDFDocument } from "pdf-lib";
 import QRCode from "qrcode";
+import { packagedFile } from "@/lib/packagedFile";
 import type { OnChainState, PlantAnalysis } from "@/lib/types";
 import { canonicalAnalysisJson } from "./canonical";
 import type { ReportContext, ReportVariant } from "./context";
@@ -65,20 +66,16 @@ const FONT_FILES = {
 type FontBytes = Record<keyof typeof FONT_FILES, Uint8Array>;
 let fontBytesPromise: Promise<FontBytes> | null = null;
 
-type AssetsBinding = { fetch(url: string): Promise<Response> };
-
 /**
  * Lê uma fonte do disco (Vercel/Node). Na Cloudflare Workers (OpenNext) não há sistema de arquivos:
- * as fontes são copiadas para public/report-fonts no `npm run cf:build` e lidas pelo binding ASSETS
- * (sem rede e sem aumentar o bundle).
+ * as fontes são copiadas para public/report-fonts no `npm run cf:build` e vão no pacote.
  */
 async function readFont(dir: string, file: string): Promise<Uint8Array> {
   try {
     return new Uint8Array(await readFile(path.join(/*turbopackIgnore: true*/ dir, file)));
   } catch (err) {
-    const ctx = (globalThis as unknown as Record<symbol, { env?: { ASSETS?: AssetsBinding } } | undefined>)[Symbol.for("__cloudflare-context__")];
-    const res = await ctx?.env?.ASSETS?.fetch(`https://assets.local/report-fonts/${file}`).catch(() => null);
-    if (!res?.ok) throw err;
+    const res = await packagedFile(`report-fonts/${file}`);
+    if (!res) throw err;
     return new Uint8Array(await res.arrayBuffer());
   }
 }

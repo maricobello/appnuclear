@@ -159,7 +159,7 @@ export default async function PlantPage({ params }: PageProps<"/usinas/[slug]">)
             </ul>
           </header>
 
-          <DecisionSummary a={a} now={Date.parse(a.generatedAt)} live={Boolean(contracts?.offering)} />
+          <DecisionSummary a={a} live={Boolean(contracts?.offering)} />
 
           <div className="mt-8">
             <SectionNav items={nav} label={pd.nav.aria} />

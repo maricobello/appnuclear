@@ -68,7 +68,6 @@ describe("renderAuditReport — resumo (padrão)", () => {
   it("tolera dados ausentes e cenário adverso sem passar de 4 páginas", async () => {
     const a = structuredClone(analysisFixture);
     a.pvgis = null;
-    a.live = null;
     delete a.generation.crossCheck;
     a.finance.sensitivity = [];
     a.finance.benchmarks = [];

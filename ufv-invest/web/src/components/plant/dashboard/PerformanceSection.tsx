@@ -61,7 +61,7 @@ export async function PerformanceSection({ a, index, history, historyNote }: { a
           <h3 className="text-[15px] font-semibold text-ink">{d.pd.live.title}</h3>
           <p className="mt-0.5 text-[13px] text-muted">{d.pd.live.sub}</p>
           <div className="mt-4">
-            <LivePanel slug={a.plant.slug} initial={a.live ?? null} acKW={a.plant.tech.acKW} municipio={a.plant.location.municipio} />
+            <LivePanel slug={a.plant.slug} acKW={a.plant.tech.acKW} municipio={a.plant.location.municipio} />
           </div>
         </div>
       </div>

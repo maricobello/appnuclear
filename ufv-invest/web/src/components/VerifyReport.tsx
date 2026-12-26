@@ -130,8 +130,8 @@ export function VerifyReport() {
               <div className="flex gap-3 rounded-xl border border-line bg-surface-2 p-3">
                 <XCircle className="size-5 shrink-0 text-muted" />
                 <div className="text-ink-2">
-                  Este arquivo não corresponde a nenhum documento registrado on-chain{registry.length === 0 ? " (nenhum documento registrado ainda nesta rede)" : ""}. Relatórios baixados agora
-                  são gerados com dados ao vivo; só a versão oficial publicada pela SPE é registrada no contrato.
+                  Este arquivo não corresponde a nenhum documento registrado on-chain{registry.length === 0 ? " (nenhum documento registrado ainda nesta rede)" : ""}. Os relatórios do site
+                  usam a análise da data impressa neles; só a versão oficial publicada pela SPE é registrada no contrato.
                 </div>
               </div>
             )}

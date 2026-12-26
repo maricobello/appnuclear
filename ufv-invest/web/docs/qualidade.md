@@ -9,7 +9,7 @@ nenhum teste ou monitor envia formulário, lead, KYC ou qualquer outra escrita p
 | Quando | Workflow | O que faz | Se falhar |
 | --- | --- | --- | --- |
 | a cada push que mexe em `ufv-invest/` (no `main` e nos branches de desenvolvimento) | **UFV Invest** (`ufv-invest.yml`) | lint, tipos, vitest e build; testes dos contratos; drift de ABI; E2E | ❌ no commit |
-| a cada push no branch publicado no espelho | **Cloudflare (espelho)** (`cloudflare.yml`) | vitest, `cf:build` e, **no pacote que vai ao ar** (no Worker local), a **captação de investidores de ponta a ponta**, a regressão ao vivo e a de acessibilidade; depois publica e confere o espelho, inclusive se os contatos estão sendo guardados; com Workers Paid, a regressão ao vivo de novo no site publicado | ❌ no commit (falha antes da publicação mantém o espelho anterior) |
+| a cada push no branch publicado no espelho e toda segunda, 07:43 UTC (04:43 em Brasília) | **Cloudflare (espelho)** (`cloudflare.yml`) | vitest, `cf:build` com a [análise das usinas do dia](#análise-publicada) e, **no pacote que vai ao ar** (no Worker local), a **captação de investidores de ponta a ponta**, a análise publicada, a regressão ao vivo e a de acessibilidade; depois publica e confere o espelho, inclusive se os contatos estão sendo guardados e se página, arquivo e PDF trazem o mesmo código; com Workers Paid, a regressão ao vivo de novo no site publicado | ❌ no commit (falha antes da publicação mantém o espelho anterior) |
 | seg. a sáb., 06:17 UTC (03:17 em Brasília) | **Regressão (agendada)** — rotina (`regressao.yml`) | lint, tipos, vitest **com cobertura**, contratos, drift de ABI, E2E e `npm run build`; com Workers Paid, a regressão ao vivo no espelho (sem acessibilidade) | ❌ na execução, com resumo e artefatos |
 | domingo, 06:17 UTC | **Regressão (agendada)** — completa | tudo da rotina + capturas do E2E, `npm run cf:build`, captação de investidores, regressão ao vivo e acessibilidade (axe) no Worker local e no build local (com Workers Paid, também no espelho) e a regressão ao vivo na Vercel (só informativa) | idem |
 | de hora em hora (minuto 23) | **Monitor (uptime)** (`monitor.yml`) | `curl` nas rotas-chave do espelho (e da Vercel, informativo) | abre/atualiza o issue **"Monitor: site fora do ar"**; fecha sozinho quando volta |
@@ -43,7 +43,7 @@ Tudo abaixo roda em `ufv-invest/web`.
 | `abi` | drift de ABI com `ABI_DRIFT_REQUIRED=1` | 2–15 s |
 | `e2e` | `npm run test:e2e` com `E2E_SCREENSHOTS=1` (build próprio + nó Hardhat local) | 1 min 25 s |
 | `cf-build` | `npm run cf:build` (OpenNext para a Cloudflare) | 30 s–2 min |
-| `captacao` | `npm run test:worker` (contato, painel, confirmação e exclusão no pacote da etapa anterior, no motor da Cloudflare) | 6–10 s |
+| `captacao` | `npm run test:worker` (captação de investidores e análise publicada, no pacote da etapa anterior e no motor da Cloudflare) | 15 s |
 | `live-worker` | `npm run test:live:worker` (regressão ao vivo + acessibilidade no pacote do `cf-build`, no motor da Cloudflare) | 50 s |
 | `build` | `npm run build` (com `NEXT_PUBLIC_CHAIN_ID=97` se não estiver definido) | 10 s–1 min |
 | `live-local` | `npm run test:live:local` (regressão ao vivo + acessibilidade contra o build da etapa anterior) | 40 s |
@@ -105,7 +105,7 @@ Roda num navegador de verdade contra o site publicado, em três projetos: `api` 
 | Arquivo | Verifica |
 | --- | --- |
 | `paginas.spec.ts` | início: título, chamada "Investir agora" (que leva à vitrine) e link do simulador; vitrine: cartões das usinas com taxa e valores; página da usina: "Resumo para decisão" com os links de investir, simular e relatório; simulador: total e renda mudam com a quantidade de cotas (digitando, com o botão "+" e com "Simular"); e as páginas de investir, como funciona, segurança, sobre, verificar e privacidade carregam limpas. **Em todas**: nenhum erro no console e nenhuma rolagem horizontal. **Velocidade**: o conteúdo principal já aparece sem JavaScript, abrir a vitrine não dispara pedidos extras ao servidor, o toque numa usina mostra a barra de progresso e a foto principal é um arquivo pronto (ver abaixo) |
-| `api.spec.ts` | cabeçalhos de segurança (CSP com nonce e `strict-dynamic`, sem `unsafe-inline` em scripts, `frame-ancestors 'none'`; HSTS ≥ 1 ano; `X-Frame-Options: DENY`; `nosniff`; `Referrer-Policy`; `Permissions-Policy`; sem `X-Powered-By`; nonce diferente a cada pedido); `/api/saude` responde o diagnóstico em JSON; a base de contatos responde (`/api/interesse/saude`; na Cloudflare, tem de ser o KV); usina que não existe dá 404; scripts, estilos, fontes e fotos ficam guardados no navegador por um ano; o PDF de demonstração da carteira é um PDF completo |
+| `api.spec.ts` | cabeçalhos de segurança (CSP com nonce e `strict-dynamic`, sem `unsafe-inline` em scripts, `frame-ancestors 'none'`; HSTS ≥ 1 ano; `X-Frame-Options: DENY`; `nosniff`; `Referrer-Policy`; `Permissions-Policy`; sem `X-Powered-By`; nonce diferente a cada pedido); `/api/saude` responde o diagnóstico em JSON; a base de contatos responde (`/api/interesse/saude`; na Cloudflare, tem de ser o KV); usina que não existe dá 404; scripts, estilos, fontes e fotos ficam guardados no navegador por um ano; o código SHA-256 da página da usina é o do arquivo de dados (recalculado) e o do PDF; o PDF de demonstração da carteira é um PDF completo |
 | `acessibilidade.spec.ts` (`@a11y`) | axe-core (WCAG 2.0, 2.1 e 2.2, níveis A e AA) em 10 páginas, com os `<details>` abertos e animações reduzidas. **Reprova só em violações sérias ou críticas**; moderadas e leves viram aviso |
 
 O que ela cobra de quem mexe nas páginas (medido em 26/12/2026 num celular em 4G com CPU 4x mais lenta):
@@ -116,6 +116,10 @@ O que ela cobra de quem mexe nas páginas (medido em 26/12/2026 num celular em 4
   tela. Para mostrar que a próxima página está vindo existe a barra de progresso do link.
 - **Links internos com `@/components/Link`**, não `next/link` (o eslint cobra). Ele não pré-carrega
   páginas, que aqui são montadas a cada visita: só abrir a vitrine fazia 22 pedidos ao servidor.
+- **Nenhuma página espera um serviço externo.** As contas das usinas vêm da
+  [análise publicada](#análise-publicada); o que muda a toda hora (clima, cotação, blockchain) o
+  navegador busca depois, com o espaço já reservado. Com o servidor frio, a página inicial esperava
+  3 s por NASA, PVGIS, IBGE e Banco Central.
 - **Fotos fixas prontas** com `npm run imagens` ([imagens.md](imagens.md)). Com a foto convertida na
   hora, a página inicial publicada terminava de carregar em 4,6 s no computador e 1,9 s no celular,
   contra 0,5 a 1 s das outras.
@@ -140,14 +144,34 @@ Garantias da suíte:
   **pulados com o motivo**; numa página, 1102 é sempre falha (o visitante veria o erro). Detalhes em
   [cloudflare.md](cloudflare.md).
 
-## Captação de investidores (`tests-worker/`)
+## No motor da Cloudflare (`tests-worker/`)
 
-`npm run test:worker` faz o caminho inteiro do contato no pacote que vai para a Cloudflare, com um KV
-de verdade em memória: o formulário grava (sem o e-mail aparecer na chave), o pedido repetido não
+`npm run test:worker` roda dois arquivos no pacote que vai para a Cloudflare. **Nada sai para a
+internet**: os pedidos a serviços externos são interceptados e conferidos pelo teste.
+
+**Captação de investidores** (`captacao.test.ts`), com um KV de verdade em memória: o formulário grava (sem o e-mail aparecer na chave), o pedido repetido não
 duplica, o e-mail de confirmação sai uma vez só e no máximo 3 por dia para o mesmo endereço, o link
 confirma, o painel e o CSV mostram o contato, "apagar meus dados" apaga e `/api/interesse/saude` diz se
-a base responde. **Nada sai para a internet**: os pedidos a serviços externos são interceptados e
-conferidos pelo teste. Os detalhes da captação estão em [captacao.md](captacao.md).
+a base responde. Os detalhes da captação estão em [captacao.md](captacao.md).
+
+**Análise publicada** (`analise.test.ts`), com o servidor frio e todos os serviços externos fora do
+ar: as páginas do funil abrem sem um único pedido externo, e página, arquivo de dados e os dois PDFs
+trazem o mesmo SHA-256.
+
+### Análise publicada
+
+A geração, a TIR e o resto das contas de cada usina são calculados **uma vez por publicação**, no
+último passo do `cf:build` (`scripts/analises/gerar.mjs`), com as fontes daquele momento. O resultado
+e os PDFs vão prontos no pacote, com data. É isso que faz o código da página ser o mesmo do arquivo
+baixado e que tira a espera pelas fontes de quem visita (`src/lib/publishedAnalysis.ts`).
+
+- **Vence em 30 dias.** Depois disso o site volta a calcular na hora, como faz fora da Cloudflare: mais
+  lento, e no plano Free com parte das fontes no valor de referência. A publicação de segunda-feira
+  renova a análise mesmo sem mudança no código (o agendamento só vale com o workflow no `main`).
+- **Fonte fora do ar não impede a publicação.** O log do `cf:build` mostra o aviso "análise publicada:
+  sem resposta de …": aquele item sai com o valor de referência (`src/lib/sources/defaults.ts`),
+  marcado assim na página e no PDF. Rode o workflow de novo mais tarde para trocá-lo pelo do dia.
+- Usina com contrato na blockchain tem o PDF feito na hora, porque ele leva a captação do momento.
 
 ## Como ler uma falha
 
@@ -176,6 +200,7 @@ conferidos pelo teste. Os detalhes da captação estão em [captacao.md](captaca
 | `violações sérias/críticas (axe)` | regra do axe, impacto, link de ajuda e os seletores dos elementos; o JSON completo vai anexado ao teste (`axe.json`) |
 | `HTTP de <rota> (corpo: …)` | a página não respondeu 200; o trecho do corpo ajuda (`error code: 1102` é o limite de CPU do Workers Free) |
 | `captação: o Worker publicado não guarda os contatos no KV` | o site foi ao ar sem a base de contatos: confira `kv_namespaces` (binding `LEADS`) em `wrangler.jsonc` e se o namespace existe na conta |
+| `impressão digital: o SHA-256 da página, do arquivo e do PDF não é o mesmo` | os três saíram de análises diferentes: veja se o `cf:build` terminou com "análise publicada: 7 usinas…" e se `analises/` foi no pacote (`.open-next/assets/`) |
 | `conteúdo visível já na primeira pintura (sem JavaScript)` | alguma parte principal voltou a chegar escondida: procure `<Suspense>` ou `loading.tsx` novos na página |
 | `pré-carregamento de links` | um link usa `next/link` direto ou `prefetch`: troque por `@/components/Link` |
 | `Cache-Control de /_next/static/…` | o `public/_headers` não foi no pacote: o navegador reconferiria cada arquivo a cada página |
@@ -241,13 +266,14 @@ monitor é um job curto de hora em hora — a cada 30 minutos ele sozinho gastar
 | Monitor (uptime) | 1 min (2 numa hora com queda, pelas novas tentativas) | 24 × 31 = 744 | **≈ 744** |
 | Regressão — rotina (seg. a sáb.) | ≈ 10–12 min | ≈ 26 | **≈ 260–310** |
 | Regressão — completa (domingo) | ≈ 14–17 min | ≈ 4–5 | **≈ 60–80** |
-| **Subtotal agendado** | | | **≈ 1.060–1.140** |
+| Cloudflare (espelho) — segunda-feira | ≈ 4 min | ≈ 4–5 | **≈ 16–20** |
+| **Subtotal agendado** | | | **≈ 1.080–1.160** |
 | UFV Invest (push) | ≈ 8 min (4 jobs, cada um arredondado) | por push | — |
 | Cloudflare (espelho) | ≈ 4 min | por push no branch publicado | — |
 
 Os números dos workflows de push vêm das execuções recentes (dez/2026), em runners de repositório
 público, que têm 4 núcleos; no privado o runner padrão tem 2, então conte com algo como 1,5× nos
-passos de CPU (as estimativas da regressão já consideram 2 núcleos). No Free sobram ≈ 860–940 minutos
+passos de CPU (as estimativas da regressão já consideram 2 núcleos). No Free sobram ≈ 840–920 minutos
 para os pushes: um push no branch publicado dispara os dois workflows de push (≈ 12 min hoje,
 ≈ 17–20 min com 2 núcleos), ou seja, cerca de 45–55 pushes por mês. Se apertar: espaçar o monitor
 (`23 */2 * * *` = 372 min/mês), rodar a rotina em dias alternados ou deixar o job `e2e` do push só

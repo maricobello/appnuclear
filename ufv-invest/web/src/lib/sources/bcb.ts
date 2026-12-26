@@ -1,8 +1,10 @@
 /**
  * Banco Central do Brasil — séries do SGS e expectativas do Relatório Focus (API Olinda/OData).
  *
- *  - SGS: https://api.bcb.gov.br/dados/serie/bcdata.sgs.{código}/dados/ultimos/1?formato=json
+ *  - SGS: https://api.bcb.gov.br/dados/serie/bcdata.sgs.{código}/dados?formato=json&dataInicial=…&dataFinal=…
  *    ⇒ [{ "data": "dd/mm/aaaa", "valor": "14.90" }] — o valor pode vir com vírgula ou ponto.
+ *    O atalho `/dados/ultimos/1` não serve: para a Selic e o CDI o servidor responde 304 sem corpo, e
+ *    a meta Selic é publicada até a próxima reunião do Copom, ou seja, o "último" ponto está no futuro.
  *  - Focus: ExpectativasMercadoAnuais (IPCA) ⇒ mediana para o ano de referência mais distante.
  */
 import { z } from "zod";
@@ -21,21 +23,30 @@ export const SGS_SERIES = {
 } as const;
 export type SgsKey = keyof typeof SGS_SERIES;
 
-export function sgsUrl(code: number): string {
-  return `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${code}/dados/ultimos/1?formato=json`;
+/** Janela da consulta: a série mensal (IPCA) tem o ponto mais novo datado de até uns 70 dias atrás. */
+const SGS_WINDOW_DAYS = 120;
+
+/** Pontos da série nos últimos meses, até hoje (data de Brasília) */
+export function sgsUrl(code: number, now: Date = new Date()): string {
+  const day = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" });
+  const from = new Date(now.getTime() - SGS_WINDOW_DAYS * 86_400_000);
+  return `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${code}/dados?formato=json&dataInicial=${day(from)}&dataFinal=${day(now)}`;
 }
 
 export const sgsSchema = z
   .array(z.looseObject({ data: z.string(), valor: z.union([z.string(), z.number()]) }))
   .min(1);
 
-/** Último ponto da série (o array vem em ordem cronológica) */
+/** Ponto mais recente da série (o BCB nem sempre devolve em ordem cronológica) */
 export function parseSgsLatest(rows: z.infer<typeof sgsSchema>): { value: number; date: string } {
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const v = parseDecimal(rows[i].valor);
-    if (v !== undefined) return { value: v, date: brDateToIso(rows[i].data) };
+  let last: { value: number; date: string } | undefined;
+  for (const r of rows) {
+    const value = parseDecimal(r.valor);
+    const date = brDateToIso(r.data);
+    if (value !== undefined && (!last || date > last.date)) last = { value, date };
   }
-  throw new SourceError("schema", "série SGS sem valor numérico");
+  if (!last) throw new SourceError("schema", "série SGS sem valor numérico");
+  return last;
 }
 
 export type SourcedValue =
@@ -44,7 +55,7 @@ export type SourcedValue =
 
 export async function fetchSgs(key: SgsKey, opts: SourceOptions = {}): Promise<SourcedValue> {
   const { code, name } = SGS_SERIES[key];
-  const url = sgsUrl(code);
+  const url = sgsUrl(code, opts.now?.());
   try {
     const res = await fetchJson(url, sgsSchema, { timeoutMs: BCB_TIMEOUT_MS, revalidateSec: BCB_REVALIDATE_SEC, ...opts });
     const { value, date } = parseSgsLatest(res.data);

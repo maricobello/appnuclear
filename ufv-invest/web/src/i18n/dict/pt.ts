@@ -1346,9 +1346,10 @@ export const pt = {
       "lead": "Equipamentos, local, fontes de dados e premissas do modelo — para quem quer conferir cada número."
     },
     "doc": {
-      "lead": "Relatórios gerados na hora a partir desta análise, com impressão digital verificável.",
+      "lead": "Relatórios feitos a partir desta análise, com impressão digital verificável.",
       "hashTitle": "Impressão digital desta análise",
       "hashD": "O JSON canônico vai anexado aos PDFs e reproduz este SHA-256: se um número mudar, o hash muda.",
+      "hashDate": "Análise de {d}. A página, o arquivo de dados e os PDFs usam a mesma.",
       "verify": "Verificar a autenticidade de um relatório →"
     }
   },

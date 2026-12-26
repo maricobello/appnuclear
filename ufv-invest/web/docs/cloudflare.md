@@ -17,7 +17,7 @@ são ligados por variáveis de ambiente; sem nenhuma delas o app se comporta exa
 | Turnstile | ligado na Vercel: widget Managed para `ufv-invest.vercel.app`; site key pública `0x4AAAAAAGtnHMH4pHFVGv46` e secret em Production |
 | Web Analytics | ligado na Vercel: site `ufv-invest.vercel.app`, `NEXT_PUBLIC_CF_BEACON_TOKEN` em Production/Preview |
 | Workers (espelho) | `aferi-capital.matheusricobello.workers.dev`, publicado pelo workflow a cada push (segredo `CLOUDFLARE_API_TOKEN` no GitHub) |
-| Limite de CPU do espelho | **o Workers Free não aguenta o site; ligue o Workers Paid (US$ 5/mês) antes de divulgar.** O Free dá 10 ms de CPU por pedido e uma página já aquecida gasta 16–48 ms (a primeira de cada instância, centenas). Medido em 26/12/2026 com um único navegador percorrendo o espelho: 12 de 48 aberturas de página caíram com `error code: 1102`, enquanto o mesmo pacote no workerd local passou em tudo. Rotas pesadas (PDF, ~600–850 ms; `/api/saude`) pioram o quadro: a instância interrompida no meio da carga passa a responder errado (405, 500) para o próximo visitante. Por isso, no Free, o monitor não pede `/api/saude`, a suíte ao vivo não abre o espelho e o smoke do deploy aceita o 1102 só nessas duas rotas. Depois de contratar (painel → Workers & Pages → Plans), crie a variável de repositório `CF_WORKERS_PLANO=paid` (GitHub → Settings → Secrets and variables → Actions → Variables): tudo volta a ser exigido e verificado |
+| Limite de CPU do espelho | **o Workers Free não aguenta o site; ligue o Workers Paid (US$ 5/mês) antes de divulgar.** O Free dá 10 ms de CPU por pedido e uma página já aquecida gasta 16–48 ms (a primeira de cada instância, centenas). Medido em 26/12/2026 com um único navegador percorrendo o espelho: 12 de 48 aberturas de página caíram com `error code: 1102`, enquanto o mesmo pacote no workerd local passou em tudo. Rotas pesadas (`/api/saude`) pioram o quadro: a instância interrompida no meio da carga passa a responder errado (405, 500) para o próximo visitante. Por isso, no Free, o monitor não pede `/api/saude`, a suíte ao vivo não abre o espelho e o smoke do deploy aceita o 1102 só nela e na conferência da página da usina. Depois de contratar (painel → Workers & Pages → Plans), crie a variável de repositório `CF_WORKERS_PLANO=paid` (GitHub → Settings → Secrets and variables → Actions → Variables): tudo volta a ser exigido e verificado |
 
 Links do painel usam o formato `https://dash.cloudflare.com/?to=/:account/...`: a Cloudflare troca
 `:account` e `:zone` pela conta/zona selecionada.
@@ -121,12 +121,13 @@ no `package.json` e o workflow manual `.github/workflows/cloudflare.yml`.
 
 ### Limitações conhecidas (e solução proposta)
 
-1. **PDFs no Worker — resolvido.** No Worker não há sistema de arquivos, então o `npm run cf:build`
-   copia as fontes Geist para `public/report-fonts/` (`scripts/cloudflare/copiar-fontes.mjs`) e
-   `loadFontBytes` (`src/lib/report/index.ts`) as lê pelo binding `ASSETS` quando o `readFile`
-   falha — sem rede e sem aumentar o bundle. Verificado no workerd local: `/api/usinas/<slug>/relatorio`
-   e `/api/usinas/carteira/relatorio?modo=demo` devolvem 200 com PDF válido. Na Vercel nada muda.
-   **No Workers Free o PDF estoura o limite de 10 ms de CPU** (`error code: 1102`); veja a tabela do topo.
+1. **PDFs no Worker — resolvido.** Os relatórios das usinas e o da carteira de demonstração já vão
+   prontos no pacote (`.open-next/assets/analises/`, ver
+   [Análise publicada](qualidade.md#análise-publicada)): a rota só entrega o arquivo. Os que dependem do
+   momento (carteira de quem está conectado, usina com contrato na blockchain, análise vencida) são
+   feitos na hora, com ~600–850 ms de CPU: **esses precisam do Workers Paid**. No Worker não há
+   sistema de arquivos, então o `npm run cf:build` copia as fontes Geist para `public/report-fonts/`
+   (`scripts/cloudflare/copiar-fontes.mjs`) e o gerador as lê pelo binding `ASSETS`. Na Vercel nada muda.
 2. **`proxy.ts` (middleware em Node)**: o OpenNext avisa que o suporte a middleware Node na Cloudflare
    é experimental. Funcionou no teste local (CSP/nonce corretos); acompanhe os avisos a cada atualização.
 3. **Estado em memória por isolate** (rate limit, nonce usado, revogação de sessão, KYC de
@@ -169,11 +170,13 @@ Domains & Routes → *Add Custom Domain* (o domínio precisa estar na Cloudflare
 ### Workflow do GitHub (`.github/workflows/cloudflare.yml`)
 
 - Disparo **automático** a cada push no branch de desenvolvimento que mexa em `ufv-invest/web/**`
-  (publica em `https://aferi-capital.matheusricobello.workers.dev`) e **manual** (Actions →
+  (publica em `https://aferi-capital.matheusricobello.workers.dev`), **toda segunda-feira** (o mesmo
+  branch, para renovar a análise das usinas; só depois que o workflow estiver no `main`) e **manual** (Actions →
   *Cloudflare (espelho)* → *Run workflow*), modo `preview` (`opennextjs-cloudflare upload`: nova
   versão com URL própria, sem trocar a produção) ou `producao`. Sem o segredo `CLOUDFLARE_API_TOKEN`
   nada é publicado e o job falha com o motivo.
-- Usa `npm run cf:build` (copia as fontes dos PDFs para os assets antes do build OpenNext).
+- Usa `npm run cf:build`: copia as fontes dos PDFs para os assets, faz o build OpenNext e calcula a
+  [análise publicada](qualidade.md#análise-publicada) com os PDFs prontos.
 - **Logs sem dados de visitante** (`observability` no `wrangler.jsonc`): o registro por acesso fica
   desligado (guardaria IP, cidade, navegador e cookies) e a query das URLs é removida (os links de
   confirmar e apagar cadastro levam um token). Sobram os avisos que o próprio app escreve; erros e

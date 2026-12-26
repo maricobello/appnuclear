@@ -72,7 +72,7 @@ export function renderCover(ctx: ReportContext): void {
   l.roundRect(qx, qy, qrBox, qrBox, 5, { fill: C.white });
   if (ctx.qr) l.image(ctx.qr, qx + 7, qy + 7, qrBox - 14, qrBox - 14);
   l.link(qx, qy, qrBox, qrBox, ctx.plantUrl);
-  l.text("Página da usina (dados ao vivo)", qx - 10, qy + qrBox + 12, { font: "semibold", size: 6.6, color: C.heroText, align: "center", width: qrBox + 20 });
+  l.text("Página da usina", qx - 10, qy + qrBox + 12, { font: "semibold", size: 6.6, color: C.heroText, align: "center", width: qrBox + 20 });
   const urlLines = l.wrap(displayUrl(ctx.plantUrl), "regular", 6.2, qrBox + 30).slice(0, 2);
   urlLines.forEach((ln, i) => {
     l.text(ln, qx - 15, qy + qrBox + 22 + i * 8, { size: 6.2, color: C.amber, align: "center", width: qrBox + 30 });

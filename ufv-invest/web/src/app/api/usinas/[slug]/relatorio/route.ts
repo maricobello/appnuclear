@@ -2,8 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getPlantAnalysis } from "@/lib/analysis";
 import { readOnChainState } from "@/lib/web3/server";
 import { rateLimit } from "@/lib/rateLimit";
-import { defaultReportId, loadFontBytes, parseReportVariant, renderAuditReport } from "@/lib/report";
+import { publishedPdf } from "@/lib/publishedAnalysis";
+import { defaultReportId, parseReportVariant, renderAuditReport } from "@/lib/report";
 import { siteUrl } from "@/lib/web3/chains";
+import { plantContracts } from "@/lib/web3/deployments";
 
 export const maxDuration = 60;
 
@@ -21,13 +23,30 @@ const PDF_TTL_MS = 15 * 60_000;
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/usinas/[slug]/relatorio">) {
   const limited = await rateLimit(req, "report", 10, 60_000);
   if (limited) return limited;
-  // fontes antes dos dados (teto de subrequisições da Cloudflare; ver rota da carteira)
-  loadFontBytes().catch(() => {});
   const { slug } = await ctx.params;
   const analysis = await getPlantAnalysis(slug);
   if (!analysis) return NextResponse.json({ error: "usina não encontrada" }, { status: 404 });
 
   const variant = parseReportVariant(req.nextUrl.searchParams.get("versao"));
+  const respond = (body: BodyInit | null, reportId: string) =>
+    new NextResponse(body, {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="${reportId}-${variant}.pdf"`,
+        "Cache-Control": "private, no-store",
+        "X-Data-Hash": analysis.dataHash,
+        "X-Report-Variant": variant,
+      },
+    });
+
+  // Sem oferta na blockchain, o PDF só depende da análise e já saiu pronto na publicação. Com contrato,
+  // ele leva a captação do momento e é feito na hora.
+  if (!plantContracts(slug)) {
+    const reportId = defaultReportId(analysis, new Date(analysis.generatedAt));
+    const ready = await publishedPdf(`${reportId}-${variant}.pdf`);
+    if (ready) return respond(ready.body, reportId);
+  }
+
   const cacheKey = `${slug}:${variant}`;
   let entry = pdfCache.get(cacheKey);
   if (!entry || entry.dataHash !== analysis.dataHash || Date.now() - entry.at > PDF_TTL_MS) {
@@ -37,14 +56,5 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/usinas/[slug
     entry = { at: Date.now(), dataHash: analysis.dataHash, reportId, bytes };
     pdfCache.set(cacheKey, entry);
   }
-  const { reportId, bytes: pdf } = entry;
-  return new NextResponse(Buffer.from(pdf), {
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${reportId}-${variant}.pdf"`,
-      "Cache-Control": "private, no-store",
-      "X-Data-Hash": analysis.dataHash,
-      "X-Report-Variant": variant,
-    },
-  });
+  return respond(Buffer.from(entry.bytes), entry.reportId);
 }

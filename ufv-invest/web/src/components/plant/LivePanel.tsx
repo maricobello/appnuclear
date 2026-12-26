@@ -7,22 +7,26 @@ import { SourceDot } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { ForecastChart } from "./Charts";
 
-/** Condições "agora" na usina (estimativa pelo modelo a partir do tempo previsto) e previsão de geração. */
-export function LivePanel({ slug, initial, acKW, municipio }: { slug: string; initial: LiveConditions | null; acKW: number; municipio: string }) {
+/**
+ * Condições "agora" na usina (estimativa pelo modelo a partir do tempo previsto) e previsão de geração.
+ * O navegador busca depois: a página não espera o serviço de clima para abrir.
+ */
+export function LivePanel({ slug, acKW, municipio }: { slug: string; acKW: number; municipio: string }) {
   const { d, t, f } = useT();
   const x = d.pd.live;
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ["live", slug],
     queryFn: async () => {
       const r = await fetch(`/api/usinas/${slug}/ao-vivo`);
       if (!r.ok) throw new Error(String(r.status));
       return (await r.json()) as LiveConditions | null;
     },
-    initialData: initial,
     refetchInterval: 10 * 60_000,
     staleTime: 5 * 60_000,
   });
 
+  // mesma altura do painel pronto (no celular os dois quadros ficam empilhados), para a página não pular
+  if (isPending) return <div role="status" aria-label={d.common.loading} className="h-[600px] animate-pulse rounded-xl bg-surface-2 min-[420px]:h-[454px]" />;
   if (!data) {
     return <p className="text-[14px] text-muted">{x.unavailable}</p>;
   }

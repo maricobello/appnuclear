@@ -25,6 +25,8 @@ describe("fetchJson", () => {
     expect(r.url).toBe(URL_A);
     const init = mock.calls[0].init!;
     expect((init.headers as Record<string, string>)["User-Agent"]).toBe(USER_AGENT);
+    // identificação genérica: as fontes não precisam saber quem somos
+    expect(USER_AGENT).not.toMatch(/https?:|github|@/i);
     expect(init.signal).toBeInstanceOf(AbortSignal);
     expect(init.next).toEqual({ revalidate: 3600 });
   });

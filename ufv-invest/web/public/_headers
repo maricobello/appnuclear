@@ -6,3 +6,7 @@
 # o nome destes arquivos muda quando o conteúdo muda: podem ficar guardados por um ano
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
+
+# análise publicada (scripts/analises/gerar.mjs): os buscadores devem levar à página da usina, não ao arquivo
+/analises/*
+  X-Robots-Tag: noindex

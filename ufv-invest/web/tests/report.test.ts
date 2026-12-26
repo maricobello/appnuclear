@@ -85,7 +85,6 @@ describe("fixture de análise", () => {
     expect(f.benchmarks.length).toBeGreaterThanOrEqual(4);
     const statuses = new Set(a.provenance.map((p) => p.status));
     expect(statuses.has("live") && statuses.has("fallback")).toBe(true);
-    expect(a.live?.forecast.length).toBeGreaterThan(0);
     expect(a.dataHash).toMatch(/^[0-9a-f]{64}$/);
   });
 
@@ -114,14 +113,12 @@ describe("canonicalAnalysisJson", () => {
     expect(canonicalAnalysisJson(reordered)).toBe(canonicalAnalysisJson(analysisFixture));
   });
 
-  it("exclui live, generatedAt e dataHash; muda quando um dado estável muda", () => {
+  it("exclui generatedAt e dataHash; muda quando um dado estável muda", () => {
     const base = canonicalAnalysisJson(analysisFixture);
     const a = clone(analysisFixture);
     a.generatedAt = "2030-01-01T00:00:00Z";
     a.dataHash = "0".repeat(64);
-    a.live = null;
     expect(canonicalAnalysisJson(a)).toBe(base);
-    expect(base).not.toMatch(/"live":/);
     expect(base).not.toMatch(/"generatedAt":/);
     expect(base).not.toMatch(/"dataHash":/);
     a.finance.irrNominalPct += 0.01;
@@ -214,7 +211,6 @@ describe("renderAuditReport — versão completa", () => {
   it("tolera dados opcionais ausentes", async () => {
     const a = clone(analysisFixture);
     a.pvgis = null;
-    a.live = null;
     delete a.generation.crossCheck;
     delete a.resource.annualSeries;
     delete a.resource.monthly.dhiKWhM2Day;

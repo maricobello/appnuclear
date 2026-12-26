@@ -1348,9 +1348,10 @@ export const es: Dict = {
       "lead": "Equipos, ubicación, fuentes de datos y premisas del modelo, para quien quiere verificar cada número."
     },
     "doc": {
-      "lead": "Informes generados al momento a partir de este análisis, con huella verificable.",
+      "lead": "Informes hechos a partir de este análisis, con huella verificable.",
       "hashTitle": "Huella de este análisis",
       "hashD": "El JSON canónico va adjunto a los PDF y reproduce este SHA-256: si cambia un número, cambia el hash.",
+      "hashDate": "Análisis del {d}. La página, el archivo de datos y los PDF usan el mismo.",
       "verify": "Verificar la autenticidad de un informe →"
     }
   },

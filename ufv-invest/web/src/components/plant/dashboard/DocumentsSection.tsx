@@ -7,7 +7,7 @@ import { DashSection } from "./Section";
 
 /** Documentos gerados a partir desta análise + verificação da impressão digital (SHA-256). */
 export async function DocumentsSection({ a, index }: { a: PlantAnalysis; index: string }) {
-  const { d, locale } = await getT();
+  const { d, t, f, locale } = await getT();
   const pg = d.pg;
   const slug = a.plant.slug;
   const docs = [
@@ -39,6 +39,7 @@ export async function DocumentsSection({ a, index }: { a: PlantAnalysis; index: 
           </div>
           <p className="mt-1 text-[13px] text-ink-2">{d.pd.doc.hashD}</p>
           <code className="mt-3 block break-all rounded-lg border border-line bg-surface-2 px-3 py-2 font-mono text-[11px] text-ink-2">{a.dataHash}</code>
+          <p className="mt-2 text-[12px] text-muted">{t(d.pd.doc.hashDate, { d: f.date(a.generatedAt, true) })}</p>
           <Link href="/verificar" className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-good hover:underline">
             {d.pd.doc.verify}
           </Link>

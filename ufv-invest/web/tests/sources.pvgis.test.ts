@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { getPlant } from "@/data/plants";
 import { clearSourceCache } from "@/lib/sources/http";
 import { getPvgisCrossCheck, parsePvgis, pvgisResponseSchema, pvgisSystemLossPct, pvgisUrl } from "@/lib/sources/pvgis";
-import { clone, createMockFetch, fixture, hang, json, route, status } from "./fixtures/sources/mock-fetch";
+import { clone, createMockFetch, fixture, hang, json, route, status, text } from "./fixtures/sources/mock-fetch";
 
 const fixedPlant = getPlant("ufv-janauba-1")!;
 const trackerPlant = getPlant("ufv-bom-jesus-da-lapa-1")!;
@@ -108,6 +108,13 @@ describe("getPvgisCrossCheck", () => {
     expect(r!.provenance.name).toContain("PVGIS-ERA5");
     expect(r!.provenance.note).toContain("SARAH3 indisponível (HTTP 400 — Location not covered");
     expect(r!.provenance.note).toContain("seguidor");
+  });
+
+  it("SARAH3 devolve texto em vez de JSON ⇒ repete com ERA5, e a nota diz o que veio", async () => {
+    const mock = createMockFetch([route(SARAH, text("<html><body>Request Rejected</body></html>")), route(ERA5, json(fixture("pvgis-pvcalc-tracker.json")))]);
+    const r = await getPvgisCrossCheck(trackerPlant, { fetchImpl: mock, backoffMs: 0 });
+    expect(r?.annualKWhPerKWp).toBe(2031.19);
+    expect(r!.provenance.note).toContain("SARAH3 indisponível (resposta não é JSON válido — Request Rejected)");
   });
 
   it("resposta sem o bloco esperado ⇒ tenta ERA5; se também falhar ⇒ null", async () => {

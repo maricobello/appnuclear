@@ -4,7 +4,7 @@
  */
 export * from "./types";
 export { advisorMarketFrom, advisorPlantFromAnalysis, satelliteGenerationCheck } from "./plant";
-export { demoPortfolio, demoAsOf, DEMO_PLAN } from "./demo";
+export { demoPortfolio, demoAsOf, demoReport, DEMO_PLAN } from "./demo";
 export {
   BAND_LABEL,
   DEMO_DISCLAIMER,

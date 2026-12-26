@@ -1348,9 +1348,10 @@ export const en: Dict = {
       "lead": "Equipment, site, data sources and model assumptions — for those who want to check every number."
     },
     "doc": {
-      "lead": "Reports generated on the fly from this analysis, with a verifiable fingerprint.",
+      "lead": "Reports made from this analysis, with a verifiable fingerprint.",
       "hashTitle": "This analysis’s fingerprint",
       "hashD": "The canonical JSON is attached to the PDFs and reproduces this SHA-256: if any number changes, the hash changes.",
+      "hashDate": "Analysis dated {d}. The page, the data file and the PDFs all use it.",
       "verify": "Verify a report’s authenticity →"
     }
   },

@@ -423,7 +423,6 @@ export interface PlantAnalysis {
   generation: GenerationResult;
   market: MarketRates;
   finance: FinancialResult;
-  live?: LiveConditions | null;
   provenance: Provenance[];
   /** SHA-256 (hex) do JSON canônico das entradas e resultados — impresso no PDF e ancorável on-chain */
   dataHash: string;

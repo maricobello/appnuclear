@@ -71,7 +71,6 @@ export function allProvenance(a: PlantAnalysis): Provenance[] {
     ...(a.location?.provenance ?? []),
     ...(a.market?.provenance ?? []),
     ...(a.pvgis?.provenance ? [a.pvgis.provenance] : []),
-    ...(a.live?.provenance ? [a.live.provenance] : []),
   ];
   const seen = new Set<string>();
   return list.filter((p) => {

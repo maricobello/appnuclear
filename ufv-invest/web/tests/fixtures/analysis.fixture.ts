@@ -13,7 +13,6 @@ import { canonicalAnalysisJson } from "@/lib/report/canonical";
 import type {
   Benchmark,
   CashFlowYear,
-  LiveConditions,
   LocationInfo,
   LossWaterfallItem,
   MarketRates,
@@ -297,13 +296,6 @@ export function buildAnalysisFixture(slugOrPlant: string | Plant = "ufv-janauba-
     "error",
     2,
     "Tempo esgotado (8 s); usada a tarifa do catálogo da usina",
-  );
-  const pForecast = prov(
-    "open-meteo-forecast",
-    "Open-Meteo — previsão horária (GHI, GTI, nebulosidade)",
-    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=shortwave_radiation,global_tilted_irradiance,temperature_2m,cloud_cover&tilt=${tech.tiltDeg}&azimuth=180&timezone=America%2FSao_Paulo&forecast_days=7`,
-    "live",
-    0,
   );
 
   // ── recurso solar (NASA POWER "ao vivo": pequena perturbação determinística do fallback) ──
@@ -618,30 +610,6 @@ export function buildAnalysisFixture(slugOrPlant: string | Plant = "ufv-janauba-
     provenance: [pIbge, pIbgePop, pIbgePib, pElev],
   };
 
-  // ── condições ao vivo ──
-  const live: LiveConditions = {
-    time: at,
-    ghiWm2: 642,
-    poaWm2: 668,
-    tempC: 29.8,
-    cloudCoverPct: 22,
-    isDay: true,
-    estimatedPowerKW: r0(Math.min(tech.acKW, tech.dcKWp * 0.668 * 0.81)),
-    forecast: Array.from({ length: 7 }, (_, i) => {
-      const g = r2(ghi[9] * (0.86 + 0.18 * Math.abs(Math.sin(i * 1.3 + 0.5))));
-      const p = r2(g * poaFactor(9));
-      return {
-        date: `2026-10-${String(4 + i).padStart(2, "0")}`,
-        ghiKWhM2: g,
-        poaKWhM2: p,
-        energyMWh: r1((p * tech.dcKWp * (generation.performanceRatioPct / 100)) / 1000),
-        tempMaxC: r1(tempMax[9] + 1.2 * Math.sin(i)),
-        cloudCoverPct: r0(18 + 30 * Math.abs(Math.cos(i * 1.3 + 0.5))),
-      };
-    }),
-    provenance: pForecast,
-  };
-
   const analysis: PlantAnalysis = {
     plant,
     generatedAt: at,
@@ -662,8 +630,7 @@ export function buildAnalysisFixture(slugOrPlant: string | Plant = "ufv-janauba-
     generation,
     market,
     finance,
-    live,
-    provenance: [pNasa, pNasaAnnual, pPvgis, pIbge, pIbgePop, pIbgePib, pElev, pSelic, pCdi, pIpca, pFocus, pNtnb, pFx, pCrypto, pAneel, pForecast],
+    provenance: [pNasa, pNasaAnnual, pPvgis, pIbge, pIbgePop, pIbgePib, pElev, pSelic, pCdi, pIpca, pFocus, pNtnb, pFx, pCrypto, pAneel],
     dataHash: "",
   };
   analysis.dataHash = sha256Hex(canonicalAnalysisJson(analysis));

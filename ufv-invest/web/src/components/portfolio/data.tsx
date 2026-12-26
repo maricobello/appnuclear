@@ -8,6 +8,7 @@ import { plantTokenAbi, offeringAbi } from "@/lib/web3/abi";
 import { TARGET_CHAIN_ID } from "@/lib/web3/chains";
 import { networkDeployment, plantContracts } from "@/lib/web3/deployments";
 import { demoAsOf, demoPortfolio } from "@/lib/advisor/demo";
+import { useUsdtBrl } from "@/lib/invest/useUsdtBrl";
 import { useNowSec } from "@/lib/useNow";
 
 /**
@@ -43,6 +44,9 @@ export type Tx = {
   amountBRL: number;
   hash?: string;
 };
+
+/** Evento lido da blockchain, ainda em USDT: vira reais na hora de mostrar, pela cotação do momento. */
+type LogTx = Omit<Tx, "amountBRL"> & { usdt: number };
 
 export type PortfolioData = {
   mode: "onchain" | "demo";
@@ -161,10 +165,10 @@ export function usePortfolio(): PortfolioData {
   const net = networkDeployment();
   const deployed = useMemo(() => items.map((p) => ({ p, c: plantContracts(p.slug) })).filter((x) => x.c), [items]);
   const me = address ?? ZERO;
-  const usdtBrl = items[0]?.usdtBrl ?? 5.5;
+  const usdtBrl = useUsdtBrl(items[0]?.usdtBrl ?? 5.5, isConnected && deployed.length > 0 && !demo);
   const nowSec = useNowSec();
-  // âncora da demonstração (muda uma vez por dia) e instante de referência do relatório
-  const demoDay = demoAsOf(new Date((nowSec || 0) * 1000)).toISOString();
+  // a demonstração fica na data da análise (como no PDF); a carteira real, no minuto atual
+  const demoDay = demoAsOf(new Date(items[0]?.analyzedAt ?? 0)).toISOString();
   const asOf = new Date(Math.floor((nowSec || 0) / 60) * 60_000).toISOString();
   const dec = net.paymentTokenDecimals;
 
@@ -180,13 +184,13 @@ export function usePortfolio(): PortfolioData {
   });
 
   // extrato on-chain (eventos filtrados pelo endereço do investidor)
-  const [logs, setLogs] = useState<{ txs: Tx[]; note: "note1" | "note2" | null; loading: boolean }>({ txs: [], note: null, loading: false });
+  const [logs, setLogs] = useState<{ txs: LogTx[]; note: "note1" | "note2" | null; loading: boolean }>({ txs: [], note: null, loading: false });
   useEffect(() => {
     if (demo || !isConnected || !address || !client || deployed.length === 0) return;
     let alive = true;
     (async () => {
       setLogs((l) => ({ ...l, loading: true }));
-      const out: Tx[] = [];
+      const out: LogTx[] = [];
       let note: "note1" | "note2" | null = null;
       try {
         const latest = await client.getBlockNumber();
@@ -214,7 +218,7 @@ export function usePortfolio(): PortfolioData {
               slug: p.slug,
               plant: p.name,
               cotas: e.cotas,
-              amountBRL: Number(formatUnits(e.amt ?? 0n, dec)) * usdtBrl,
+              usdt: Number(formatUnits(e.amt ?? 0n, dec)),
               hash: e.l.transactionHash ?? undefined,
             });
           }
@@ -228,7 +232,7 @@ export function usePortfolio(): PortfolioData {
     return () => {
       alive = false;
     };
-  }, [demo, isConnected, address, client, deployed, dec, usdtBrl]);
+  }, [demo, isConnected, address, client, deployed, dec]);
 
   return useMemo<PortfolioData>(() => {
     if (demo) return { ...demoData(items, new Date(demoDay)), asOf: demoDay, loading: false, logsNote: null, refetch: () => {} };
@@ -260,7 +264,7 @@ export function usePortfolio(): PortfolioData {
         token: c!.token,
       });
     });
-    const txs = logs.txs;
+    const txs: Tx[] = logs.txs.map(({ usdt, ...tx }) => ({ ...tx, amountBRL: usdt * usdtBrl }));
     return {
       mode: "onchain",
       positions,

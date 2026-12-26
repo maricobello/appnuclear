@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "cf:build": "node scripts/cloudflare/copiar-fontes.mjs && opennextjs-cloudflare build",
+    "cf:build": "node scripts/cloudflare/copiar-fontes.mjs && opennextjs-cloudflare build && node scripts/analises/gerar.mjs",
     "cf:preview": "npm run cf:build && opennextjs-cloudflare preview",
     "cf:deploy": "npm run cf:build && opennextjs-cloudflare deploy",
     "prontuario": "node scripts/prontuario.mjs",
