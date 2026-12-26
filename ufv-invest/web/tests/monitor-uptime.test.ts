@@ -32,7 +32,7 @@ const OK_HTML: Rota = { status: 200, type: "text/html; charset=utf-8", body: "<m
 const SAUDE_OK: Rota = { status: 200, type: "application/json", body: JSON.stringify({ status: "ok", problems: [] }) };
 
 const site = { rotas: new Map<string, Rota>(), acessos: new Map<string, number>() };
-const gh = { issues: [] as Issue[], escritas: [] as string[], autorizacoes: [] as string[], negarEscrita: false, proximo: 100 };
+const gh = { issues: [] as Issue[], deTerceiros: [] as Issue[], escritas: [] as string[], autorizacoes: [] as string[], negarEscrita: false, proximo: 100 };
 
 function siteServer() {
   return http.createServer((req, res) => {
@@ -63,10 +63,12 @@ function githubServer() {
       const body = raw ? JSON.parse(raw) : {};
       if (req.method === "GET" && url.pathname === "/repos/o/r/issues") {
         const abertas = gh.issues.filter((i) => i.state === "open").map((i) => ({ ...i, comments: i.comments.length, user: { login: "github-actions[bot]" } }));
+        const deTerceiros = gh.deTerceiros.map((i) => ({ ...i, comments: i.comments.length, user: { login: "estranho" } }));
         // distrações: um PR e um issue comum com o mesmo texto não podem ser confundidos com o do monitor
         return json(200, [
           { number: 7, title: "PR qualquer", body: "<!-- monitor-uptime -->", state: "open", pull_request: { url: "x" } },
           { number: 8, title: "Monitor: site fora do ar (outro)", body: "sem a marca", state: "open" },
+          ...deTerceiros,
           ...abertas,
         ]);
       }
@@ -76,7 +78,7 @@ function githubServer() {
         return json(201, { number: i.number });
       }
       const m = /^\/repos\/o\/r\/issues\/(\d+)(\/comments)?$/.exec(url.pathname);
-      const issue = m && gh.issues.find((i) => i.number === Number(m[1]));
+      const issue = m && [...gh.deTerceiros, ...gh.issues].find((i) => i.number === Number(m[1]));
       if (issue && req.method === "POST" && m?.[2]) {
         issue.comments.push(body.body);
         return json(201, { id: 1 });
@@ -148,6 +150,7 @@ describe("monitor de disponibilidade (uptime.sh)", () => {
     beforeEach(() => {
       site.rotas.clear();
       site.acessos.clear();
+      gh.deTerceiros = [];
       gh.escritas = [];
       gh.autorizacoes = [];
       gh.negarEscrita = false;
@@ -212,6 +215,30 @@ describe("monitor de disponibilidade (uptime.sh)", () => {
       expect(i.comments.at(-1)).toMatch(/^Site de volta: todas as rotas do espelho responderam/);
       expect(i.comments.at(-1)).toMatch(/cerca de 6\d min/);
       expect(r.saida).toContain(`issue #${i.number} comentado e fechado`);
+    });
+
+    it("issue de terceiro com a marca copiada: não é adotado, comentado nem fechado", async () => {
+      // repositório público: qualquer pessoa abre um issue com qualquer texto no corpo
+      const plantado: Issue = {
+        number: 9,
+        title: "Monitor: site fora do ar",
+        body: "<!-- monitor-uptime -->\n<!-- assinatura: / -->\n<!-- primeira-falha: TEXTO PLANTADO -->",
+        state: "open",
+        created_at: new Date().toISOString(),
+        comments: [],
+      };
+      gh.issues = [];
+      gh.deTerceiros = [plantado];
+      const noAr = await monitor();
+      expect(noAr.codigo, noAr.saida).toBe(0);
+      expect(gh.escritas, "site no ar: nada a fechar").toEqual([]);
+
+      site.rotas.set("/usinas", { status: 500, type: "text/html", body: "erro" });
+      const fora = await monitor();
+      expect(fora.codigo, fora.saida).toBe(0);
+      expect(gh.escritas, "site fora: abre o próprio issue").toEqual(["POST /repos/o/r/issues"]);
+      expect(aberto()[0].body).not.toContain("TEXTO PLANTADO");
+      gh.issues = [];
     });
 
     it("1102 numa rota pesada: aviso no plano free (sem repetir), falha no paid", async () => {

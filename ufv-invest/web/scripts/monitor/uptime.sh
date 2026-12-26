@@ -19,6 +19,8 @@
 #   MONITOR_ESPERA      segundos entre tentativas (15)        MONITOR_TIMEOUT  segundos por pedido (20)
 #   MONITOR_DRY_RUN=1   não escreve no GitHub (mostra o que faria); a leitura dos issues continua
 #   MONITOR_FALHAR_SE_FORA=1  termina com código 2 quando o site está fora (padrão: 0, o alerta é o issue)
+#   MONITOR_AUTOR       login que abre o issue (padrão: github-actions[bot], o dono do GITHUB_TOKEN). Só
+#                       issue deste autor é reconhecido; mude ao rodar fora do Actions com token próprio
 #   GH_TOKEN, GITHUB_REPOSITORY, GITHUB_API_URL, GITHUB_SERVER_URL, GITHUB_RUN_ID (o Actions define)
 # Saída: 0 = verificação feita (mesmo com o site fora); 1 = não conseguiu registrar no GitHub.
 set -uo pipefail
@@ -38,6 +40,7 @@ API="${GITHUB_API_URL:-https://api.github.com}"
 REPO="${GITHUB_REPOSITORY:-}"
 TITULO="Monitor: site fora do ar"
 MARCA="<!-- monitor-uptime -->"
+AUTOR="${MONITOR_AUTOR:-github-actions[bot]}"
 AGORA="$(date -u '+%Y-%m-%d %H:%M UTC')"
 EXECUCAO=""
 if [[ -n "${GITHUB_RUN_ID:-}" && -n "$REPO" ]]; then EXECUCAO="${GITHUB_SERVER_URL:-https://github.com}/$REPO/actions/runs/$GITHUB_RUN_ID"; fi
@@ -185,11 +188,13 @@ marcador() { # nome corpo → valor do comentário <!-- nome: valor -->
   sed -n "s/.*<!-- $1: \(.*\) -->.*/\1/p" <<<"$2" | head -n 1
 }
 
-# o issue do monitor é achado pela marca no corpo (sem depender de rótulo); até 500 issues abertos
+# o issue do monitor é achado pela marca no corpo (sem depender de rótulo) E pelo autor: em repositório
+# público qualquer pessoa pode abrir um issue com a marca copiada, e o monitor não pode comentar com
+# texto dela nem editar ou fechar o issue dela. Procura em até 500 issues abertos.
 ISSUE=""
 for pagina in 1 2 3 4 5; do
   ABERTAS="$(gh_api GET "/repos/$REPO/issues?state=open&per_page=100&page=$pagina")" || erro_api "listar os issues abertos"
-  ISSUE="$(jq -c --arg m "$MARCA" '[.[] | select(.pull_request == null) | select((.body // "") | contains($m))] | sort_by(.number) | first // empty' <<<"$ABERTAS")" || erro_api "ler a lista de issues"
+  ISSUE="$(jq -c --arg m "$MARCA" --arg a "$AUTOR" '[.[] | select(.pull_request == null and .user.login == $a) | select((.body // "") | contains($m))] | sort_by(.number) | first // empty' <<<"$ABERTAS")" || erro_api "ler a lista de issues"
   [[ -n "$ISSUE" || "$(jq 'length' <<<"$ABERTAS")" -lt 100 ]] && break
 done
 NUM=""

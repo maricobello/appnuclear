@@ -168,8 +168,9 @@ O issue **"Monitor: site fora do ar"**:
 | falhou com outro conjunto de rotas | comenta no issue com a tabela nova |
 | tudo respondeu e há issue aberto | comenta "Site de volta", com a duração aproximada, e fecha o issue |
 
-- O issue é reconhecido por uma marca oculta no corpo (`<!-- monitor-uptime -->`), sem depender
-  de rótulo: não apague essa linha ao editar. Enquanto houver um issue aberto, o monitor não abre
+- O issue é reconhecido por uma marca oculta no corpo (`<!-- monitor-uptime -->`) **e** pelo autor
+  (`github-actions[bot]`), sem depender de rótulo: não apague essa linha ao editar. Issue de outra
+  pessoa com a marca copiada é ignorado. Enquanto houver um issue aberto, o monitor não abre
   outro (e duas execuções nunca rodam ao mesmo tempo). Se você fechar o issue com o site ainda
   fora, a próxima verificação abre outro.
 - Para receber e-mail: **Watch** no repositório (pelo menos "Issues"). Quem abre o issue é o
