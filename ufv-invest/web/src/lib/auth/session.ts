@@ -18,7 +18,7 @@ import { signToken, verifyToken } from "./token";
 const isProd = process.env.NODE_ENV === "production";
 export const SESSION_COOKIE = isProd ? "__Host-ufv_session" : "ufv_session";
 export const NONCE_COOKIE = isProd ? "__Host-ufv_nonce" : "ufv_nonce";
-const SESSION_TTL_S = 60 * 60 * 8; // 8 h
+export const SESSION_TTL_S = 60 * 60 * 8; // 8 h (citado em /privacidade)
 
 export interface Session {
   address: Address;

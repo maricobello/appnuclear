@@ -8,6 +8,7 @@ import { track } from "@/lib/analytics";
 import { validateLead } from "@/lib/leadValidation";
 import { firstTouchFields } from "@/lib/leads/attribution";
 import { useTurnstile } from "@/components/security/useTurnstile";
+import { ConsentText } from "./ConsentText";
 
 /**
  * Isca do simulador: "receba esta simulação por e-mail". Só e-mail + autorização (LGPD), usando a
@@ -149,7 +150,7 @@ export function LeadMagnet({ slug, name, cotas, totalBRL, monthlyBRL }: { slug: 
             aria-describedby={bad.includes("aceite") ? `${uid}-aceite-err` : undefined}
             onChange={(e) => e.currentTarget.checked && setBad((b) => b.filter((x) => x !== "aceite"))}
           />
-          {L.consent}
+          <ConsentText text={L.consent} />
         </label>
         {bad.includes("aceite") && (
           <p id={`${uid}-aceite-err`} className="text-[12px] text-critical">

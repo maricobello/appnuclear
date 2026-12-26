@@ -13,7 +13,8 @@ import { getSecurityStore } from "@/lib/rateLimit";
  * Com o store em memória as cotas valem por instância; com Upstash (rateLimit.ts) valem para todas.
  * Ao bater um limite o pedido NÃO falha: fica "pendente" para aprovação manual (contrato da rota mantido).
  */
-const DAY_MS = 24 * 60 * 60_000;
+/** janela das cotas = tempo máximo que um IP fica na memória (citado em /privacidade) */
+export const RELAYER_WINDOW_MS = 24 * 60 * 60_000;
 
 function envInt(name: string, fallback: number): number {
   const raw = process.env[name]?.trim();
@@ -47,11 +48,11 @@ export async function relayerGate(params: { ip: string; wallet: string; balanceW
   const lim = relayerLimits();
   if (params.balanceWei !== null && params.balanceWei < lim.minBalanceWei) return { ok: false, reason: "relayer com saldo baixo — aprovação manual" };
   const store = getSecurityStore();
-  const wallet = await store.increment(`relayer:wallet:${params.wallet.toLowerCase()}`, DAY_MS);
+  const wallet = await store.increment(`relayer:wallet:${params.wallet.toLowerCase()}`, RELAYER_WINDOW_MS);
   if (wallet.count > lim.perWallet) return { ok: false, reason: "limite diário de tentativas desta carteira" };
-  const ip = await store.increment(`relayer:ip:${params.ip}`, DAY_MS);
+  const ip = await store.increment(`relayer:ip:${params.ip}`, RELAYER_WINDOW_MS);
   if (ip.count > lim.perIp) return { ok: false, reason: "limite diário de aprovações automáticas desta rede" };
-  const day = await store.increment(`relayer:day:${new Date().toISOString().slice(0, 10)}`, DAY_MS);
+  const day = await store.increment(`relayer:day:${new Date().toISOString().slice(0, 10)}`, RELAYER_WINDOW_MS);
   if (day.count > lim.perDay) return { ok: false, reason: "limite diário do aprovador automático atingido" };
   return { ok: true };
 }

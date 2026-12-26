@@ -167,6 +167,98 @@ export const en: Dict = {
       "invalid": "This link is invalid or has expired. To request deletion another way, use the Contact us form on the website.",
       "failed": "We couldn’t finish right now. Please try again shortly.",
       "missing": "Open this page through the link in the email."
+    },
+    "privacy": "Privacy notice"
+  },
+  "footer": {
+    "privacy": "Privacy",
+    "tagline": "Monthly income from solar plants.",
+    "platform": "Platform",
+    "company": "Company",
+    "myPortfolio": "My portfolio",
+    "security": "Security and contracts",
+    "verify": "Verify a report",
+    "support": "Support",
+    "disclaimer": "Demo. Returns are projections, not guarantees; you may lose money.",
+    "risks": "Notices and risks"
+  },
+  "priv": {
+    "metaDesc": "What data Aferi Capital uses, why, for how long and how to delete it.",
+    "sub": "What data we use, why, and how to delete it.",
+    "updated": "Updated on {data}",
+    "k1": "To register interest, only your email is required.",
+    "k2": "We don’t sell your data or use advertising cookies.",
+    "k3": "The link at the bottom of our emails deletes your record.",
+    "what": "Data",
+    "why": "Purpose",
+    "basis": "Legal basis",
+    "time": "How long",
+    "forms": {
+      "title": "Interest and contact",
+      "what": "Email and, if you fill them in, name, phone and message. Also the plant, shares, language, date of authorization and where you came from (campaign or referring site).",
+      "why": "To answer your request and, once your email is confirmed, tell you when the offer opens.",
+      "basis": "Your consent (Brazil’s LGPD, art. 7, I).",
+      "time": "{dias} days if the email is not confirmed; {anos} years after the last contact if it is. The record is then deleted automatically."
+    },
+    "wallet": {
+      "title": "Digital wallet",
+      "what": "The wallet’s public address and the signature that proves it is yours. Never the recovery phrase or private key.",
+      "why": "To sign you in, show your shares and record your investments.",
+      "basis": "Contract and the steps before it, at your request (LGPD, art. 7, V).",
+      "time": "The session lasts {horas} hours. What you record on the blockchain is public and permanent: no one can delete it, not even us."
+    },
+    "kyc": {
+      "title": "Identity verification",
+      "what": "Name, CPF or passport, country and email, linked to your wallet. Only the wallet address, country and expiry of the verification go on the blockchain.",
+      "why": "To follow anti-money-laundering rules before any investment.",
+      "basis": "Legal obligation (LGPD, art. 7, II; Brazilian Law 9,613/98).",
+      "timeDemo": "In this demo, only in the server’s memory, with the document masked, until it restarts.",
+      "time": "In a real offer, the law requires keeping it for at least 5 years."
+    },
+    "sec": {
+      "title": "Security and visits",
+      "what": "Your IP address, used only to block bots and abuse. Visits are counted without cookies and without identifying you.",
+      "why": "To protect the site and learn which pages help.",
+      "basis": "Legitimate interest in keeping the site secure (LGPD, art. 7, IX).",
+      "time": "The IP stays in the server’s memory for at most {horas} hours and is not added to your record."
+    },
+    "ck": {
+      "title": "Cookies and browser storage",
+      "sub": "Only what the site needs to work.",
+      "lang": "Remember your language",
+      "login": "Sign in with your wallet",
+      "wallet": "Remember the connected wallet",
+      "flow": "Resume an investment (only shares and step)",
+      "demo": "Remember the demo portfolio",
+      "source": "Know where you came from",
+      "browser": "Until you close the browser",
+      "tab": "Until you close the tab",
+      "off": "Until you leave it"
+    },
+    "share": {
+      "title": "Who receives the data",
+      "sub": "Only those the site needs to work. Some process data outside Brazil.",
+      "cloudflare": "Hosts the site, stores contacts, blocks bots and counts visits.",
+      "resend": "Sends our emails.",
+      "upstash": "Counts requests to block abuse.",
+      "walletconnect": "Connects the site to the wallet on your phone.",
+      "crmName": "Customer service system",
+      "crm": "Organizes replies to contacts.",
+      "kycName": "Verification provider",
+      "kyc": "Checks your name and document.",
+      "chainName": "BNB Chain network",
+      "chain": "The network’s public servers receive your IP and, with a wallet connected, its address."
+    },
+    "rights": {
+      "title": "Your rights",
+      "text": "You can access, correct, export or delete your data and withdraw consent at any time (LGPD, art. 18). We reply within 15 days.",
+      "how": "To delete form data, use the link at the bottom of our emails. For any other request, contact us.",
+      "anpd": "If our reply doesn’t settle it, contact the ANPD, Brazil’s data protection authority."
+    },
+    "ctl": {
+      "title": "Who is responsible for the data",
+      "pending": "Aferi Capital is a demo with no open offer. The legal name, company number (CNPJ) and data protection officer’s contact will be listed here before the first offer.",
+      "dpo": "Data protection officer"
     }
   },
   "common": {
@@ -203,17 +295,6 @@ export const en: Dict = {
     "searchPh": "Search plant or city…",
     "searchBtn": "Search",
     "openMenu": "Open menu"
-  },
-  "footer": {
-    "tagline": "Monthly income from solar plants.",
-    "platform": "Platform",
-    "company": "Company",
-    "myPortfolio": "My portfolio",
-    "security": "Security and contracts",
-    "verify": "Verify a report",
-    "support": "Support",
-    "disclaimer": "Demo. Returns are projections, not guarantees; you may lose money.",
-    "risks": "Notices and risks"
   },
   "lp": {
     "title": "Aferi Capital — The sun, as an asset",

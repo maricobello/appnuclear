@@ -3,14 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Check, ChevronDown } from "lucide-react";
-import { LOCALE_COOKIE, LOCALE_INFO, LOCALES, type Locale } from "@/i18n/config";
+import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE_S, LOCALE_INFO, LOCALES, type Locale } from "@/i18n/config";
 import { useT } from "@/i18n/client";
 import { cx } from "@/components/ui";
 import { Flag } from "./Flag";
 
 /** Guarda a escolha por um ano; o servidor lê o cookie em cada página. */
 function saveLocale(l: Locale) {
-  document.cookie = `${LOCALE_COOKIE}=${l}; path=/; max-age=31536000; samesite=lax`;
+  document.cookie = `${LOCALE_COOKIE}=${l}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE_S}; samesite=lax`;
 }
 
 /** Seletor discreto de idioma: só a bandeira; abre a lista com os nomes nativos. */

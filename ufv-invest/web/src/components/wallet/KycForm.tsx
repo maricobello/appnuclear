@@ -8,6 +8,7 @@ import { useT } from "@/i18n/client";
 import { KYC_COUNTRY_CODES } from "@/lib/countries";
 import { explorerUrl, TARGET_CHAIN_ID } from "@/lib/web3/chains";
 import { shortAddr } from "@/lib/fmt";
+import { ConsentText } from "@/components/conversion/ConsentText";
 import { useTurnstile } from "@/components/security/useTurnstile";
 
 type KycStatus = { status: "nenhum" | "pendente" | "aprovado"; at?: string; nome?: string; docTipo?: "cpf" | "passaporte"; doc?: string; txHash?: string };
@@ -162,7 +163,7 @@ export function KycForm({ verifiedOnChain, onApproved }: { verifiedOnChain: bool
       </div>
       <label className="flex items-start gap-2 text-[13px] text-ink-2">
         <input type="checkbox" required className="mt-1 accent-[var(--brand)]" checked={form.aceite} onChange={(e) => setForm({ ...form, aceite: e.target.checked })} />
-        <span>{k.consent}</span>
+        <ConsentText text={k.consent} />
       </label>
       <div ref={turnstileSlot} />
       {error && <p className="text-[13px] text-critical" role="alert">{error}</p>}

@@ -167,6 +167,98 @@ export const es: Dict = {
       "invalid": "Este enlace no es válido o caducó. Para pedir la eliminación de otra forma, usa el formulario Contáctanos del sitio.",
       "failed": "No fue posible completar ahora. Inténtalo de nuevo en unos instantes.",
       "missing": "Abre esta página desde el enlace del correo."
+    },
+    "privacy": "Aviso de privacidad"
+  },
+  "footer": {
+    "privacy": "Privacidad",
+    "tagline": "Ingresos mensuales con plantas solares.",
+    "platform": "Plataforma",
+    "company": "Institucional",
+    "myPortfolio": "Mi portafolio",
+    "security": "Seguridad y contratos",
+    "verify": "Verificar informe",
+    "support": "Soporte",
+    "disclaimer": "Demostración. La rentabilidad es una proyección, no una garantía; existe riesgo de pérdida.",
+    "risks": "Avisos y riesgos"
+  },
+  "priv": {
+    "metaDesc": "Qué datos usa Aferi Capital, para qué, durante cuánto tiempo y cómo borrarlos.",
+    "sub": "Qué datos usamos, para qué y cómo borrarlos.",
+    "updated": "Actualizado el {data}",
+    "k1": "Para mostrar interés, solo el correo es obligatorio.",
+    "k2": "No vendemos tus datos ni usamos cookies de publicidad.",
+    "k3": "El enlace al pie de nuestros correos borra tu registro.",
+    "what": "Datos",
+    "why": "Para qué",
+    "basis": "Base legal",
+    "time": "Durante cuánto tiempo",
+    "forms": {
+      "title": "Interés y contacto",
+      "what": "Correo y, si los completas, nombre, teléfono y mensaje. También la planta, las participaciones, el idioma, la fecha de la autorización y de dónde llegaste (campaña o sitio que te refirió).",
+      "why": "Responder a tu solicitud y, con el correo confirmado, avisarte cuando se abra la oferta.",
+      "basis": "Tu autorización (LGPD de Brasil, art. 7, I).",
+      "time": "{dias} días sin el correo confirmado; {anos} años después del último contacto, si está confirmado. Al final del plazo, el registro se borra solo."
+    },
+    "wallet": {
+      "title": "Billetera digital",
+      "what": "La dirección pública de la billetera y la firma que prueba que es tuya. Nunca la frase de recuperación ni la clave privada.",
+      "why": "Entrar en tu cuenta, mostrar tus participaciones y registrar tus inversiones.",
+      "basis": "Contrato y pasos previos, a tu solicitud (LGPD, art. 7, V).",
+      "time": "La sesión dura {horas} horas. Lo que registras en la blockchain es público y permanente: nadie puede borrarlo, ni nosotros."
+    },
+    "kyc": {
+      "title": "Verificación de identidad",
+      "what": "Nombre, CPF o pasaporte, país y correo, vinculados a tu billetera. En la blockchain solo quedan la dirección de la billetera, el país y la validez de la verificación.",
+      "why": "Cumplir las reglas contra el lavado de dinero antes de cualquier inversión.",
+      "basis": "Obligación legal (LGPD, art. 7, II; Ley brasileña 9.613/98).",
+      "timeDemo": "En esta demostración, solo en la memoria del servidor, con el documento enmascarado, hasta que se reinicie.",
+      "time": "En una oferta real, la ley exige conservarlos al menos 5 años."
+    },
+    "sec": {
+      "title": "Seguridad y visitas",
+      "what": "Tu dirección IP, usada solo para frenar robots y abusos. Las visitas se cuentan sin cookies y sin identificarte.",
+      "why": "Proteger el sitio y saber qué páginas ayudan.",
+      "basis": "Interés legítimo en mantener el sitio seguro (LGPD, art. 7, IX).",
+      "time": "La IP queda como máximo {horas} horas en la memoria del servidor y no entra en tu registro."
+    },
+    "ck": {
+      "title": "Cookies y memoria del navegador",
+      "sub": "Solo lo que el sitio necesita para funcionar.",
+      "lang": "Recordar el idioma",
+      "login": "Entrar con la billetera",
+      "wallet": "Recordar la billetera conectada",
+      "flow": "Retomar una inversión (solo participaciones y etapa)",
+      "demo": "Recordar el portafolio de demostración",
+      "source": "Saber de dónde llegaste",
+      "browser": "Hasta cerrar el navegador",
+      "tab": "Hasta cerrar la pestaña",
+      "off": "Hasta que salgas de él"
+    },
+    "share": {
+      "title": "Quién recibe los datos",
+      "sub": "Solo quienes el sitio necesita para funcionar. Algunos tratan los datos fuera de Brasil.",
+      "cloudflare": "Aloja el sitio, guarda los contactos, frena robots y cuenta las visitas.",
+      "resend": "Envía nuestros correos.",
+      "upstash": "Cuenta los accesos para frenar abusos.",
+      "walletconnect": "Conecta el sitio con la billetera de tu celular.",
+      "crmName": "Sistema de atención",
+      "crm": "Organiza las respuestas a los contactos.",
+      "kycName": "Proveedor de verificación",
+      "kyc": "Verifica el nombre y el documento.",
+      "chainName": "Red BNB Chain",
+      "chain": "Los servidores públicos de la red reciben tu IP y, con la billetera conectada, su dirección."
+    },
+    "rights": {
+      "title": "Tus derechos",
+      "text": "Puedes ver, corregir, llevarte o borrar tus datos y retirar la autorización cuando quieras (LGPD, art. 18). Respondemos en hasta 15 días.",
+      "how": "Para borrar los datos de los formularios, usa el enlace al pie de nuestros correos. Para cualquier otra solicitud, contáctanos.",
+      "anpd": "Si la respuesta no lo resuelve, acude a la ANPD, la autoridad brasileña de protección de datos."
+    },
+    "ctl": {
+      "title": "Quién responde por los datos",
+      "pending": "Aferi Capital está en demostración, sin oferta abierta. La razón social, el CNPJ y el contacto del encargado de datos se publicarán aquí antes de la primera oferta.",
+      "dpo": "Encargado de datos"
     }
   },
   "common": {
@@ -203,17 +295,6 @@ export const es: Dict = {
     "searchPh": "Buscar planta o ciudad…",
     "searchBtn": "Buscar",
     "openMenu": "Abrir menú"
-  },
-  "footer": {
-    "tagline": "Ingresos mensuales con plantas solares.",
-    "platform": "Plataforma",
-    "company": "Institucional",
-    "myPortfolio": "Mi portafolio",
-    "security": "Seguridad y contratos",
-    "verify": "Verificar informe",
-    "support": "Soporte",
-    "disclaimer": "Demostración. La rentabilidad es una proyección, no una garantía; existe riesgo de pérdida.",
-    "risks": "Avisos y riesgos"
   },
   "lp": {
     "title": "Aferi Capital — El sol como activo",

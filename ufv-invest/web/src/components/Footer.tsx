@@ -23,6 +23,7 @@ export async function Footer() {
         ["/sobre", d.nav.sobre],
         ["/seguranca", d.footer.security],
         ["/verificar", d.footer.verify],
+        ["/privacidade", d.footer.privacy],
         ["/portfolio/suporte", d.footer.support],
       ],
     },

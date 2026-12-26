@@ -3,6 +3,8 @@ export const LOCALES = ["pt", "en", "es", "fr", "de", "zh", "ja"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "pt";
 export const LOCALE_COOKIE = "aferi-lang";
+/** 1 ano (citado em /privacidade) */
+export const LOCALE_COOKIE_MAX_AGE_S = 31_536_000;
 
 /** Tag BCP 47 usada na formatação de números, moeda e datas */
 export const INTL: Record<Locale, string> = { pt: "pt-BR", en: "en-US", es: "es-ES", fr: "fr-FR", de: "de-DE", zh: "zh-CN", ja: "ja-JP" };

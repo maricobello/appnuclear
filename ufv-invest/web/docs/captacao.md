@@ -192,10 +192,14 @@ permanente (ou implemente `LeadStore` com um banco, §2).
   `src/lib/leads/types.ts`).
 - **Exclusão**: link em todo e-mail, um clique no cliente de e-mail ou o botão do painel. O CRM
   recebe `lead_excluido` e precisa apagar a própria cópia.
-- **Operadores** a citar no aviso de privacidade: Cloudflare (KV, Turnstile, Workers), Resend
-  (envio de e-mail; transferência internacional) e o CRM do webhook. **O site ainda não tem uma
-  página de aviso de privacidade**, apesar de a caixa de consentimento citar uma. Publique-a antes
-  de divulgar.
+- **Aviso de privacidade**: página `/privacidade`, em 7 idiomas, com link no rodapé e dentro das
+  autorizações dos formulários (`src/components/conversion/ConsentText.tsx`). Prazos e fornecedores
+  saem do código (`src/lib/privacy.ts`): Resend, CRM, provedor de KYC, Upstash e WalletConnect só
+  aparecem quando estão configurados. Ao mudar o que se coleta, guarda ou compartilha, mude o texto
+  (`scripts/i18n/textos_12_privacidade.py`) e a data (`PRIVACY_NOTICE_DATE`).
+- **Falta para a primeira oferta**: a empresa responsável e o encarregado de dados. Preencha
+  `CONTROLLER` em `src/lib/privacy.ts` (razão social, CNPJ, nome e e-mail do encarregado); até lá a
+  página diz que o site está em demonstração. Peça a revisão do texto ao jurídico antes de captar.
 - **Trocar o `SESSION_SECRET`** deixa os registros antigos órfãos até expirarem. Para apagar tudo
   de uma vez, liste e exclua as chaves do namespace com `npx wrangler kv key list` e
   `npx wrangler kv bulk delete`, ambos com `--binding LEADS --remote`.

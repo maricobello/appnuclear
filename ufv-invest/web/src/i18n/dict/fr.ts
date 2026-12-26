@@ -167,6 +167,98 @@ export const fr: Dict = {
       "invalid": "Ce lien est invalide ou a expiré. Pour demander la suppression autrement, utilisez le formulaire Nous contacter du site.",
       "failed": "Impossible de terminer pour le moment. Réessayez dans quelques instants.",
       "missing": "Ouvrez cette page via le lien reçu par e-mail."
+    },
+    "privacy": "Avis de confidentialité"
+  },
+  "footer": {
+    "privacy": "Confidentialité",
+    "tagline": "Un revenu mensuel grâce aux centrales solaires.",
+    "platform": "Plateforme",
+    "company": "Société",
+    "myPortfolio": "Mon portefeuille",
+    "security": "Sécurité et contrats",
+    "verify": "Vérifier un rapport",
+    "support": "Assistance",
+    "disclaimer": "Démonstration. Les rendements sont des projections, pas des garanties ; risque de perte.",
+    "risks": "Avis et risques"
+  },
+  "priv": {
+    "metaDesc": "Quelles données Aferi Capital utilise, pourquoi, combien de temps et comment les supprimer.",
+    "sub": "Quelles données nous utilisons, pourquoi et comment les supprimer.",
+    "updated": "Mis à jour le {data}",
+    "k1": "Pour manifester votre intérêt, seul l’e-mail est obligatoire.",
+    "k2": "Nous ne vendons pas vos données et n’utilisons aucun cookie publicitaire.",
+    "k3": "Le lien en bas de nos e-mails supprime votre fiche.",
+    "what": "Données",
+    "why": "Finalité",
+    "basis": "Base légale",
+    "time": "Durée",
+    "forms": {
+      "title": "Intérêt et contact",
+      "what": "E-mail et, si vous les renseignez, nom, téléphone et message. Aussi la centrale, les parts, la langue, la date de l’autorisation et votre provenance (campagne ou site référent).",
+      "why": "Répondre à votre demande et, une fois l’e-mail confirmé, vous prévenir de l’ouverture de l’offre.",
+      "basis": "Votre consentement (LGPD brésilienne, art. 7, I).",
+      "time": "{dias} jours si l’e-mail n’est pas confirmé ; {anos} ans après le dernier contact s’il l’est. La fiche est ensuite supprimée automatiquement."
+    },
+    "wallet": {
+      "title": "Portefeuille numérique",
+      "what": "L’adresse publique du portefeuille et la signature qui prouve qu’il est à vous. Jamais la phrase de récupération ni la clé privée.",
+      "why": "Vous connecter, afficher vos parts et enregistrer vos investissements.",
+      "basis": "Contrat et étapes préalables, à votre demande (LGPD, art. 7, V).",
+      "time": "La session dure {horas} heures. Ce que vous inscrivez sur la blockchain est public et permanent : personne ne peut l’effacer, pas même nous."
+    },
+    "kyc": {
+      "title": "Vérification d’identité",
+      "what": "Nom, CPF ou passeport, pays et e-mail, liés à votre portefeuille. Seuls l’adresse du portefeuille, le pays et la validité de la vérification sont inscrits sur la blockchain.",
+      "why": "Respecter les règles contre le blanchiment avant tout investissement.",
+      "basis": "Obligation légale (LGPD, art. 7, II ; loi brésilienne 9.613/98).",
+      "timeDemo": "Dans cette démonstration, uniquement dans la mémoire du serveur, document masqué, jusqu’à son redémarrage.",
+      "time": "Lors d’une offre réelle, la loi impose de les conserver au moins 5 ans."
+    },
+    "sec": {
+      "title": "Sécurité et visites",
+      "what": "Votre adresse IP, utilisée uniquement pour bloquer les robots et les abus. Les visites sont comptées sans cookies et sans vous identifier.",
+      "why": "Protéger le site et savoir quelles pages sont utiles.",
+      "basis": "Intérêt légitime à maintenir le site sûr (LGPD, art. 7, IX).",
+      "time": "L’IP reste au plus {horas} heures dans la mémoire du serveur et n’est pas ajoutée à votre fiche."
+    },
+    "ck": {
+      "title": "Cookies et stockage du navigateur",
+      "sub": "Uniquement ce dont le site a besoin pour fonctionner.",
+      "lang": "Retenir la langue",
+      "login": "Se connecter avec le portefeuille",
+      "wallet": "Retenir le portefeuille connecté",
+      "flow": "Reprendre un investissement (parts et étape seulement)",
+      "demo": "Retenir le portefeuille de démonstration",
+      "source": "Savoir d’où vous venez",
+      "browser": "Jusqu’à la fermeture du navigateur",
+      "tab": "Jusqu’à la fermeture de l’onglet",
+      "off": "Jusqu’à ce que vous le quittiez"
+    },
+    "share": {
+      "title": "Qui reçoit les données",
+      "sub": "Uniquement ceux dont le site a besoin. Certains traitent les données hors du Brésil.",
+      "cloudflare": "Héberge le site, conserve les contacts, bloque les robots et compte les visites.",
+      "resend": "Envoie nos e-mails.",
+      "upstash": "Compte les accès pour bloquer les abus.",
+      "walletconnect": "Relie le site au portefeuille de votre téléphone.",
+      "crmName": "Système de relation client",
+      "crm": "Organise les réponses aux contacts.",
+      "kycName": "Prestataire de vérification",
+      "kyc": "Vérifie le nom et le document.",
+      "chainName": "Réseau BNB Chain",
+      "chain": "Les serveurs publics du réseau reçoivent votre IP et, portefeuille connecté, son adresse."
+    },
+    "rights": {
+      "title": "Vos droits",
+      "text": "Vous pouvez consulter, corriger, exporter ou supprimer vos données et retirer votre consentement à tout moment (LGPD, art. 18). Nous répondons sous 15 jours.",
+      "how": "Pour supprimer les données des formulaires, utilisez le lien en bas de nos e-mails. Pour toute autre demande, contactez-nous.",
+      "anpd": "Si notre réponse ne suffit pas, adressez-vous à l’ANPD, l’autorité brésilienne de protection des données."
+    },
+    "ctl": {
+      "title": "Responsable des données",
+      "pending": "Aferi Capital est en démonstration, sans offre ouverte. La raison sociale, le CNPJ et le contact du délégué à la protection des données figureront ici avant la première offre.",
+      "dpo": "Délégué à la protection des données"
     }
   },
   "common": {
@@ -203,17 +295,6 @@ export const fr: Dict = {
     "searchPh": "Centrale ou ville…",
     "searchBtn": "Rechercher",
     "openMenu": "Ouvrir le menu"
-  },
-  "footer": {
-    "tagline": "Un revenu mensuel grâce aux centrales solaires.",
-    "platform": "Plateforme",
-    "company": "Société",
-    "myPortfolio": "Mon portefeuille",
-    "security": "Sécurité et contrats",
-    "verify": "Vérifier un rapport",
-    "support": "Assistance",
-    "disclaimer": "Démonstration. Les rendements sont des projections, pas des garanties ; risque de perte.",
-    "risks": "Avis et risques"
   },
   "lp": {
     "title": "Aferi Capital — Le soleil, comme actif",

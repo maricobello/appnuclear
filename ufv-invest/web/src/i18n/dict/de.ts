@@ -167,6 +167,98 @@ export const de: Dict = {
       "invalid": "Dieser Link ist ungültig oder abgelaufen. Um die Löschung auf anderem Weg zu beantragen, nutzen Sie das Kontaktformular der Website.",
       "failed": "Das hat gerade nicht geklappt. Bitte versuchen Sie es gleich noch einmal.",
       "missing": "Öffnen Sie diese Seite über den Link in der E-Mail."
+    },
+    "privacy": "Datenschutzhinweis"
+  },
+  "footer": {
+    "privacy": "Datenschutz",
+    "tagline": "Monatliches Einkommen aus Solarparks.",
+    "platform": "Plattform",
+    "company": "Unternehmen",
+    "myPortfolio": "Mein Portfolio",
+    "security": "Sicherheit und Verträge",
+    "verify": "Bericht prüfen",
+    "support": "Support",
+    "disclaimer": "Demo. Renditen sind Prognosen, keine Garantie; Verlustrisiko.",
+    "risks": "Hinweise und Risiken"
+  },
+  "priv": {
+    "metaDesc": "Welche Daten Aferi Capital verwendet, wofür, wie lange und wie Sie sie löschen.",
+    "sub": "Welche Daten wir verwenden, wofür und wie Sie sie löschen.",
+    "updated": "Aktualisiert am {data}",
+    "k1": "Um Interesse zu bekunden, ist nur die E-Mail-Adresse Pflicht.",
+    "k2": "Wir verkaufen Ihre Daten nicht und verwenden keine Werbe-Cookies.",
+    "k3": "Der Link am Ende unserer E-Mails löscht Ihren Eintrag.",
+    "what": "Daten",
+    "why": "Zweck",
+    "basis": "Rechtsgrundlage",
+    "time": "Dauer",
+    "forms": {
+      "title": "Interesse und Kontakt",
+      "what": "E-Mail-Adresse und, falls angegeben, Name, Telefon und Nachricht. Außerdem Anlage, Anteile, Sprache, Datum der Einwilligung und Herkunft (Kampagne oder verweisende Website).",
+      "why": "Um Ihre Anfrage zu beantworten und Sie nach Bestätigung der E-Mail-Adresse zu informieren, wenn das Angebot startet.",
+      "basis": "Ihre Einwilligung (brasilianisches LGPD, Art. 7 I).",
+      "time": "{dias} Tage ohne bestätigte E-Mail-Adresse; {anos} Jahre nach dem letzten Kontakt, wenn sie bestätigt ist. Danach wird der Eintrag automatisch gelöscht."
+    },
+    "wallet": {
+      "title": "Digitale Wallet",
+      "what": "Die öffentliche Adresse der Wallet und die Signatur, die belegt, dass sie Ihnen gehört. Niemals die Wiederherstellungsphrase oder den privaten Schlüssel.",
+      "why": "Um Sie anzumelden, Ihre Anteile anzuzeigen und Ihre Investitionen zu erfassen.",
+      "basis": "Vertrag und vorvertragliche Schritte auf Ihren Wunsch (LGPD, Art. 7 V).",
+      "time": "Die Sitzung dauert {horas} Stunden. Was Sie in die Blockchain schreiben, ist öffentlich und dauerhaft: Niemand kann es löschen, auch wir nicht."
+    },
+    "kyc": {
+      "title": "Identitätsprüfung",
+      "what": "Name, CPF oder Reisepass, Land und E-Mail-Adresse, verknüpft mit Ihrer Wallet. In die Blockchain gelangen nur Wallet-Adresse, Land und Gültigkeit der Prüfung.",
+      "why": "Um die Regeln gegen Geldwäsche vor jeder Investition einzuhalten.",
+      "basis": "Gesetzliche Pflicht (LGPD, Art. 7 II; brasilianisches Gesetz 9.613/98).",
+      "timeDemo": "In dieser Demo nur im Arbeitsspeicher des Servers, mit maskiertem Dokument, bis er neu startet.",
+      "time": "Bei einem echten Angebot schreibt das Gesetz eine Aufbewahrung von mindestens 5 Jahren vor."
+    },
+    "sec": {
+      "title": "Sicherheit und Besuche",
+      "what": "Ihre IP-Adresse, nur zur Abwehr von Bots und Missbrauch. Besuche werden ohne Cookies und ohne Identifizierung gezählt.",
+      "why": "Um die Website zu schützen und zu erfahren, welche Seiten hilfreich sind.",
+      "basis": "Berechtigtes Interesse an der Sicherheit der Website (LGPD, Art. 7 IX).",
+      "time": "Die IP-Adresse bleibt höchstens {horas} Stunden im Arbeitsspeicher des Servers und wird nicht in Ihren Eintrag übernommen."
+    },
+    "ck": {
+      "title": "Cookies und Browserspeicher",
+      "sub": "Nur was die Website zum Funktionieren braucht.",
+      "lang": "Sprache merken",
+      "login": "Anmeldung mit der Wallet",
+      "wallet": "Verbundene Wallet merken",
+      "flow": "Investition fortsetzen (nur Anteile und Schritt)",
+      "demo": "Demo-Portfolio merken",
+      "source": "Herkunft des Besuchs erkennen",
+      "browser": "Bis der Browser geschlossen wird",
+      "tab": "Bis der Tab geschlossen wird",
+      "off": "Bis Sie es verlassen"
+    },
+    "share": {
+      "title": "Wer die Daten erhält",
+      "sub": "Nur wer für den Betrieb der Website nötig ist. Einige verarbeiten Daten außerhalb Brasiliens.",
+      "cloudflare": "Hostet die Website, speichert Kontakte, wehrt Bots ab und zählt Besuche.",
+      "resend": "Versendet unsere E-Mails.",
+      "upstash": "Zählt Zugriffe, um Missbrauch abzuwehren.",
+      "walletconnect": "Verbindet die Website mit der Wallet auf Ihrem Smartphone.",
+      "crmName": "Kundendienstsystem",
+      "crm": "Organisiert die Antworten auf Anfragen.",
+      "kycName": "Prüfdienstleister",
+      "kyc": "Prüft Name und Dokument.",
+      "chainName": "BNB-Chain-Netzwerk",
+      "chain": "Die öffentlichen Server des Netzwerks erhalten Ihre IP-Adresse und bei verbundener Wallet deren Adresse."
+    },
+    "rights": {
+      "title": "Ihre Rechte",
+      "text": "Sie können Ihre Daten einsehen, berichtigen, mitnehmen oder löschen lassen und die Einwilligung jederzeit widerrufen (LGPD, Art. 18). Wir antworten innerhalb von 15 Tagen.",
+      "how": "Zum Löschen der Formulardaten nutzen Sie den Link am Ende unserer E-Mails. Für jede andere Anfrage kontaktieren Sie uns.",
+      "anpd": "Wenn unsere Antwort nicht hilft, wenden Sie sich an die ANPD, die brasilianische Datenschutzbehörde."
+    },
+    "ctl": {
+      "title": "Wer für die Daten verantwortlich ist",
+      "pending": "Aferi Capital ist eine Demo ohne offenes Angebot. Firmenname, CNPJ und Kontakt der für den Datenschutz zuständigen Person stehen hier vor dem ersten Angebot.",
+      "dpo": "Datenschutzbeauftragte Person"
     }
   },
   "common": {
@@ -203,17 +295,6 @@ export const de: Dict = {
     "searchPh": "Park oder Stadt suchen…",
     "searchBtn": "Suchen",
     "openMenu": "Menü öffnen"
-  },
-  "footer": {
-    "tagline": "Monatliches Einkommen aus Solarparks.",
-    "platform": "Plattform",
-    "company": "Unternehmen",
-    "myPortfolio": "Mein Portfolio",
-    "security": "Sicherheit und Verträge",
-    "verify": "Bericht prüfen",
-    "support": "Support",
-    "disclaimer": "Demo. Renditen sind Prognosen, keine Garantie; Verlustrisiko.",
-    "risks": "Hinweise und Risiken"
   },
   "lp": {
     "title": "Aferi Capital — Die Sonne als Anlage",

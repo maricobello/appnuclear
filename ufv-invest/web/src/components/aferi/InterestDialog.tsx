@@ -6,6 +6,7 @@ import { ArrowRight, CheckCircle2, ChevronDown, Loader2, X } from "lucide-react"
 import { buttonClass, cx } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { track } from "@/lib/analytics";
+import { ConsentText } from "@/components/conversion/ConsentText";
 import { useTurnstile } from "@/components/security/useTurnstile";
 import { validateLead, type LeadField } from "@/lib/leadValidation";
 import { firstTouchFields } from "@/lib/leads/attribution";
@@ -244,7 +245,7 @@ export function InterestDialog({ open, onClose, tipo = "interesse", usina, cotas
           <div>
             <label className="flex items-start gap-2 text-[12px] leading-snug text-ink-2">
               <input name="aceite" type="checkbox" required className="mt-0.5 size-4 shrink-0 accent-[var(--brand)]" {...a11y("aceite")} onChange={(e) => blur(e.currentTarget.form, "aceite")} />
-              {L.consent}
+              <ConsentText text={L.consent} />
             </label>
             {err("aceite")}
           </div>

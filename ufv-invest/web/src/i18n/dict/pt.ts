@@ -165,6 +165,98 @@ export const pt = {
       "invalid": "Este link não é válido ou venceu. Para pedir a exclusão de outra forma, use o formulário Fale conosco do site.",
       "failed": "Não foi possível concluir agora. Tente de novo em instantes.",
       "missing": "Abra esta página pelo link que veio no e-mail."
+    },
+    "privacy": "Aviso de privacidade"
+  },
+  "footer": {
+    "privacy": "Privacidade",
+    "tagline": "Renda mensal com usinas solares.",
+    "platform": "Plataforma",
+    "company": "Institucional",
+    "myPortfolio": "Meu portfólio",
+    "security": "Segurança e contratos",
+    "verify": "Verificar relatório",
+    "support": "Suporte",
+    "disclaimer": "Demonstração. Rentabilidade é projeção, não garantia; há risco de perda.",
+    "risks": "Avisos e riscos"
+  },
+  "priv": {
+    "metaDesc": "Quais dados a Aferi Capital usa, para quê, por quanto tempo e como apagar.",
+    "sub": "Quais dados usamos, para quê e como apagar.",
+    "updated": "Atualizado em {data}",
+    "k1": "Para demonstrar interesse, só o e-mail é obrigatório.",
+    "k2": "Não vendemos seus dados nem usamos cookies de publicidade.",
+    "k3": "O link no rodapé dos nossos e-mails apaga o seu cadastro.",
+    "what": "Dados",
+    "why": "Para quê",
+    "basis": "Base legal",
+    "time": "Por quanto tempo",
+    "forms": {
+      "title": "Interesse e contato",
+      "what": "E-mail e, se você preencher, nome, telefone e mensagem. Também a usina, as cotas, o idioma, a data da autorização e de onde você veio (campanha ou site que indicou).",
+      "why": "Responder ao seu pedido e, com o e-mail confirmado, avisar quando a oferta abrir.",
+      "basis": "Sua autorização (LGPD, art. 7º, I).",
+      "time": "{dias} dias sem o e-mail confirmado; {anos} anos depois do último contato, com ele confirmado. No fim do prazo, o cadastro some sozinho."
+    },
+    "wallet": {
+      "title": "Carteira digital",
+      "what": "O endereço público da carteira e a assinatura que prova que ela é sua. Nunca a frase de recuperação nem a chave privada.",
+      "why": "Entrar na sua conta, mostrar suas cotas e registrar seus investimentos.",
+      "basis": "Contrato e etapas antes dele, a seu pedido (LGPD, art. 7º, V).",
+      "time": "A sessão dura {horas} horas. O que você registra na blockchain é público e permanente: ninguém consegue apagar, nem nós."
+    },
+    "kyc": {
+      "title": "Verificação de identidade",
+      "what": "Nome, CPF ou passaporte, país e e-mail, ligados à sua carteira. Na blockchain vão só o endereço da carteira, o país e a validade da verificação.",
+      "why": "Cumprir as regras contra lavagem de dinheiro antes de qualquer investimento.",
+      "basis": "Obrigação legal (LGPD, art. 7º, II; Lei 9.613/98).",
+      "timeDemo": "Nesta demonstração, só na memória do servidor, com o documento mascarado, até ele reiniciar.",
+      "time": "Numa oferta real, a lei manda guardar por pelo menos 5 anos."
+    },
+    "sec": {
+      "title": "Segurança e visitas",
+      "what": "Seu endereço IP, usado só para barrar robôs e abusos. As visitas são contadas sem cookies e sem identificar você.",
+      "why": "Proteger o site e saber quais páginas ajudam.",
+      "basis": "Interesse legítimo em manter o site seguro (LGPD, art. 7º, IX).",
+      "time": "O IP fica no máximo {horas} horas na memória do servidor e não entra no seu cadastro."
+    },
+    "ck": {
+      "title": "Cookies e memória do navegador",
+      "sub": "Só o que o site precisa para funcionar.",
+      "lang": "Lembrar o idioma",
+      "login": "Entrar com a carteira",
+      "wallet": "Lembrar a carteira conectada",
+      "flow": "Retomar um investimento (só as cotas e a etapa)",
+      "demo": "Lembrar o portfólio de demonstração",
+      "source": "Saber de onde você veio",
+      "browser": "Até fechar o navegador",
+      "tab": "Até fechar a aba",
+      "off": "Até você sair dele"
+    },
+    "share": {
+      "title": "Quem recebe os dados",
+      "sub": "Só quem o site precisa para funcionar. Alguns tratam os dados fora do Brasil.",
+      "cloudflare": "Hospeda o site, guarda os contatos, barra robôs e conta as visitas.",
+      "resend": "Envia os nossos e-mails.",
+      "upstash": "Conta os acessos para barrar abusos.",
+      "walletconnect": "Liga o site à carteira do seu celular.",
+      "crmName": "Sistema de atendimento",
+      "crm": "Organiza as respostas aos contatos.",
+      "kycName": "Provedor de verificação",
+      "kyc": "Confere o nome e o documento.",
+      "chainName": "Rede BNB Chain",
+      "chain": "Os servidores públicos da rede recebem seu IP e, com a carteira conectada, o endereço dela."
+    },
+    "rights": {
+      "title": "Seus direitos",
+      "text": "Você pode ver, corrigir, levar ou apagar seus dados e retirar a autorização quando quiser (LGPD, art. 18). Respondemos em até 15 dias.",
+      "how": "Para apagar os dados dos formulários, use o link no rodapé dos nossos e-mails. Para qualquer outro pedido, fale com a gente.",
+      "anpd": "Se a resposta não resolver, procure a ANPD, a autoridade brasileira de proteção de dados."
+    },
+    "ctl": {
+      "title": "Quem responde pelos dados",
+      "pending": "A Aferi Capital está em demonstração, sem oferta aberta. A razão social, o CNPJ e o contato do encarregado de dados entram aqui antes da primeira oferta.",
+      "dpo": "Encarregado de dados"
     }
   },
   "common": {
@@ -201,17 +293,6 @@ export const pt = {
     "searchPh": "Buscar usina ou cidade…",
     "searchBtn": "Buscar",
     "openMenu": "Abrir menu"
-  },
-  "footer": {
-    "tagline": "Renda mensal com usinas solares.",
-    "platform": "Plataforma",
-    "company": "Institucional",
-    "myPortfolio": "Meu portfólio",
-    "security": "Segurança e contratos",
-    "verify": "Verificar relatório",
-    "support": "Suporte",
-    "disclaimer": "Demonstração. Rentabilidade é projeção, não garantia; há risco de perda.",
-    "risks": "Avisos e riscos"
   },
   "lp": {
     "title": "Aferi Capital — O sol como ativo",

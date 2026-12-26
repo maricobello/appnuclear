@@ -14,11 +14,12 @@ export function getDict(locale: Locale): Dict {
   return ALL[locale] ?? pt;
 }
 
-/** Dicionário dos componentes de cliente: sem os textos de e-mail (`mail.*`, só do servidor). */
-export type ClientDict = Omit<Dict, "mail">;
+/** Dicionário dos componentes de cliente: sem os textos só do servidor (`mail.*`, e-mails; `priv.*`, /privacidade). */
+export type ClientDict = Omit<Dict, "mail" | "priv">;
 
 export function clientDict(d: Dict): ClientDict {
   const out: Partial<Dict> = { ...d };
   delete out.mail;
+  delete out.priv;
   return out as ClientDict;
 }

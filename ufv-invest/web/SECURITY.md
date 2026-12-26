@@ -141,9 +141,9 @@ reavaliar a cada atualização (`npm audit --omit=dev`). O zod usado nas rotas d
 - [ ] `npm audit --omit=dev` revisado; nenhuma vulnerabilidade nova fora do §6.
 - [ ] Testar em produção: `curl -I` mostra CSP com nonce, HSTS, `X-Frame-Options: DENY`; POST
       cross-site em `/api/interesse` retorna 403; formulário de KYC funciona com o Turnstile ligado.
-- [ ] Aviso de privacidade (LGPD) cita o Turnstile e o Web Analytics da Cloudflare como operadores
-      (o IP do visitante é enviado ao siteverify), o KV da Cloudflare e a Resend (leads), e a
-      retenção de 90 dias / 2 anos (docs/captacao.md §7). A página ainda não existe.
+- [ ] Aviso de privacidade (`/privacidade`): `CONTROLLER` preenchido em `src/lib/privacy.ts` (razão
+      social, CNPJ e encarregado) e texto revisado pelo jurídico. Prazos e fornecedores já saem do
+      código (docs/captacao.md §7).
 - [ ] Resend: domínio verificado, Open/Click tracking desligados, chave só de envio.
 
 ## 8. Limitações conhecidas
@@ -154,5 +154,5 @@ reavaliar a cada atualização (`npm audit --omit=dev`). O zod usado nas rotas d
   memória (o webhook do CRM é o destino permanente) até existir um `LeadStore` com banco
   (docs/captacao.md §2).
 - DNS rebinding nos webhooks não é verificado no runtime da Vercel (sem resolução de DNS na borda).
-- PDFs não funcionam no espelho Cloudflare Workers até a leitura das fontes deixar de usar `fs`
-  (solução em docs/cloudflare.md §3).
+- No plano Workers Free (10 ms de CPU por pedido) o site cai com `error code: 1102` já com um
+  visitante; é preciso o Workers Paid (docs/cloudflare.md, "Estado atual").
