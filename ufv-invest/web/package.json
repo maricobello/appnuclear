@@ -13,8 +13,12 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
+    "test:live": "playwright test -c playwright.live.config.ts",
+    "test:live:local": "node scripts/qualidade/ao-vivo-local.mjs",
+    "test:all": "node scripts/qualidade/test-all.mjs",
     "usinas:importar": "node scripts/usinas/importar.mjs",
     "usinas:modelo": "node scripts/usinas/modelo.mjs",
     "i18n": "python3 scripts/i18n/gerar.py src/i18n/dict"
@@ -42,6 +46,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@opennextjs/cloudflare": "^1.21.0",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4.3.3",
@@ -49,6 +54,7 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "^5.0.3",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.1",
     "exceljs": "^4.4.0",

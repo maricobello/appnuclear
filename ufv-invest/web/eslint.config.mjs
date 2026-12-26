@@ -15,7 +15,8 @@ const eslintConfig = defineConfig([
     // artefatos do OpenNext/wrangler (npm run cf:build / cf:preview)
     ".open-next/**",
     ".wrangler/**",
-    // relatórios do Playwright (npm run test:e2e)
+    // relatórios do Playwright (npm run test:e2e / test:live) e da cobertura (npm run test:coverage)
+    "coverage/**",
     "playwright-report/**",
     "test-results/**",
     "blob-report/**",
