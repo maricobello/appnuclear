@@ -53,7 +53,7 @@ export function TransactionsPage() {
         {rows.length === 0 ? (
           <p className="px-5 py-10 text-center text-[14px] text-muted">{d.loading ? x.loading : x.none}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={x.title}>
             <table className="w-full min-w-[640px] text-[13px]">
               <thead className="text-left text-[12px] text-muted">
                 <tr className="border-b border-line">

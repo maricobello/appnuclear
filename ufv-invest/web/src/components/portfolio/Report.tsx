@@ -173,7 +173,7 @@ function Body({ r }: { r: PortfolioReport }) {
       {r.plants.length > 0 && (
         <Card as="section">
           <CardHeader title="Desempenho por usina" subtitle="Rendimento de caixa realizado (anualizado) × projetado nos cenários esperado (P50) e conservador (P90)." />
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela do desempenho por usina">
             <table className="w-full min-w-[760px] text-[13px]">
               <caption className="sr-only">Desempenho realizado e projetado por usina</caption>
               <thead className="text-left text-[12px] text-muted">

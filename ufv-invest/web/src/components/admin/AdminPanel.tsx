@@ -235,7 +235,7 @@ function AdminRolesCard({ me, registry, plants }: { me: Address; registry: Addre
             aceita aqui (uma assinatura por contrato). Até lá, a carteira que fez o deploy continua administradora.
           </Notice>
         )}
-        <div className="mt-3 overflow-x-auto">
+        <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela dos contratos e administradores">
           <table className="w-full text-[13px]">
             <thead className="text-left text-[12px] text-muted">
               <tr className="border-b border-line">

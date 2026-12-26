@@ -122,7 +122,7 @@ function Inner() {
           <h2 className="text-[15px] font-semibold text-ink">{pf.positions}</h2>
           {d.totals.claimable > 0 && <span className="text-[13px] text-good">{t(pf.claimable, { v: brl(d.totals.claimable, 2) })}</span>}
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={pf.positions}>
           <table className="w-full min-w-[760px] text-[13px]">
             <thead className="text-left text-[12px] text-muted">
               <tr className="border-b border-line">
