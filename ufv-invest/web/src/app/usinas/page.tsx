@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { getAllAnalyses, summarize } from "@/lib/analysis";
 import { buttonClass, Container, cx } from "@/components/ui";
 import { PlantCard } from "@/components/aferi/PlantCard";
@@ -37,9 +36,7 @@ export default async function UsinasPage() {
         </div>
         <TrustStrip className="mt-6 border-y border-line py-3" />
         <div className="mt-8">
-          <Suspense fallback={<div className="h-[640px]" />}>
-            <UsinasExplorer items={all} cards={cards} />
-          </Suspense>
+          <UsinasExplorer items={all} cards={cards} />
         </div>
       </Container>
     </div>

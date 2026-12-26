@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { PtOnlyNote } from "@/components/i18n/PtOnlyNote";
 import { DeleteLeadButton, LeadsGate, OfferNoticeCard, type OfferPlantRow } from "@/components/admin/LeadsAdmin";
 import { Badge, Card, CardHeader, Container, Notice, SectionTitle, Stat, buttonClass, cx } from "@/components/ui";

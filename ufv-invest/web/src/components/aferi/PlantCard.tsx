@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import desfocada from "@/assets/ilustrativa/usina-desfocada.webp";
+import Link from "@/components/Link";
 import { ArrowUpRight, MapPin } from "lucide-react";
 import type { PlantSummary } from "@/lib/analysis";
 import { useT } from "@/i18n/client";
@@ -32,10 +33,10 @@ export function PlantCard({ s, priority = false }: { s: PlantSummary; cta?: "out
           // sem foto real ainda: imagem ilustrativa bem desfocada (não pode parecer foto da usina);
           // cada card mostra um recorte diferente (céu, sol, painéis)
           <Image
-            src="/images/ilustrativa/usina-desfocada.jpg"
+            src={desfocada}
             alt=""
             fill
-            sizes="(min-width:1024px) 380px, (min-width:640px) 50vw, 100vw"
+            unoptimized
             className="scale-125 object-cover saturate-[0.6] brightness-[1.12] contrast-[0.92]"
             style={{ objectPosition: `${(hash(s.slug) % 90) + 5}% ${(hash(s.slug + "y") % 70) + 15}%` }}
             loading={priority ? "eager" : "lazy"}

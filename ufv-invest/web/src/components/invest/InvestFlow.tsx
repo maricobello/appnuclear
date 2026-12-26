@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { formatUnits, type Address } from "viem";
 import { useBytecode, useConnection, useReadContracts, useSwitchChain } from "wagmi";

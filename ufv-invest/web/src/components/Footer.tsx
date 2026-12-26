@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Logo } from "./Logo";
 import { KeyRound, TriangleAlert } from "lucide-react";
 import { Container } from "./ui";

@@ -8,8 +8,13 @@ inglês porque o gerador rende melhor assim.
 
 | Imagem | Onde | Arquivo |
 | --- | --- | --- |
-| Pôr do sol aéreo (enviada em 10/10/2026) | Fundo da landing, topo da vitrine `/usinas`, imagem de compartilhamento | `src/assets/lp/hero.jpg`, `public/og.jpg` |
-| Versão bem desfocada da mesma foto | Cards e galeria das usinas sem foto real | `public/images/ilustrativa/usina-desfocada.jpg` |
+| Pôr do sol aéreo (enviada em 10/10/2026) | Fundo da página inicial, imagem de compartilhamento | `src/assets/lp/hero.jpg` (original), `public/og.jpg` |
+| Versão bem desfocada da mesma foto | Cards e galeria das usinas sem foto real | `src/assets/ilustrativa/usina-desfocada.jpg` (original) |
+
+**Trocar uma foto:** substitua a original e rode `npm run imagens`. Ele gera os tamanhos que o site usa
+(no celular, um recorte em pé da mesma foto) e avisa se alguma ficar pesada demais. O recorte, os
+tamanhos e os limites estão em `scripts/imagens/gerar.mjs`. As fotos já saem prontas porque a conversão
+na hora fazia cada visitante novo esperar.
 
 ## Regras aplicadas em todos os prompts (auditoria)
 

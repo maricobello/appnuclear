@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useEffect, useRef, useState } from "react";
 import { useConnection, useDisconnect, useReadContracts, useSwitchChain } from "wagmi";
 import { AlertTriangle, ArrowLeftRight, ChevronDown, FileText, KeyRound, LayoutDashboard, LogOut, ShieldCheck, User, Wallet } from "lucide-react";

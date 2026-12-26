@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useEffect, type ComponentProps } from "react";
 import { track, type EventProps, type FunnelEvent } from "@/lib/analytics";
 

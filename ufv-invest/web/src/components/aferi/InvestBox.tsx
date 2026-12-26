@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { useT } from "@/i18n/client";

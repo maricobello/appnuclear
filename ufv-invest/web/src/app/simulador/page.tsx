@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { getAllAnalyses, summarize } from "@/lib/analysis";
 import { Container } from "@/components/ui";
 import { SimulatorView } from "@/components/aferi/SimulatorView";
@@ -18,9 +17,7 @@ export default async function SimuladorPage() {
       <h1 className="font-display text-[34px] leading-tight text-ink sm:text-[40px]">{d.sim.title}</h1>
       <p className="mt-1 text-[14px] text-muted">{d.sim.sub}</p>
       <div className="mt-6">
-        <Suspense>
-          <SimulatorView items={all} />
-        </Suspense>
+        <SimulatorView items={all} />
       </div>
     </Container>
   );

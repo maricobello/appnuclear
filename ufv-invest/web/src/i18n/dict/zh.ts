@@ -275,6 +275,7 @@ export const zh: Dict = {
     "testnet": "测试网",
     "testnetTitle": "BNB 智能链测试网演示：示例项目，代币无实际价值",
     "language": "语言",
+    "loading": "加载中…",
     "ptOnly": "此页面目前仅提供葡萄牙语版本。"
   },
   "status": {
@@ -1351,10 +1352,6 @@ export const zh: Dict = {
       "hashTitle": "本分析的指纹",
       "hashD": "规范 JSON 附在 PDF 中并可复现此 SHA-256：任何数字变化，哈希即变化。",
       "verify": "验证报告真伪 →"
-    },
-    "load": {
-      "title": "正在生成电站面板…",
-      "msg": "正在查询 NASA POWER、PVGIS、IBGE 和央行并运行模型。"
     }
   },
   "ix": {

@@ -273,6 +273,7 @@ export const pt = {
     "testnet": "Testnet",
     "testnetTitle": "Demonstração na BNB Smart Chain Testnet: projetos ilustrativos, tokens sem valor real",
     "language": "Idioma",
+    "loading": "Carregando…",
     "ptOnly": "Esta página está disponível apenas em português."
   },
   "status": {
@@ -1349,10 +1350,6 @@ export const pt = {
       "hashTitle": "Impressão digital desta análise",
       "hashD": "O JSON canônico vai anexado aos PDFs e reproduz este SHA-256: se um número mudar, o hash muda.",
       "verify": "Verificar a autenticidade de um relatório →"
-    },
-    "load": {
-      "title": "Montando o painel da usina…",
-      "msg": "Consultando NASA POWER, PVGIS, IBGE e Banco Central e rodando os modelos."
     }
   },
   "ix": {

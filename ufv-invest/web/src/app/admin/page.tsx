@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { PtOnlyNote } from "@/components/i18n/PtOnlyNote";
 import { Container, SectionTitle } from "@/components/ui";
 import { AdminPanel } from "@/components/admin/AdminPanel";

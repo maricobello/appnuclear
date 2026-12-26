@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ArrowRight, FileCheck2, KeyRound, Landmark, RotateCcw, ShieldCheck, UserCheck } from "lucide-react";
 import { getAllAnalyses, summarize } from "@/lib/analysis";
 import { plants } from "@/data/plants";
 import { buttonClass, Container, cx, Notice } from "@/components/ui";
 import { PlantCard } from "@/components/aferi/PlantCard";
 import { TrackLink } from "@/components/conversion/Track";
+import { HeroPhoto } from "@/components/landing/HeroPhoto";
 import { catalogStats } from "@/components/conversion/TrustStrip";
 import { TARGET_CHAIN_ID } from "@/lib/web3/chains";
 import { getT } from "@/i18n/server";
-import hero from "@/assets/lp/hero.jpg";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { d } = await getT();
@@ -72,7 +71,7 @@ export default async function Home() {
     <>
       {/* tese: foto da usina em largura total, título grande à esquerda */}
       <section className="relative isolate overflow-hidden border-b border-line bg-navy">
-        <Image src={hero} alt="" fill preload fetchPriority="high" placeholder="blur" quality={80} sizes="100vw" className="-z-20 object-cover" style={{ objectPosition: "70% 50%" }} />
+        <HeroPhoto />
         <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(8,9,11,0.96)_0%,rgba(8,9,11,0.86)_38%,rgba(8,9,11,0.35)_75%,rgba(8,9,11,0.2)_100%)]" />
         <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-t from-page to-transparent" />
         <Container className="flex min-h-[560px] flex-col justify-center py-16 sm:min-h-[640px] lg:min-h-[700px]">

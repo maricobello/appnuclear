@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useState } from "react";
 import { useConnection, useReadContract } from "wagmi";
 import { ChevronDown, Download, ExternalLink, FileText, KeyRound, ShieldCheck } from "lucide-react";

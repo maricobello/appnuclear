@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { formatUnits, hexToString, type Address, type Hex } from "viem";
 import { useReadContract, useReadContracts } from "wagmi";
 import { AlertTriangle, BadgeCheck, Clock, ExternalLink, FileCheck2 } from "lucide-react";

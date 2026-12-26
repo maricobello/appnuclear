@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ArrowRight, CalendarClock, FileDown, SlidersHorizontal } from "lucide-react";
 import { TrackLink } from "@/components/conversion/Track";
 import { buttonClass, cx } from "@/components/ui";

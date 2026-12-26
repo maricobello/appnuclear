@@ -13,6 +13,7 @@ common.skip|Pular para o conteúdo|Skip to content|Saltar al contenido|Aller au 
 common.testnet|Testnet|Testnet|Testnet|Testnet|Testnet|测试网|テストネット
 common.testnetTitle|Demonstração na BNB Smart Chain Testnet: projetos ilustrativos, tokens sem valor real|Demo on BNB Smart Chain Testnet: illustrative projects, tokens with no real value|Demostración en BNB Smart Chain Testnet: proyectos ilustrativos, tokens sin valor real|Démo sur BNB Smart Chain Testnet : projets illustratifs, jetons sans valeur réelle|Demo im BNB Smart Chain Testnet: Beispielprojekte, Token ohne realen Wert|BNB 智能链测试网演示：示例项目，代币无实际价值|BNB スマートチェーン テストネットでのデモ：例示プロジェクト、実際の価値のないトークン
 common.language|Idioma|Language|Idioma|Langue|Sprache|语言|言語
+common.loading|Carregando…|Loading…|Cargando…|Chargement…|Wird geladen…|加载中…|読み込み中…
 status.operacao|Em operação|Operating|En operación|En exploitation|In Betrieb|运营中|稼働中
 status.implantacao|Em implantação|Under construction|En construcción|En construction|Im Bau|建设中|建設中
 status.encerrada|Oferta encerrada|Offer closed|Oferta cerrada|Offre clôturée|Angebot geschlossen|认购已结束|募集終了

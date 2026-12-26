@@ -275,6 +275,7 @@ export const fr: Dict = {
     "testnet": "Testnet",
     "testnetTitle": "Démo sur BNB Smart Chain Testnet : projets illustratifs, jetons sans valeur réelle",
     "language": "Langue",
+    "loading": "Chargement…",
     "ptOnly": "Cette page n’est disponible qu’en portugais."
   },
   "status": {
@@ -1351,10 +1352,6 @@ export const fr: Dict = {
       "hashTitle": "Empreinte de cette analyse",
       "hashD": "Le JSON canonique est joint aux PDF et reproduit ce SHA-256 : si un chiffre change, le hash change.",
       "verify": "Vérifier l’authenticité d’un rapport →"
-    },
-    "load": {
-      "title": "Préparation du tableau de bord…",
-      "msg": "Interrogation de NASA POWER, PVGIS, IBGE et de la Banque centrale, puis calcul des modèles."
     }
   },
   "ix": {

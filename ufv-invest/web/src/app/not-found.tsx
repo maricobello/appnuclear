@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { buttonClass, Container } from "@/components/ui";
 import { getT } from "@/i18n/server";
 

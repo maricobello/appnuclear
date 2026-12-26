@@ -1,4 +1,5 @@
-import { expect, test } from "./support/fixtures";
+import { pt } from "../src/i18n/dict/pt";
+import { connectFromHeader, expect, test } from "./support/fixtures";
 
 /**
  * (d) Páginas públicas: carregam sem erro de console, sem exceção não tratada e sem erro de
@@ -19,8 +20,9 @@ const PAGES = [
   "/portfolio",
   "/admin",
 ];
-/** conta de teste do Hardhat que nenhum outro cenário usa */
+/** contas de teste do Hardhat que nenhum outro cenário usa */
 const ACCOUNT_VAZAMENTO = 15;
+const ACCOUNT_FAIXA = 16;
 const HYDRATION = /hydrat|did not match|#418|#423|#425|server rendered HTML/i;
 
 for (const width of [360, 1280]) {
@@ -79,3 +81,29 @@ test("estado da carteira não vaza entre requisições no SSR", async ({ page, c
   expect(consoleErrors, "erros de console / exceções").toEqual([]);
 });
 
+/**
+ * A faixa "Conecte sua carteira" já vem no HTML do servidor: se entrasse depois, empurraria os cartões
+ * bem na hora do toque. Quem está conectado não a recebe (o servidor lê a conexão no cookie).
+ */
+test("vitrine: a faixa da carteira segue a conexão já no HTML do servidor", async ({ page, browser, chain, useWallet, consoleErrors }) => {
+  await useWallet(chain.account(ACCOUNT_FAIXA));
+  const faixa = page.getByText(pt.banner.title);
+  await page.goto("/usinas");
+  await expect(faixa).toBeVisible();
+  await connectFromHeader(page);
+  await expect(faixa).toHaveCount(0);
+
+  // o que o servidor manda para este visitante, sem o JavaScript corrigir nada
+  const semJs = await browser.newContext({ baseURL: new URL(page.url()).origin, storageState: await page.context().storageState(), javaScriptEnabled: false });
+  const doServidor = await semJs.newPage();
+  await doServidor.goto("/usinas");
+  await expect(doServidor.locator('main a[href^="/usinas/"]').first()).toBeVisible();
+  await expect(doServidor.getByText(pt.banner.title)).toHaveCount(0);
+  await semJs.close();
+
+  // e a página volta conectada, sem a faixa e sem erro de hidratação
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.getByRole("banner").getByRole("button", { name: /Conectar/ })).toHaveCount(0);
+  await expect(faixa).toHaveCount(0);
+  expect(consoleErrors, "erros de console / exceções").toEqual([]);
+});

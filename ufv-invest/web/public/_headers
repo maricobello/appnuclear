@@ -1,0 +1,8 @@
+# Cloudflare: vale só para os arquivos estáticos (páginas e API recebem os cabeçalhos do próprio app).
+# Sem isto, o navegador reconfere cada script, fonte e foto em toda página que abre.
+/*
+  X-Content-Type-Options: nosniff
+
+# o nome destes arquivos muda quando o conteúdo muda: podem ficar guardados por um ano
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable

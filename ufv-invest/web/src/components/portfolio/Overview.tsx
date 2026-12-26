@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useMemo } from "react";
 import { ArrowRight, PlayCircle } from "lucide-react";
 import { EChart } from "@/components/charts/EChart";

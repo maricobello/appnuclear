@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { buttonClass, Container, cx } from "@/components/ui";
 import { ContactButton } from "@/components/aferi/ContactButton";

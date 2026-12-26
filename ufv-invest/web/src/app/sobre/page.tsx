@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ArrowRight, Eye, Leaf, Lightbulb, ShieldCheck } from "lucide-react";
 import { buttonClass, Container, cx, IconBubble } from "@/components/ui";
 import { getT } from "@/i18n/server";

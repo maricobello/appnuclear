@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import desfocada from "@/assets/ilustrativa/usina-desfocada.webp";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Images, X } from "lucide-react";
 import { useT } from "@/i18n/client";
@@ -46,7 +47,7 @@ export function Gallery({ images, name, fallback }: { images: string[]; name: st
   if (n === 0)
     return (
       <div className="relative h-[220px] overflow-hidden rounded-[var(--radius)] bg-navy sm:h-[300px]">
-        <Image src="/images/ilustrativa/usina-desfocada.jpg" alt="" fill preload sizes="(min-width:1024px) 860px, 100vw" className="scale-110 object-cover object-[70%_40%]" />
+        <Image src={desfocada} alt="" fill unoptimized preload className="scale-110 object-cover object-[70%_40%]" />
         <div className="absolute inset-0 bg-gradient-to-t from-navy/60 to-transparent" />
         <span className="absolute bottom-3 left-4 rounded-full bg-black/30 px-3 py-1 text-[11px] text-white/80 backdrop-blur-md">{g.soon}</span>
       </div>

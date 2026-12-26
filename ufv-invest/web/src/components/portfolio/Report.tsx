@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useMemo, useState } from "react";
 import { useConnection } from "wagmi";
 import { AlertTriangle, ArrowRight, CalendarDays, CheckCircle2, Download, Info, Lightbulb, Loader2, ShieldCheck } from "lucide-react";

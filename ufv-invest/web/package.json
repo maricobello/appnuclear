@@ -19,7 +19,9 @@
     "test:live": "playwright test -c playwright.live.config.ts",
     "test:live:local": "node scripts/qualidade/ao-vivo-local.mjs",
     "test:live:worker": "node scripts/qualidade/ao-vivo-local.mjs --worker",
+    "test:worker": "vitest run -c vitest.worker.config.mts",
     "test:all": "node scripts/qualidade/test-all.mjs",
+    "imagens": "node scripts/imagens/gerar.mjs",
     "usinas:importar": "node scripts/usinas/importar.mjs",
     "usinas:modelo": "node scripts/usinas/modelo.mjs",
     "i18n": "python3 scripts/i18n/gerar.py src/i18n/dict"
@@ -35,7 +37,6 @@
     "echarts": "^6.1.0",
     "geist": "^1.7.2",
     "lucide-react": "^1.51.0",
-    "motion": "^12.43.0",
     "next": "^16.5.1",
     "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.4",

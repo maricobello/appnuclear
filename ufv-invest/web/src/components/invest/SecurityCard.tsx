@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { AlertTriangle, BadgeCheck, ExternalLink, KeyRound, Loader2, Lock, ShieldCheck } from "lucide-react";
 import { cx } from "@/components/ui";
 import { useT } from "@/i18n/client";

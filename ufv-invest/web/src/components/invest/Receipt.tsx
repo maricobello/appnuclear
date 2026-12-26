@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useEffect, useRef } from "react";
 import { ArrowRight, CheckCircle2, ExternalLink, FileText } from "lucide-react";
 import { buttonClass, cx } from "@/components/ui";

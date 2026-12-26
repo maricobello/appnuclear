@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Download, FileJson, FileText, ShieldCheck } from "lucide-react";
 import { getT } from "@/i18n/server";
 import type { PlantAnalysis } from "@/lib/types";

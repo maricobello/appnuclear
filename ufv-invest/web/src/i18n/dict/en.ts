@@ -275,6 +275,7 @@ export const en: Dict = {
     "testnet": "Testnet",
     "testnetTitle": "Demo on BNB Smart Chain Testnet: illustrative projects, tokens with no real value",
     "language": "Language",
+    "loading": "Loading…",
     "ptOnly": "This page is currently available in Portuguese only."
   },
   "status": {
@@ -1351,10 +1352,6 @@ export const en: Dict = {
       "hashTitle": "This analysis’s fingerprint",
       "hashD": "The canonical JSON is attached to the PDFs and reproduces this SHA-256: if any number changes, the hash changes.",
       "verify": "Verify a report’s authenticity →"
-    },
-    "load": {
-      "title": "Building the plant dashboard…",
-      "msg": "Querying NASA POWER, PVGIS, IBGE and the Central Bank and running the models."
     }
   },
   "ix": {

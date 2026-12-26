@@ -165,3 +165,25 @@ body {
 .page-in {
   animation: page-in 0.35s ease-out both;
 }
+
+/* navegação interna: barra fina no topo enquanto a próxima página não chega (components/Link.tsx) */
+@keyframes nav-progress {
+  to { transform: scaleX(0.92); }
+}
+.nav-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 3px;
+  pointer-events: none;
+}
+.nav-progress::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--brand);
+  transform: scaleX(0);
+  transform-origin: left;
+  /* só aparece se a espera passar de 120 ms; anda rápido no começo e cada vez mais devagar */
+  animation: nav-progress 6s cubic-bezier(0.05, 0.7, 0.2, 1) 120ms forwards;
+}

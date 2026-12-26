@@ -1,3 +1,4 @@
+import type { Locator, Page } from "@playwright/test";
 import { pt } from "../src/i18n/dict/pt";
 import { alvo } from "./support/alvo";
 import { abrir, expect, hidratado, lerBRL, semRolagemHorizontal, test } from "./support/fixtures";
@@ -17,6 +18,10 @@ test("início: tese e chamadas para investir e simular", async ({ page, consoleE
   await expect(cta).toHaveAccessibleName(/\S/);
   await expect(hero.locator('a[href^="/simulador"]')).toBeVisible();
   await semRolagemHorizontal(page);
+  // a foto principal vem pronta, como arquivo estático (convertida na hora, cada visitante esperava segundos)
+  const foto = hero.locator("img").first();
+  await expect.poll(() => foto.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0), "foto principal carregada").toBe(true);
+  expect(await foto.evaluate((i: HTMLImageElement) => i.currentSrc)).toMatch(/\/_next\/static\/media\/hero-/);
 
   // a chamada principal leva à vitrine
   await cta.click();
@@ -86,6 +91,57 @@ test("simulador: total e renda acompanham a quantidade de cotas", async ({ page,
   await expect(page.getByRole("img", { name: pt.sim.chartAria })).toBeVisible();
   await semRolagemHorizontal(page);
   expect(consoleErrors, "erros de console / exceções").toEqual([]);
+});
+
+test("vitrine: abrir não gasta pedidos extras no servidor e o toque na usina mostra que está carregando", async ({ page, consoleErrors }) => {
+  const extras: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).searchParams.has("_rsc")) extras.push(new URL(r.url()).pathname);
+  });
+  await abrir(page, "/usinas");
+  await page.locator("footer").scrollIntoViewIfNeeded(); // todos os links passam pela tela
+  await page.waitForLoadState("networkidle");
+  expect(extras, "pré-carregamento de links (cada um é uma execução do Worker)").toEqual([]);
+
+  // segura a resposta da próxima página: enquanto ela não chega, a barra de progresso aparece
+  let soltar = () => {};
+  const espera = new Promise<void>((ok) => (soltar = ok));
+  await page.route(/[?&]_rsc=/, async (route) => {
+    await espera;
+    await route.fallback();
+  });
+  await page.locator(`main a[href="/usinas/${alvo.usina}"]`).click();
+  const progresso = page.getByRole("progressbar", { name: pt.common.loading });
+  await expect(progresso).toBeVisible();
+  soltar();
+  await expect(page.locator("section#resumo")).toBeVisible();
+  await expect(progresso).toHaveCount(0);
+  expect(consoleErrors, "erros de console / exceções").toEqual([]);
+});
+
+/**
+ * O que decide a visita vem pronto do servidor, no lugar certo: sem JavaScript, nada pode faltar.
+ * Conteúdo dentro de um Suspense ou loading.tsx chega escondido e só aparece quando um script o move:
+ * no celular em 4G, a página da usina ficava 2,5 s a mais no esqueleto (docs/qualidade.md).
+ */
+test.describe("conteúdo visível já na primeira pintura (sem JavaScript)", () => {
+  test.use({ javaScriptEnabled: false });
+  const visivel: [string, (page: Page) => Locator[]][] = [
+    ["/", (p) => [p.locator('main a[href="/usinas"]').first()]],
+    // a faixa da carteira também: se entrar depois, empurra os cartões na hora do toque
+    ["/usinas", (p) => [p.getByText(pt.banner.title), p.locator(`main a[href="/usinas/${alvo.usina}"] h3`)]],
+    [`/usinas/${alvo.usina}`, (p) => [p.locator("section#resumo"), p.locator(`section#resumo a[href="/usinas/${alvo.usina}/investir"]`)]],
+    [`/usinas/${alvo.usina}/investir`, (p) => [p.locator("main h1"), p.locator("main")]],
+    [`/simulador?usina=${alvo.usina}&cotas=7`, (p) => [p.locator("#sim-usina"), p.locator("#sim-cotas")]],
+  ];
+  for (const [caminho, partes] of visivel) {
+    test(caminho.replace(/\?.*/, ""), async ({ page }) => {
+      const res = await page.goto(caminho);
+      expect(res?.status(), `HTTP de ${caminho}`).toBe(200);
+      for (const parte of partes(page)) await expect(parte).toBeVisible();
+      if (caminho.startsWith("/simulador")) await expect(page.locator("#sim-cotas"), "a quantidade do link").toHaveValue("7");
+    });
+  }
 });
 
 /** As demais páginas públicas: carregam, sem erro de console e sem vazar para os lados. */

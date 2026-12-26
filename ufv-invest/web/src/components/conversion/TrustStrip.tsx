@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { BadgeCheck, FileCheck, Scale, Sun } from "lucide-react";
 import { plants } from "@/data/plants";
 import { deployedSlugs } from "@/lib/web3/deployments";

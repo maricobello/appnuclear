@@ -275,6 +275,7 @@ export const ja: Dict = {
     "testnet": "テストネット",
     "testnetTitle": "BNB スマートチェーン テストネットでのデモ：例示プロジェクト、実際の価値のないトークン",
     "language": "言語",
+    "loading": "読み込み中…",
     "ptOnly": "このページは現在ポルトガル語のみです。"
   },
   "status": {
@@ -1351,10 +1352,6 @@ export const ja: Dict = {
       "hashTitle": "この分析の指紋",
       "hashD": "正規化 JSON は PDF に添付され、この SHA-256 を再現します。数値が変われば hash も変わります。",
       "verify": "レポートの真正性を確認 →"
-    },
-    "load": {
-      "title": "発電所パネルを作成中…",
-      "msg": "NASA POWER・PVGIS・IBGE・中央銀行に照会し、モデルを計算しています。"
     }
   },
   "ix": {

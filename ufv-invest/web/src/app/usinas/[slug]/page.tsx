@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import { BadgeCheck, ChevronRight, ExternalLink, FileCheck, Fingerprint, Lock, MapPin, Scale, ScanSearch, UserCheck } from "lucide-react";
 import { plants } from "@/data/plants";
