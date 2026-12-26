@@ -1,7 +1,7 @@
 # Publicação do app web na Cloudflare Workers (OpenNext) — espelho/alternativa à Vercel.
 # Roda manualmente (Actions → "Cloudflare (espelho)" → Run workflow) e a cada push no branch de
-# desenvolvimento que mexa no app web — mas só publica se o segredo CLOUDFLARE_API_TOKEN existir
-# (sem ele o job termina verde, sem fazer nada). Guia: ufv-invest/web/docs/cloudflare.md
+# desenvolvimento que mexa no app web. Sem o segredo CLOUDFLARE_API_TOKEN nada é publicado e o job
+# falha com o motivo. Guia: ufv-invest/web/docs/cloudflare.md
 #
 # Segredos do repositório (Settings → Secrets and variables → Actions → Secrets), de preferência no
 # environment "cloudflare" (Settings → Environments), que pode exigir aprovação antes do deploy:
@@ -57,10 +57,14 @@ jobs:
       NEXT_PUBLIC_CF_BEACON_TOKEN: ${{ vars.NEXT_PUBLIC_CF_BEACON_TOKEN }}
       NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID: ${{ vars.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID }}
     steps:
-      - name: Sem CLOUDFLARE_API_TOKEN — nada a publicar
+      # Falha de propósito: um verde aqui esconderia que o site parou de ser atualizado. Caso típico:
+      # o repositório ficou privado sem GitHub Pro e os segredos do environment deixaram de valer.
+      - name: Sem CLOUDFLARE_API_TOKEN, nada é publicado
         if: env.HAS_CF_TOKEN != 'true'
         working-directory: .
-        run: echo "::notice::Cadastre o segredo CLOUDFLARE_API_TOKEN (Settings → Secrets and variables → Actions) para publicar o espelho."
+        run: |
+          echo "::error title=site não publicado::Falta o segredo CLOUDFLARE_API_TOKEN. Cadastre em Settings → Secrets and variables → Actions → Repository secrets (num repositório privado sem GitHub Pro, os segredos do environment 'cloudflare' não valem)."
+          exit 1
       # actions fixadas por SHA de commit (tag em comentário): uma tag movida não troca o código executado
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         if: env.HAS_CF_TOKEN == 'true'
@@ -79,14 +83,16 @@ jobs:
       - name: Build OpenNext (.open-next/) com as fontes dos PDFs nos assets
         if: env.HAS_CF_TOKEN == 'true'
         run: npm run cf:build
-      # Porta de saída: o pacote exato que vai ao ar, no mesmo motor da Cloudflare (workerd), aberto
-      # num navegador de verdade no computador e no celular, com a parte de acessibilidade. Se algo
-      # falhar aqui, nada é publicado e o espelho atual continua no ar (docs/qualidade.md).
+      # Porta de saída: o pacote exato que vai ao ar, no mesmo motor da Cloudflare (workerd). Primeiro a
+      # captação inteira (formulário, base KV, e-mails, painel e exclusão, com os envios interceptados);
+      # depois as páginas num navegador de verdade, no computador e no celular, com acessibilidade. Se
+      # algo falhar aqui, nada é publicado e o espelho atual continua no ar (docs/qualidade.md).
       - name: Regressão no pacote que vai ao ar
         id: pacote
         if: env.HAS_CF_TOKEN == 'true'
         timeout-minutes: 10
         run: |
+          npm run test:worker
           npx playwright install --with-deps chromium
           npm run test:live:worker
       - name: Versão de preview (não altera a produção)
@@ -133,10 +139,10 @@ jobs:
           # de repositório CF_WORKERS_PLANO=paid e o smoke volta a exigir 200 em tudo.
           plano="${CF_WORKERS_PLANO:-free}"
           checa() { # caminho, códigos aceitos (regex), content-type esperado (regex), [pesada]
-            local code ctype codes="" pesada="${4:-}"
+            local code tempo ctype codes="" pesada="${4:-}"
             # repete só em erro de rede/5xx (Worker recém-publicado); 4xx é resposta final
             for _ in 1 2 3 4; do
-              read -r code ctype < <(curl -s -o /tmp/corpo -D /tmp/cabecalhos -w '%{http_code} %{content_type}\n' --max-time 30 "$base$1") || true
+              read -r code tempo ctype < <(curl -s -o /tmp/corpo -D /tmp/cabecalhos -w '%{http_code} %{time_starttransfer} %{content_type}\n' --max-time 30 "$base$1") || true
               codes="$codes $code"
               [[ "$code" =~ ^(000|5[0-9][0-9])$ ]] || break
               # 1102 não melhora com nova tentativa, e insistir faz a Cloudflare cortar o Worker inteiro
@@ -146,7 +152,8 @@ jobs:
             done
             [[ "$code" =~ ^($2)$ ]] || echo "::warning title=tentativas $1::códigos:$codes; corpo: $(head -c 300 /tmp/corpo | tr -d '\n')"
             if [[ "$code" =~ ^($2)$ && "$ctype" =~ $3 ]]; then
-              echo "::notice title=espelho ok::$1 → $code $ctype"
+              # a primeira página pega o servidor frio (Worker recém-publicado): é o pior caso de um visitante
+              echo "::notice title=espelho ok::$1 → $code em ${tempo} s, $ctype"
             elif [[ "$pesada" == pesada && "$plano" == free ]] && grep -q 'error code: 1102' /tmp/corpo; then
               echo "::warning title=limite do Workers Free::$1 → $code (1102, CPU acima de 10 ms). Indisponível no espelho até o plano Workers Paid; a produção (Vercel) não tem esse limite."
             else
@@ -157,6 +164,9 @@ jobs:
           cp /tmp/cabecalhos /tmp/cabecalhos_raiz 2>/dev/null || : > /tmp/cabecalhos_raiz
           checa /usinas '200' 'text/html'
           checa /simulador '200' 'text/html'
+          # captação: o site no ar está ligado à base de contatos? (só leitura, nada é gravado)
+          checa /api/interesse/saude '200' 'application/json'
+          grep -q '"base":"kv"' /tmp/corpo || { echo "::error title=captação::o Worker publicado não guarda os contatos no KV (binding LEADS do wrangler.jsonc): $(head -c 200 /tmp/corpo | tr -d '\n')"; falhou=1; }
           checa /api/saude '200|503' 'application/json' pesada
           echo "::notice title=espelho saude::$(head -c 400 /tmp/corpo | tr -d '\n')"
           # o PDF é a rota mais cara: por último, para não derrubar as outras no plano Free

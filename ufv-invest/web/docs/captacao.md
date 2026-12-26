@@ -85,6 +85,12 @@ painel /admin/leads ─► filtros, funil, CSV, aviso de oferta (lote), exclusã
 - Acima de 1.000 gravações/dia o KV recusa e a requisição cai na memória do isolate. Se a campanha
   passar disso, use o Workers Paid ou um banco (abaixo).
 
+**A base está no ar?** `GET /api/interesse/saude` faz uma leitura sem gravar nada e responde
+`{"status":"ok","base":"kv"}`. `degraded` = sem base própria, só a cópia no webhook do CRM; `down`, com
+HTTP 503 = os contatos estão se perdendo. Nenhuma configuração ou contagem aparece na resposta. O
+workflow confere essa rota logo depois de publicar, e o monitor de hora em hora abre um issue se ela
+cair ([qualidade.md](qualidade.md)).
+
 **Outro backend (ex.: Postgres):** implemente a interface `LeadStore` de `src/lib/leads/types.ts`
 (`get`, `save`, `list`, `markConfirmed`, `delete`, mais `noticesSent`/`recordNotices` para o aviso
 de oferta) e registre com `setLeadStore()` no início do servidor. O KYC (`src/app/api/kyc/route.ts`)
@@ -226,5 +232,8 @@ Use o `id` para casar os eventos (ele não muda enquanto o `SESSION_SECRET` for 
 - `tests/leads.csv.test.ts`, `tests/leads.funnel.test.ts`, `tests/leads.attribution.test.ts`.
 - `tests/leads.routes.test.ts`: rotas ponta a ponta (dedupe, primeiro toque, confirmação, exclusão,
   one-click, autorização do painel e do CSV, aviso de oferta idempotente, exclusão pelo admin).
+- `tests-worker/captacao.test.ts` (`npm run test:worker`): o caminho inteiro no **pacote que vai para a
+  Cloudflare**, com KV em memória e sem internet. Roda antes de cada publicação: se um contato deixar
+  de ser gravado, o site novo não vai ao ar.
 - `e2e/captacao.spec.ts`: o formulário devolve o protocolo sem e-mail configurado; o admin vê o lead
   com a campanha; os links de confirmar e excluir funcionam no navegador.

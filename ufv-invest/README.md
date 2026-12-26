@@ -44,6 +44,7 @@ npm install
 npm run dev                     # http://localhost:3000
 npm test                        # modelos, fontes, PDF, auth
 npm run typecheck && npm run lint && npm run build
+npm run test:all                # a regressão inteira, contratos e navegador incluídos (≈ 6–10 min)
 
 # contratos
 cd ../contracts
@@ -63,7 +64,14 @@ npm test                        # suíte Hardhat
 5. Para registrar o relatório oficial: baixe o PDF, calcule `sha256sum relatorio.pdf` e chame
    `setDocument` (script de admin). A página `/verificar` passa a reconhecê-lo como autêntico.
 
-## Deploy do site (Vercel)
+## Deploy do site
+
+Hoje o site sai na **Cloudflare**: cada push no branch publicado passa pela regressão e, só se tudo
+estiver verde, vai ao ar. Guias em `web/docs/`: [cloudflare.md](web/docs/cloudflare.md) (publicação,
+plano e proteção), [qualidade.md](web/docs/qualidade.md) (o que roda sozinho e como ler uma falha) e
+[captacao.md](web/docs/captacao.md) (contatos de investidores, e-mails, painel e LGPD).
+
+Alternativa na Vercel:
 
 - Root directory: `ufv-invest/web`; região `gru1` (São Paulo) — também evita o bloqueio regional da API
   da Binance.
@@ -109,8 +117,9 @@ retenção (LGPD) e o enquadramento regulatório (Resolução CVM 88).
 ## Caminho para produção
 
 1. **Regulatório:** estruturar a SPE e a oferta com assessoria jurídica; operar via plataforma de
-   crowdfunding autorizada pela CVM (Res. 88) ou outro rito; KYC/PLD com provedor certificado; política
-   de privacidade (LGPD).
+   crowdfunding autorizada pela CVM (Res. 88) ou outro rito; KYC/PLD com provedor certificado; aviso
+   de privacidade (`/privacidade`) revisado pelo jurídico e com a empresa responsável preenchida
+   (`web/src/lib/privacy.ts`).
 2. **Auditoria externa** dos contratos (e bug bounty) antes da mainnet; admin em Safe multisig com
    timelock.
 3. **Dados medidos:** integrar a API de monitoramento dos inversores para comparar geração medida × P50

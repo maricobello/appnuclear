@@ -130,6 +130,14 @@ jobs:
           NEXT_PUBLIC_CHAIN_ID: "97"
         run: npm run cf:build
 
+      - name: Captação de investidores no Worker local (completa)
+        id: captacao
+        if: ${{ !cancelled() && steps.cf.outcome == 'success' && env.COMPLETA == 'true' }}
+        timeout-minutes: 5
+        env: # o endereço dos links dos e-mails, como no build
+          NEXT_PUBLIC_SITE_URL: ${{ env.ESPELHO }}
+        run: npm run test:worker
+
       - name: Regressão + acessibilidade no Worker local (completa)
         id: worker
         if: ${{ !cancelled() && steps.cf.outcome == 'success' && env.COMPLETA == 'true' }}
@@ -204,6 +212,7 @@ jobs:
           R_ABI: ${{ steps.abi.outcome }}
           R_E2E: ${{ steps.e2e.outcome }}
           R_CF: ${{ steps.cf.outcome }}
+          R_CAPTACAO: ${{ steps.captacao.outcome }}
           R_WORKER: ${{ steps.worker.outcome }}
           R_BUILD: ${{ steps.build.outcome }}
           R_LOCAL: ${{ steps.local.outcome }}
@@ -225,6 +234,7 @@ jobs:
             echo "| Drift de ABI | $(r "$R_ABI") |"
             echo "| E2E$([[ "$COMPLETA" == true ]] && echo " + capturas") | $(r "$R_E2E") |"
             echo "| cf:build | $(r "$R_CF") |"
+            echo "| Captação de investidores (Worker local) | $(r "$R_CAPTACAO") |"
             echo "| Ao vivo + acessibilidade (Worker local) | $(r "$R_WORKER") |"
             echo "| npm run build | $(r "$R_BUILD") |"
             echo "| Ao vivo + acessibilidade (build local) | $(r "$R_LOCAL") |"

@@ -9,9 +9,9 @@ nenhum teste ou monitor envia formulário, lead, KYC ou qualquer outra escrita p
 | Quando | Workflow | O que faz | Se falhar |
 | --- | --- | --- | --- |
 | a cada push que mexe em `ufv-invest/` (no `main` e nos branches de desenvolvimento) | **UFV Invest** (`ufv-invest.yml`) | lint, tipos, vitest e build; testes dos contratos; drift de ABI; E2E | ❌ no commit |
-| a cada push no branch publicado no espelho | **Cloudflare (espelho)** (`cloudflare.yml`) | vitest, `cf:build`, **a regressão ao vivo e de acessibilidade no pacote que vai ao ar** (no Worker local), publicação e smoke do espelho; com Workers Paid, a regressão ao vivo de novo no site publicado | ❌ no commit (falha antes da publicação mantém o espelho anterior) |
+| a cada push no branch publicado no espelho | **Cloudflare (espelho)** (`cloudflare.yml`) | vitest, `cf:build` e, **no pacote que vai ao ar** (no Worker local), a **captação de investidores de ponta a ponta**, a regressão ao vivo e a de acessibilidade; depois publica e confere o espelho, inclusive se os contatos estão sendo guardados; com Workers Paid, a regressão ao vivo de novo no site publicado | ❌ no commit (falha antes da publicação mantém o espelho anterior) |
 | seg. a sáb., 06:17 UTC (03:17 em Brasília) | **Regressão (agendada)** — rotina (`regressao.yml`) | lint, tipos, vitest **com cobertura**, contratos, drift de ABI, E2E e `npm run build`; com Workers Paid, a regressão ao vivo no espelho (sem acessibilidade) | ❌ na execução, com resumo e artefatos |
-| domingo, 06:17 UTC | **Regressão (agendada)** — completa | tudo da rotina + capturas do E2E, `npm run cf:build`, regressão ao vivo e acessibilidade (axe) no Worker local e no build local (com Workers Paid, também no espelho) e a regressão ao vivo na Vercel (só informativa) | idem |
+| domingo, 06:17 UTC | **Regressão (agendada)** — completa | tudo da rotina + capturas do E2E, `npm run cf:build`, captação de investidores, regressão ao vivo e acessibilidade (axe) no Worker local e no build local (com Workers Paid, também no espelho) e a regressão ao vivo na Vercel (só informativa) | idem |
 | de hora em hora (minuto 23) | **Monitor (uptime)** (`monitor.yml`) | `curl` nas rotas-chave do espelho (e da Vercel, informativo) | abre/atualiza o issue **"Monitor: site fora do ar"**; fecha sozinho quando volta |
 
 Disparo manual: GitHub → **Actions** → escolha o workflow → **Run workflow**. Na regressão, marque
@@ -43,7 +43,8 @@ Tudo abaixo roda em `ufv-invest/web`.
 | `abi` | drift de ABI com `ABI_DRIFT_REQUIRED=1` | 2–15 s |
 | `e2e` | `npm run test:e2e` com `E2E_SCREENSHOTS=1` (build próprio + nó Hardhat local) | 1 min 25 s |
 | `cf-build` | `npm run cf:build` (OpenNext para a Cloudflare) | 30 s–2 min |
-| `live-worker` | `npm run test:live:worker` (regressão ao vivo + acessibilidade no pacote da etapa anterior, no motor da Cloudflare) | 50 s |
+| `captacao` | `npm run test:worker` (contato, painel, confirmação e exclusão no pacote da etapa anterior, no motor da Cloudflare) | 6–10 s |
+| `live-worker` | `npm run test:live:worker` (regressão ao vivo + acessibilidade no pacote do `cf-build`, no motor da Cloudflare) | 50 s |
 | `build` | `npm run build` (com `NEXT_PUBLIC_CHAIN_ID=97` se não estiver definido) | 10 s–1 min |
 | `live-local` | `npm run test:live:local` (regressão ao vivo + acessibilidade contra o build da etapa anterior) | 40 s |
 | | **total** | **≈ 6–10 min** |
@@ -59,9 +60,9 @@ npm run test:all -- --so lint,unit       # só estas
 npm run test:all -- --pular cf-build     # todas menos estas
 ```
 
-A ordem importa: E2E, `cf:build` e `build` gravam builds diferentes em `.next/`, a etapa
-`live-worker` usa o pacote que o `cf:build` deixou em `.open-next/`, e a `live-local` precisa do
-build de produção comum (feito logo antes).
+A ordem importa: E2E, `cf:build` e `build` gravam builds diferentes em `.next/`, as etapas
+`captacao` e `live-worker` usam o pacote que o `cf:build` deixou em `.open-next/`, e a `live-local`
+precisa do build de produção comum (feito logo antes).
 
 ### Outras entradas
 
@@ -79,8 +80,9 @@ npm run test:live -- --grep @a11y        # só acessibilidade
 env -u NEXT_PUBLIC_RPC_URL NEXT_PUBLIC_CHAIN_ID=97 npm run build
 npm run test:live:local
 
-# a mesma suíte contra o pacote que vai para a Cloudflare, no workerd local (`wrangler dev`)
+# no pacote que vai para a Cloudflare, no workerd local: a captação de investidores e a mesma suíte
 npm run cf:build
+npm run test:worker                      # com o mesmo NEXT_PUBLIC_SITE_URL do cf:build, se você definiu um
 npm run test:live:worker
 
 # monitor de disponibilidade: só o relatório no terminal (sem GH_TOKEN nada vai para o GitHub)
@@ -102,9 +104,21 @@ Roda num navegador de verdade contra o site publicado, em três projetos: `api` 
 
 | Arquivo | Verifica |
 | --- | --- |
-| `paginas.spec.ts` | início: título, chamada "Investir agora" (que leva à vitrine) e link do simulador; vitrine: cartões das usinas com taxa e valores; página da usina: "Resumo para decisão" com os links de investir, simular e relatório; simulador: total e renda mudam com a quantidade de cotas (digitando, com o botão "+" e com "Simular"); e as páginas de investir, como funciona, segurança, sobre, verificar e privacidade carregam limpas. **Em todas**: nenhum erro no console e nenhuma rolagem horizontal |
-| `api.spec.ts` | cabeçalhos de segurança (CSP com nonce e `strict-dynamic`, sem `unsafe-inline` em scripts, `frame-ancestors 'none'`; HSTS ≥ 1 ano; `X-Frame-Options: DENY`; `nosniff`; `Referrer-Policy`; `Permissions-Policy`; sem `X-Powered-By`; nonce diferente a cada pedido); `/api/saude` responde o diagnóstico em JSON; o PDF de demonstração da carteira é um PDF completo |
+| `paginas.spec.ts` | início: título, chamada "Investir agora" (que leva à vitrine) e link do simulador; vitrine: cartões das usinas com taxa e valores; página da usina: "Resumo para decisão" com os links de investir, simular e relatório; simulador: total e renda mudam com a quantidade de cotas (digitando, com o botão "+" e com "Simular"); e as páginas de investir, como funciona, segurança, sobre, verificar e privacidade carregam limpas. **Em todas**: nenhum erro no console e nenhuma rolagem horizontal. **Velocidade**: o conteúdo principal já aparece sem JavaScript, abrir a vitrine não dispara pedidos extras ao servidor, o toque numa usina mostra a barra de progresso e a foto principal é um arquivo pronto (ver abaixo) |
+| `api.spec.ts` | cabeçalhos de segurança (CSP com nonce e `strict-dynamic`, sem `unsafe-inline` em scripts, `frame-ancestors 'none'`; HSTS ≥ 1 ano; `X-Frame-Options: DENY`; `nosniff`; `Referrer-Policy`; `Permissions-Policy`; sem `X-Powered-By`; nonce diferente a cada pedido); `/api/saude` responde o diagnóstico em JSON; a base de contatos responde (`/api/interesse/saude`; na Cloudflare, tem de ser o KV); usina que não existe dá 404; scripts, estilos, fontes e fotos ficam guardados no navegador por um ano; o PDF de demonstração da carteira é um PDF completo |
 | `acessibilidade.spec.ts` (`@a11y`) | axe-core (WCAG 2.0, 2.1 e 2.2, níveis A e AA) em 10 páginas, com os `<details>` abertos e animações reduzidas. **Reprova só em violações sérias ou críticas**; moderadas e leves viram aviso |
+
+O que ela cobra de quem mexe nas páginas (medido em 26/12/2026 num celular em 4G com CPU 4x mais lenta):
+
+- **Nada do conteúdo principal dentro de `<Suspense>` ou `loading.tsx`**. Um bloco assim, acima de
+  12,5 KB, chega escondido no fim do HTML e só aparece quando um script o move: a página da usina
+  mostrava o esqueleto por 2,5 s a mais (3,4 s até o conteúdo; hoje 0,9 s) e o simulador pulava na
+  tela. Para mostrar que a próxima página está vindo existe a barra de progresso do link.
+- **Links internos com `@/components/Link`**, não `next/link` (o eslint cobra). Ele não pré-carrega
+  páginas, que aqui são montadas a cada visita: só abrir a vitrine fazia 22 pedidos ao servidor.
+- **Fotos fixas prontas** com `npm run imagens` ([imagens.md](imagens.md)). Com a foto convertida na
+  hora, a página inicial publicada terminava de carregar em 4,6 s no computador e 1,9 s no celular,
+  contra 0,5 a 1 s das outras.
 
 Garantias da suíte:
 
@@ -125,6 +139,15 @@ Garantias da suíte:
   pacote, antes de publicar. Rodando à mão contra o espelho no Free, o PDF e o `/api/saude` ficam
   **pulados com o motivo**; numa página, 1102 é sempre falha (o visitante veria o erro). Detalhes em
   [cloudflare.md](cloudflare.md).
+
+## Captação de investidores (`tests-worker/`)
+
+`npm run test:worker` faz o caminho inteiro do contato no pacote que vai para a Cloudflare, com um KV
+de verdade em memória: o formulário grava (sem o e-mail aparecer na chave), o pedido repetido não
+duplica, o e-mail de confirmação sai uma vez só e no máximo 3 por dia para o mesmo endereço, o link
+confirma, o painel e o CSV mostram o contato, "apagar meus dados" apaga e `/api/interesse/saude` diz se
+a base responde. **Nada sai para a internet**: os pedidos a serviços externos são interceptados e
+conferidos pelo teste. Os detalhes da captação estão em [captacao.md](captacao.md).
 
 ## Como ler uma falha
 
@@ -152,6 +175,10 @@ Garantias da suíte:
 | `rolagem horizontal (px além da largura da tela)` | algum elemento passa da largura da tela (360 px no celular); o trace mostra qual |
 | `violações sérias/críticas (axe)` | regra do axe, impacto, link de ajuda e os seletores dos elementos; o JSON completo vai anexado ao teste (`axe.json`) |
 | `HTTP de <rota> (corpo: …)` | a página não respondeu 200; o trecho do corpo ajuda (`error code: 1102` é o limite de CPU do Workers Free) |
+| `captação: o Worker publicado não guarda os contatos no KV` | o site foi ao ar sem a base de contatos: confira `kv_namespaces` (binding `LEADS`) em `wrangler.jsonc` e se o namespace existe na conta |
+| `conteúdo visível já na primeira pintura (sem JavaScript)` | alguma parte principal voltou a chegar escondida: procure `<Suspense>` ou `loading.tsx` novos na página |
+| `pré-carregamento de links` | um link usa `next/link` direto ou `prefetch`: troque por `@/components/Link` |
+| `Cache-Control de /_next/static/…` | o `public/_headers` não foi no pacote: o navegador reconferiria cada arquivo a cada página |
 | `Content-Security-Policy`, `X-Frame-Options`, … | um cabeçalho de segurança mudou — ver `src/proxy.ts` (CSP) e `next.config.ts` |
 
 Cobertura é informativa: não há mínimo que reprove (o número aparece no resumo para acompanhar a
@@ -162,8 +189,12 @@ tendência).
 De hora em hora, sem instalar nada (só `curl` e `jq`, que o runner já tem):
 
 - **Espelho** (bloqueante): `/`, `/usinas`, `/simulador`, `/usinas/ufv-horizonte-azul` (200 e
-  HTML) e `/api/saude` (200 ou 503 com JSON — 503 com `"status": "down"` é o diagnóstico dizendo
-  que a integração com a BNB Chain caiu: o site está no ar, vira só aviso).
+  HTML), `/api/interesse/saude` (200: a base de contatos responde) e `/api/saude` (200 ou 503 com
+  JSON — 503 com `"status": "down"` é o diagnóstico dizendo que a integração com a BNB Chain caiu: o
+  site está no ar, vira só aviso).
+- **Captação fora do ar é falha, mesmo com o site no ar**: `/api/interesse/saude` com 503 abre o issue
+  com a nota "os contatos de investidores podem estar se perdendo". Com `"status": "degraded"` (sem
+  base própria, só a cópia no CRM) é aviso.
 - **Vercel** (informativo, nunca abre issue): `/` e `/api/saude`.
 - Até 3 tentativas por rota, com 15 s entre elas, só em erro de rede ou 5xx (4xx é resposta
   final); 20 s de limite por pedido; rotas verificadas em paralelo.
@@ -199,8 +230,9 @@ O issue **"Monitor: site fora do ar"**:
 
 ## Orçamento de minutos do GitHub Actions
 
-Enquanto o repositório é **público**, os runners padrão não são cobrados. Se ficar **privado** no
-plano Free: **2.000 minutos por mês**, e cada job é arredondado para cima, com no mínimo 1 minuto.
+Enquanto o repositório é **público**, os runners padrão não são cobrados. Se ficar **privado**, a
+franquia é em dólares: **US$ 12 por mês no Free** (≈ 2.000 minutos de Linux a US$ 0,006) e **US$ 18 no
+Pro** (≈ 3.000 minutos). Cada job é arredondado para cima, com no mínimo 1 minuto.
 Por isso a regressão é um job só (cada job a mais repete checkout, `npm ci` e o Chromium) e o
 monitor é um job curto de hora em hora — a cada 30 minutos ele sozinho gastaria ~1.490 minutos.
 
@@ -210,19 +242,19 @@ monitor é um job curto de hora em hora — a cada 30 minutos ele sozinho gastar
 | Regressão — rotina (seg. a sáb.) | ≈ 10–12 min | ≈ 26 | **≈ 260–310** |
 | Regressão — completa (domingo) | ≈ 14–17 min | ≈ 4–5 | **≈ 60–80** |
 | **Subtotal agendado** | | | **≈ 1.060–1.140** |
-| UFV Invest (push) | ≈ 8–9 min (4 jobs, cada um arredondado) | por push | — |
-| Cloudflare (espelho) | ≈ 3 min | por push no branch publicado | — |
+| UFV Invest (push) | ≈ 8 min (4 jobs, cada um arredondado) | por push | — |
+| Cloudflare (espelho) | ≈ 4 min | por push no branch publicado | — |
 
 Os números dos workflows de push vêm das execuções recentes (dez/2026), em runners de repositório
 público, que têm 4 núcleos; no privado o runner padrão tem 2, então conte com algo como 1,5× nos
-passos de CPU (as estimativas da regressão já consideram 2 núcleos). Sobram ≈ 870–940 minutos
-para os pushes: um push no branch publicado dispara os dois workflows de push (≈ 11–12 min hoje,
-≈ 15–18 min com 2 núcleos), ou seja, cerca de 50–60 pushes por mês. Se apertar: espaçar o monitor
+passos de CPU (as estimativas da regressão já consideram 2 núcleos). No Free sobram ≈ 860–940 minutos
+para os pushes: um push no branch publicado dispara os dois workflows de push (≈ 12 min hoje,
+≈ 17–20 min com 2 núcleos), ou seja, cerca de 45–55 pushes por mês. Se apertar: espaçar o monitor
 (`23 */2 * * *` = 372 min/mês), rodar a rotina em dias alternados ou deixar o job `e2e` do push só
 para o `main`. O inverso também vale: se sobrar orçamento, as etapas da completa podem ir para a
-rotina (condição `COMPLETA` em `regressao.yml`) — o `cf:build` já roda em todo deploy do espelho,
-então o ganho maior seria a acessibilidade diária. Artefatos (7 dias, poucos MB por execução)
-contam no limite de armazenamento do plano (500 MB no Free).
+rotina (condição `COMPLETA` em `regressao.yml`); o ganho seria pequeno, porque a captação, a regressão
+ao vivo e a acessibilidade já rodam no pacote a cada publicação do espelho. Artefatos (7 dias, poucos
+MB por execução) contam no limite de armazenamento do plano (500 MB no Free, 1 GB no Pro).
 
 **Verificar com mais frequência que de hora em hora** não cabe no orçamento do Actions. Para isso,
 use um **serviço externo de uptime** (checagem a cada 1–5 min, com alerta por e-mail/Telegram/Slack)

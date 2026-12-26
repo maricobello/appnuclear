@@ -8,7 +8,8 @@
 #   - falhou e o issue já existe    → comenta só quando o conjunto de rotas com falha muda; senão
 #                                     só atualiza o corpo (última verificação), sem notificar;
 #   - tudo ok e há issue aberto     → comenta a recuperação e fecha o issue.
-# Só leitura no site: GET em páginas públicas e em /api/saude. Nunca envia formulário nem lead.
+# Só leitura no site: GET em páginas públicas, em /api/interesse/saude (a base de contatos de
+# investidores responde?) e em /api/saude. Nunca envia formulário nem lead.
 #
 # Variáveis (todas opcionais):
 #   MONITOR_ESPELHO     URL do espelho (padrão: https://aferi-capital.matheusricobello.workers.dev)
@@ -51,6 +52,7 @@ ROTAS="${MONITOR_ROTAS:-/ 200 text/html
 /usinas 200 text/html
 /simulador 200 text/html
 /usinas/ufv-horizonte-azul 200 text/html
+/api/interesse/saude 200 application/json
 /api/saude 200|503 application/json pesada}"
 ROTAS_VERCEL='/ 200 text/html
 /api/saude 200|503 application/json'
@@ -81,7 +83,7 @@ checa() {
     historico="$historico${historico:+ }$code"
     if [[ "$code" =~ ^($codigos)$ && "$ctype" =~ $tipo_re ]]; then
       estado=ok
-      # /api/saude: o "status" do JSON (ok | degraded | down) vai para a observação
+      # rotas de saúde: o "status" do JSON (ok | degraded | down) vai para a observação
       if [[ "$ctype" == *json* ]]; then cf="$(jq -r '.status? // empty' "$corpo" 2>/dev/null || true)"; nota="${cf:+status: $cf}"; fi
       break
     fi
@@ -93,6 +95,7 @@ checa() {
     cf="$(grep -aoE 'error code: [0-9]+' "$corpo" 2>/dev/null | head -n 1 || true)"
     if [[ "$cf" == "error code: 1102" && "$PLANO" == free ]]; then cf="$cf (limite de CPU do Workers Free: ative o Workers Paid)"; fi
     nota="${cf:+$cf; }códigos: $historico"
+    if [[ "$caminho" == /api/interesse/saude ]]; then nota="captação: os contatos de investidores podem estar se perdendo; $nota"; fi
   fi
   printf '%s|%s|%s|%s|%s|%s|%s\n' "$estado" "$caminho" "$code" "${ctype%%;*}" "${tempo:-0}" "$tent" "$nota"
 }
@@ -148,7 +151,12 @@ echo "$RELATORIO"
 while IFS='|' read -r estado caminho code tipo _ _ nota; do
   case "$estado" in
     falha) anota error "fora do ar" "$ESPELHO$caminho → $code ${tipo:-} ($nota)" ;;
-    ok) if [[ "$nota" == "status: down" || "$nota" == "status: degraded" ]]; then anota warning "integração com a BNB Chain" "$ESPELHO$caminho → $nota (detalhes no JSON da rota)"; fi ;;
+    ok)
+      if [[ "$nota" == "status: down" || "$nota" == "status: degraded" ]]; then
+        if [[ "$caminho" == /api/interesse/saude ]]; then titulo="captação sem base própria (só a cópia no CRM)"; else titulo="integração com a BNB Chain"; fi
+        anota warning "$titulo" "$ESPELHO$caminho → $nota (detalhes no JSON da rota)"
+      fi
+      ;;
   esac
 done <<<"$RES_ESPELHO"
 while IFS='|' read -r estado caminho code tipo _ _ nota; do

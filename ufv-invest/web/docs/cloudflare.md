@@ -100,14 +100,24 @@ no `package.json` e o workflow manual `.github/workflows/cloudflare.yml`.
 - `npx wrangler dev` (workerd local): `/` renderiza com CSP + nonce, cabeçalhos de segurança
   aplicados, cookies `__Host-` emitidos, `/api/auth/nonce`, `/api/auth/session`, `/api/mercado` e
   `/api/interesse` (incluindo 403 de CSRF e 413 de corpo grande) funcionam.
-- Tamanho do envio (26/12/2026, com as variáveis do workflow): **11,8 MB / 2,8 MB gzip**. O limite é
-  3 MB no Workers Free e 10 MB no Paid. Para medir, use `npx wrangler deploy --dry-run` depois de um
+- Tamanho do envio (26/12/2026, com as variáveis do workflow): **11,7 MB / 2,7 MB gzip**. O limite é
+  64 MiB sem compressão nos dois planos (desde
+  [setembro de 2026](https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/);
+  antes eram 3 MB e 10 MB comprimidos). Menor ainda é melhor: a primeira abertura de cada instância
+  carrega o pacote e gasta CPU. Para medir, use `npx wrangler deploy --dry-run` depois de um
   `npm run cf:build` com as mesmas `NEXT_PUBLIC_*` do workflow, **inclusive as vazias**: se
   `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` não estiver definida, o código do WalletConnect entra e soma
-  ~1,3 MB gzip. Pelo mesmo motivo, ligar o WalletConnect exige o Workers Paid.
+  ~1,3 MB gzip.
 - Para não pesar no Worker, a biblioteca de gráficos e o leitor de PDF só existem no navegador
   (`typeof window` em `EChart.tsx` e `VerifyReport.tsx`) e as rotas de API usam só os textos dos
   e-mails (`src/i18n/dict/mail.ts`), não os dicionários inteiros.
+- **Arquivos estáticos** (scripts, estilos, fontes, fotos) não passam pelo Worker, então os cabeçalhos
+  do app não valem para eles: quem manda é o `public/_headers` (cache de um ano em `/_next/static/*` e
+  `nosniff`). Sem ele, a Cloudflare faz o navegador reconferir cada arquivo a cada página.
+- **Imagens**: as fotos fixas do site já saem prontas (`npm run imagens`). Só as fotos reais das usinas
+  (`public/images/usinas/`) passam pelo Cloudflare Images (binding `IMAGES`), convertidas na hora. A
+  cota gratuita é de 5.000 combinações de foto e tamanho por mês; acima dela a imagem não abre
+  ([preços](https://developers.cloudflare.com/images/pricing/)).
 
 ### Limitações conhecidas (e solução proposta)
 
@@ -162,7 +172,7 @@ Domains & Routes → *Add Custom Domain* (o domínio precisa estar na Cloudflare
   (publica em `https://aferi-capital.matheusricobello.workers.dev`) e **manual** (Actions →
   *Cloudflare (espelho)* → *Run workflow*), modo `preview` (`opennextjs-cloudflare upload`: nova
   versão com URL própria, sem trocar a produção) ou `producao`. Sem o segredo `CLOUDFLARE_API_TOKEN`
-  o job termina verde sem publicar nada.
+  nada é publicado e o job falha com o motivo.
 - Usa `npm run cf:build` (copia as fontes dos PDFs para os assets antes do build OpenNext).
 - **Logs sem dados de visitante** (`observability` no `wrangler.jsonc`): o registro por acesso fica
   desligado (guardaria IP, cidade, navegador e cookies) e a query das URLs é removida (os links de
@@ -180,7 +190,9 @@ Domains & Routes → *Add Custom Domain* (o domínio precisa estar na Cloudflare
 - Permissões `contents: read`; actions fixadas por SHA; `persist-credentials: false`; roda `npm test`
   antes do build; usa o environment **cloudflare** (Settings → Environments: adicione *Required
   reviewers* para exigir aprovação antes de publicar).
-- Segredos (Settings → Secrets and variables → Actions, de preferência no environment `cloudflare`):
+- Segredos (Settings → Secrets and variables → Actions, de preferência no environment `cloudflare`;
+  **repositório privado sem GitHub Pro não lê segredos de environment**, então ali cadastre como
+  *Repository secrets*):
   - `CLOUDFLARE_API_TOKEN`: crie em <https://dash.cloudflare.com/profile/api-tokens> → *Create Token* →
     modelo **Edit Cloudflare Workers**, restrito à conta da Aferi (e, se usar domínio, à zona).
   - `CLOUDFLARE_ACCOUNT_ID`: painel → Workers & Pages → *Account details*.

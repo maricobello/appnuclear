@@ -20,13 +20,14 @@ import { NextRequest } from "next/server";
 import { POST as interesse } from "@/app/api/interesse/route";
 import { GET as confirmar } from "@/app/api/interesse/confirmar/route";
 import { GET as sairGet, POST as sairPost } from "@/app/api/interesse/sair/route";
+import { GET as saude } from "@/app/api/interesse/saude/route";
 import { GET as csv } from "@/app/api/admin/leads.csv/route";
 import { POST as oferta } from "@/app/api/admin/leads/oferta/route";
 import { POST as excluir } from "@/app/api/admin/leads/excluir/route";
 import { SESSION_COOKIE } from "@/lib/auth/session";
 import { signToken } from "@/lib/auth/token";
 import { memoryStore, setSecurityStore } from "@/lib/rateLimit";
-import { memoryLeadStore, MemoryLeadStore, setLeadStore } from "@/lib/leads/store";
+import { KvLeadStore, memoryLeadStore, MemoryLeadStore, setLeadStore, type KVNamespaceLike } from "@/lib/leads/store";
 import { leadId, leadToken } from "@/lib/leads/tokens";
 import type { LeadRecord } from "@/lib/leads/types";
 import { TARGET_CHAIN_ID } from "@/lib/web3/chains";
@@ -192,6 +193,49 @@ describe("/api/interesse — captação", () => {
     const [mail] = resendCalls(f).map(bodyOf);
     expect(mail.text).toContain(`/simulador?usina=${OPEN_PLANT}&cotas=20`);
     expect(mail.text).not.toContain("/api/interesse/confirmar");
+  });
+});
+
+describe("/api/interesse/saude — a captação está guardando os contatos?", () => {
+  const kvLeitura = (get: KVNamespaceLike["get"]) => new KvLeadStore({ get } as unknown as KVNamespaceLike);
+
+  it("base persistente respondendo: ok, só com leitura e sem revelar mais nada", async () => {
+    const leitura = vi.fn(async () => null);
+    setLeadStore(kvLeitura(leitura)); // sem put/delete/list: qualquer escrita ou listagem quebraria o teste
+    enableMail();
+    const res = await saude(get("/api/interesse/saude"));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ status: "ok", base: "kv" });
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(leitura).toHaveBeenCalledTimes(1);
+  });
+
+  it("base persistente com erro ou sem resposta: 503", async () => {
+    setLeadStore(kvLeitura(async () => Promise.reject(new Error("KV fora do ar"))));
+    const erro = await saude(get("/api/interesse/saude"));
+    expect(erro.status).toBe(503);
+    expect(await erro.json()).toEqual({ status: "down", base: "kv" });
+
+    vi.useFakeTimers();
+    setLeadStore(kvLeitura(() => new Promise(() => {})));
+    const pendente = saude(get("/api/interesse/saude"));
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect((await pendente).status).toBe(503);
+  });
+
+  it("sem base persistente: 503, a não ser que o CRM receba uma cópia de cada contato", async () => {
+    const semCrm = await saude(get("/api/interesse/saude"));
+    expect(semCrm.status).toBe(503);
+    expect(await semCrm.json()).toEqual({ status: "down", base: "memory" });
+
+    process.env.LEADS_WEBHOOK_URL = "https://crm.example.com/hook";
+    const comCrm = await saude(get("/api/interesse/saude"));
+    expect(comCrm.status).toBe(200);
+    expect(await comCrm.json()).toEqual({ status: "degraded", base: "memory" });
+
+    // endereço que o envio recusaria (rede interna) não conta como cópia
+    process.env.LEADS_WEBHOOK_URL = "http://10.0.0.1/hook";
+    expect((await saude(get("/api/interesse/saude"))).status).toBe(503);
   });
 });
 

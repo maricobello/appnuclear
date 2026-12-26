@@ -38,7 +38,7 @@ function siteServer() {
   return http.createServer((req, res) => {
     const p = (req.url ?? "/").split("?")[0];
     site.acessos.set(p, (site.acessos.get(p) ?? 0) + 1);
-    const r = site.rotas.get(p) ?? (p.endsWith("/api/saude") ? SAUDE_OK : OK_HTML);
+    const r = site.rotas.get(p) ?? (p.endsWith("/saude") ? SAUDE_OK : OK_HTML);
     res.writeHead(r.status, { "Content-Type": r.type });
     res.end(r.body);
   });
@@ -164,7 +164,8 @@ describe("monitor de disponibilidade (uptime.sh)", () => {
       expect(r.saida).toContain("monitor: tudo ok");
       expect(gh.escritas).toEqual([]);
       expect(gh.autorizacoes).toContain("Bearer token-de-teste");
-      for (const p of ["/", "/usinas", "/simulador", "/usinas/ufv-horizonte-azul", "/api/saude", "/vercel/", "/vercel/api/saude"]) expect(site.acessos.get(p), p).toBe(1);
+      for (const p of ["/", "/usinas", "/simulador", "/usinas/ufv-horizonte-azul", "/api/interesse/saude", "/api/saude", "/vercel/", "/vercel/api/saude"])
+        expect(site.acessos.get(p), p).toBe(1);
     });
 
     it("falha numa página: abre UM issue com a rota e o código; 5xx é repetido", async () => {
@@ -249,6 +250,7 @@ describe("monitor de disponibilidade (uptime.sh)", () => {
       expect(free.codigo, free.saida).toBe(0);
       expect(gh.escritas).toEqual([]);
       expect(site.acessos.get("/api/saude")).toBeUndefined();
+      expect(site.acessos.get("/api/interesse/saude"), "a da captação é leve: vale em qualquer plano").toBe(1);
       expect(free.saida).toMatch(/\| não pedida \| `\/api\/saude` \| - \|.*Workers Free/);
 
       const paid = await monitor({ CF_WORKERS_PLANO: "paid" });
@@ -282,6 +284,24 @@ describe("monitor de disponibilidade (uptime.sh)", () => {
       expect(gh.escritas).toEqual([]);
       expect(r.saida).toContain("status: down");
       expect(r.saida).toContain("integração com a BNB Chain");
+    });
+
+    it("base de contatos fora do ar: abre o issue dizendo que os contatos podem estar se perdendo", async () => {
+      gh.issues = [];
+      site.rotas.set("/api/interesse/saude", { status: 503, type: "application/json", body: JSON.stringify({ status: "down", base: "kv" }) });
+      const fora = await monitor({ CF_WORKERS_PLANO: "free" });
+      expect(fora.codigo, fora.saida).toBe(0);
+      expect(aberto()).toHaveLength(1);
+      expect(aberto()[0].body).toMatch(/\| \*\*FALHA\*\* \| `\/api\/interesse\/saude` \| 503 \|.*captação: os contatos de investidores podem estar se perdendo/);
+
+      // sem a base, mas com cópia no CRM: nada se perde, então é só aviso
+      gh.issues = [];
+      gh.escritas = [];
+      site.rotas.set("/api/interesse/saude", { status: 200, type: "application/json", body: JSON.stringify({ status: "degraded", base: "memory" }) });
+      const soCrm = await monitor({ CF_WORKERS_PLANO: "free" });
+      expect(soCrm.codigo, soCrm.saida).toBe(0);
+      expect(gh.escritas).toEqual([]);
+      expect(soCrm.saida).toContain("[warning] captação sem base própria");
     });
 
     it("Vercel fora do ar é só informativo: não abre issue", async () => {
