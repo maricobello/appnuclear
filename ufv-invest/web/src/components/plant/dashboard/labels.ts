@@ -2,7 +2,7 @@
  * Tradução dos rótulos que o modelo financeiro (lib/finance) devolve em português — variáveis do
  * tornado e nomes dos comparativos — para o idioma da interface. Rótulo desconhecido passa intacto.
  */
-import type { Dict } from "@/i18n/dicts";
+import type { ClientDict as Dict } from "@/i18n/dicts";
 import { sensitivityKey } from "./kpis";
 
 export function sensitivityLabel(variable: string, d: Dict): string {

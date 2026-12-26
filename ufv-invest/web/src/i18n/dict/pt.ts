@@ -66,6 +66,107 @@ export const pt = {
       "sub": "Retorno, riscos, documentos e simulação no mesmo painel, antes de qualquer compromisso."
     }
   },
+  "mail": {
+    "tipo": {
+      "interesse": "Interesse",
+      "suporte": "Fale conosco",
+      "simulacao": "Simulação por e-mail"
+    },
+    "risk": "Aviso de risco: investir em cotas de usinas pode resultar na perda de todo o capital investido; as cotas têm baixa liquidez e não há garantia de retorno.",
+    "essential": "Antes de investir, entenda as informações essenciais da oferta.",
+    "noSeed": "A Aferi Capital nunca pede sua frase de recuperação (seed) nem sua chave privada.",
+    "why": "Você recebeu esta mensagem porque este endereço foi informado num formulário de {site}.",
+    "optout": "Excluir meus dados e parar de receber mensagens",
+    "confirm": {
+      "subject": "Confirme seu e-mail · Aferi Capital",
+      "received": "Recebemos seu pedido (protocolo {p}).",
+      "receivedPlant": "Recebemos seu pedido sobre a {usina} (protocolo {p}).",
+      "ask": "Confirme que este e-mail é seu para receber o aviso de abertura das ofertas que você acompanha e as respostas da nossa equipe.",
+      "button": "Confirmar meu e-mail",
+      "ignore": "Não foi você? Ignore esta mensagem: sem a confirmação não enviamos avisos, e o cadastro é apagado automaticamente em 90 dias."
+    },
+    "sim": {
+      "subject": "Sua simulação · Aferi Capital",
+      "title": "Sua simulação: {n} cotas da {usina}.",
+      "note": "Os valores estimados ficam no simulador e no relatório, junto com as premissas do cálculo.",
+      "open": "Abrir a simulação",
+      "report": "Relatório da usina (PDF)"
+    },
+    "offer": {
+      "subject": "Oferta aberta: {usina}",
+      "label": "Material publicitário",
+      "intro": "Você pediu para ser avisado sobre a {usina}. A oferta pública de cotas desta usina está aberta na plataforma da Aferi Capital.",
+      "typeL": "Valor mobiliário",
+      "type": "Cotas digitais ({symbol}) com direito à distribuição da receita líquida da usina",
+      "minL": "Meta mínima",
+      "maxL": "Meta máxima",
+      "ticketL": "Investimento mínimo",
+      "issuerL": "Emissor",
+      "issuer": "{emissor}: usina solar de {mwp} MWp em {local}, {status}.",
+      "cta": "Ver as informações essenciais da oferta",
+      "why": "Você recebeu este aviso porque confirmou seu interesse nesta usina em {site}."
+    },
+    "team": {
+      "subject": "Novo contato ({tipo}) · {p}",
+      "subjectAgain": "Novo pedido de contato já cadastrado ({tipo}) · {p}",
+      "intro": "Chegou um pedido pelo formulário do site. Responda pelo e-mail do contato e não repasse dados pessoais por outros canais.",
+      "tipoL": "Tipo",
+      "usinaL": "Usina",
+      "cotasL": "Cotas pretendidas",
+      "origemL": "Origem",
+      "idiomaL": "Idioma",
+      "emailL": "E-mail",
+      "nomeL": "Nome",
+      "telefoneL": "Telefone",
+      "mensagemL": "Mensagem",
+      "atribuicaoL": "Primeiro toque",
+      "confirmadoL": "E-mail confirmado",
+      "pedidosL": "Pedidos deste e-mail",
+      "yes": "Sim",
+      "no": "Não",
+      "open": "Abrir no painel de leads"
+    }
+  },
+  "cap": {
+    "inbox": "Enviamos um link para confirmar o seu e-mail. Sem essa confirmação, não mandamos avisos de oferta.",
+    "protocolOnly": "Protocolo {p}",
+    "page": {
+      "meta": "Confirmação de e-mail",
+      "ok": {
+        "title": "E-mail confirmado",
+        "text": "Obrigado. Vamos avisar quando a oferta que você acompanha abrir, e nossa equipe responde por este e-mail. Para sair da lista, use o link no rodapé das mensagens."
+      },
+      "expired": {
+        "title": "Link expirado",
+        "text": "Este link de confirmação venceu. Envie o formulário de novo para receber um link novo."
+      },
+      "invalid": {
+        "title": "Link inválido",
+        "text": "Não conseguimos ler este link. Abra o endereço completo que veio no e-mail ou envie o formulário de novo."
+      },
+      "gone": {
+        "title": "Cadastro não encontrado",
+        "text": "Este cadastro não existe mais: foi excluído ou expirou. Se quiser, envie o formulário de novo."
+      },
+      "error": {
+        "title": "Não foi possível confirmar agora"
+      },
+      "plants": "Ver as usinas"
+    },
+    "out": {
+      "meta": "Excluir meus dados",
+      "text": "Ao confirmar, apagamos seu e-mail, nome, telefone e pedidos da nossa base, e você deixa de receber mensagens da Aferi Capital. Não é possível desfazer.",
+      "button": "Excluir meus dados",
+      "working": "Excluindo…",
+      "done": {
+        "title": "Dados excluídos",
+        "text": "Pronto: seus dados de contato foram apagados e você não vai mais receber nossas mensagens."
+      },
+      "invalid": "Este link não é válido ou venceu. Para pedir a exclusão de outra forma, use o formulário Fale conosco do site.",
+      "failed": "Não foi possível concluir agora. Tente de novo em instantes.",
+      "missing": "Abra esta página pelo link que veio no e-mail."
+    }
+  },
   "common": {
     "close": "Fechar",
     "send": "Enviar",

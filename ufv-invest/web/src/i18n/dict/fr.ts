@@ -68,6 +68,107 @@ export const fr: Dict = {
       "sub": "Rendement, risques, documents et simulation dans un même tableau de bord, avant tout engagement."
     }
   },
+  "mail": {
+    "tipo": {
+      "interesse": "Intérêt",
+      "suporte": "Contact",
+      "simulacao": "Simulation par e-mail"
+    },
+    "risk": "Avertissement : investir dans des parts de centrales peut entraîner la perte de la totalité du capital investi ; les parts sont peu liquides et aucun rendement n’est garanti.",
+    "essential": "Avant d’investir, prenez connaissance des informations essentielles de l’offre.",
+    "noSeed": "Aferi Capital ne demande jamais votre phrase de récupération (seed) ni votre clé privée.",
+    "why": "Vous recevez ce message car cette adresse a été saisie dans un formulaire de {site}.",
+    "optout": "Supprimer mes données et ne plus recevoir de messages",
+    "confirm": {
+      "subject": "Confirmez votre e-mail · Aferi Capital",
+      "received": "Nous avons bien reçu votre demande (référence {p}).",
+      "receivedPlant": "Nous avons bien reçu votre demande concernant {usina} (référence {p}).",
+      "ask": "Confirmez que cette adresse vous appartient pour recevoir l’avis d’ouverture des offres que vous suivez et les réponses de notre équipe.",
+      "button": "Confirmer mon e-mail",
+      "ignore": "Ce n’était pas vous ? Ignorez ce message : sans confirmation, nous n’envoyons aucun avis et l’inscription est supprimée automatiquement au bout de 90 jours."
+    },
+    "sim": {
+      "subject": "Votre simulation · Aferi Capital",
+      "title": "Votre simulation : {n} parts de {usina}.",
+      "note": "Les montants estimés figurent dans le simulateur et le rapport, avec les hypothèses de calcul.",
+      "open": "Ouvrir la simulation",
+      "report": "Rapport de la centrale (PDF)"
+    },
+    "offer": {
+      "subject": "Offre ouverte : {usina}",
+      "label": "Communication à caractère promotionnel",
+      "intro": "Vous avez demandé à être prévenu au sujet de {usina}. L’offre publique de parts de cette centrale est ouverte sur la plateforme Aferi Capital.",
+      "typeL": "Valeur mobilière",
+      "type": "Parts numériques ({symbol}) donnant droit à la distribution du revenu net de la centrale",
+      "minL": "Objectif minimum",
+      "maxL": "Objectif maximum",
+      "ticketL": "Investissement minimum",
+      "issuerL": "Émetteur",
+      "issuer": "{emissor} : centrale solaire de {mwp} MWc à {local}, {status}.",
+      "cta": "Voir les informations essentielles de l’offre",
+      "why": "Vous recevez cet avis car vous avez confirmé votre intérêt pour cette centrale sur {site}."
+    },
+    "team": {
+      "subject": "Nouveau contact ({tipo}) · {p}",
+      "subjectAgain": "Nouvelle demande d’un contact existant ({tipo}) · {p}",
+      "intro": "Une demande est arrivée via le formulaire du site. Répondez à l’e-mail du contact et ne transmettez pas de données personnelles par d’autres canaux.",
+      "tipoL": "Type",
+      "usinaL": "Centrale",
+      "cotasL": "Parts envisagées",
+      "origemL": "Origine",
+      "idiomaL": "Langue",
+      "emailL": "E-mail",
+      "nomeL": "Nom",
+      "telefoneL": "Téléphone",
+      "mensagemL": "Message",
+      "atribuicaoL": "Premier contact",
+      "confirmadoL": "E-mail confirmé",
+      "pedidosL": "Demandes de cet e-mail",
+      "yes": "Oui",
+      "no": "Non",
+      "open": "Ouvrir dans le panneau des leads"
+    }
+  },
+  "cap": {
+    "inbox": "Nous vous avons envoyé un lien pour confirmer votre e-mail. Sans cette confirmation, nous n’envoyons pas d’avis d’offre.",
+    "protocolOnly": "Référence {p}",
+    "page": {
+      "meta": "Confirmation de l’e-mail",
+      "ok": {
+        "title": "E-mail confirmé",
+        "text": "Merci. Nous vous préviendrons à l’ouverture de l’offre que vous suivez, et notre équipe vous répondra par e-mail. Pour quitter la liste, utilisez le lien en bas de nos messages."
+      },
+      "expired": {
+        "title": "Lien expiré",
+        "text": "Ce lien de confirmation a expiré. Renvoyez le formulaire pour recevoir un nouveau lien."
+      },
+      "invalid": {
+        "title": "Lien invalide",
+        "text": "Nous n’avons pas pu lire ce lien. Ouvrez l’adresse complète reçue par e-mail ou renvoyez le formulaire."
+      },
+      "gone": {
+        "title": "Inscription introuvable",
+        "text": "Cette inscription n’existe plus : elle a été supprimée ou a expiré. Vous pouvez renvoyer le formulaire si vous le souhaitez."
+      },
+      "error": {
+        "title": "Impossible de confirmer pour le moment"
+      },
+      "plants": "Voir les centrales"
+    },
+    "out": {
+      "meta": "Supprimer mes données",
+      "text": "Une fois confirmé, nous effaçons votre e-mail, votre nom, votre téléphone et vos demandes de notre base, et vous ne recevez plus de messages d’Aferi Capital. Cette action est irréversible.",
+      "button": "Supprimer mes données",
+      "working": "Suppression…",
+      "done": {
+        "title": "Données supprimées",
+        "text": "C’est fait : vos coordonnées ont été effacées et vous ne recevrez plus nos messages."
+      },
+      "invalid": "Ce lien est invalide ou a expiré. Pour demander la suppression autrement, utilisez le formulaire Nous contacter du site.",
+      "failed": "Impossible de terminer pour le moment. Réessayez dans quelques instants.",
+      "missing": "Ouvrez cette page via le lien reçu par e-mail."
+    }
+  },
   "common": {
     "close": "Fermer",
     "send": "Envoyer",
