@@ -105,3 +105,51 @@ jobs:
             ufv-invest/web/e2e/.tmp/*.log
           retention-days: 7
           if-no-files-found: ignore
+
+  # Temporário: por que o PVGIS não responde à publicação? (só leitura; sai no próximo commit)
+  pvgis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - shell: bash
+        run: |
+          set +e
+          base=https://re.jrc.ec.europa.eu/api/v5_3/PVcalc
+          testa() { # rótulo, url, opções do curl
+            echo "== $1"
+            curl -sS --max-time "${LIMITE:-45}" -o /tmp/r -D /tmp/h -w 'codigo %{http_code} | %{content_type} | dns %{time_namelookup} conexao %{time_connect} tls %{time_appconnect} resposta %{time_starttransfer} total %{time_total} | %{size_download} bytes\n' "${@:3}" "$2" || : > /tmp/r
+            grep -iE '^(HTTP/|server|retry-after|location|via|x-[a-z-]*):?' /tmp/h | tr -d '\r' | head -12
+            head -c 500 /tmp/r | tr '\r\n' '  '; echo
+          }
+          getent hosts re.jrc.ec.europa.eu
+          exemplo="$base?lat=45&lon=8&peakpower=1&loss=14&outputformat=json"
+          testa 'exemplo da documentação, curl' "$exemplo"
+          testa 'exemplo, identificação do site' "$exemplo" -A 'Mozilla/5.0 (compatible; solar-analysis/1.0)'
+          testa 'exemplo, outra identificação' "$exemplo" -A 'solar-analysis/1.0'
+          testa 'usina, SARAH3' "$base?lat=-18.5780&lon=-46.5180&peakpower=1&loss=9.49&angle=18&aspect=180&mountingplace=free&outputformat=json&raddatabase=PVGIS-SARAH3" -A 'solar-analysis/1.0'
+          testa 'usina, ERA5' "$base?lat=-18.5780&lon=-46.5180&peakpower=1&loss=9.49&angle=18&aspect=180&mountingplace=free&outputformat=json&raddatabase=PVGIS-ERA5" -A 'solar-analysis/1.0'
+          testa 'site do PVGIS' 'https://re.jrc.ec.europa.eu/pvg_tools/en/'
+          echo "== avisos na página oficial"
+          curl -sSL --max-time 45 https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis/using-pvgis-5/api-non-interactive-service_en | sed -E 's/<[^>]+>/ /g' | grep -iE 'maintenance|unavailab|interrupt|not available|temporar|user-agent|529|429|entry point|v6' | sed -E 's/ +/ /g' | cut -c1-300 | head -20
+      - if: always()
+        shell: bash
+        run: |
+          set +e
+          while read -r usina q; do
+            for db in SARAH3 ERA5; do
+              curl -sS --max-time 60 -A 'solar-analysis/1.0' -o /tmp/r "https://re.jrc.ec.europa.eu/api/v5_3/PVcalc?$q&peakpower=1&mountingplace=free&outputformat=json&raddatabase=PVGIS-$db"
+              if jq -e .outputs /tmp/r >/dev/null 2>&1; then
+                echo "PVGIS-DADOS $usina $db $(jq -c '{meteo:.inputs.meteo_data,mensal:.outputs.monthly,total:.outputs.totals}' /tmp/r)"; falhas=0; break
+              fi
+              echo "sem dados: $usina $db"; falhas=$((falhas + 1))
+            done
+            [ "${falhas:-0}" -ge 4 ] && { echo "parando: serviço fora do ar"; break; }
+          done <<'FIM'
+          ufv-horizonte-azul lat=-18.5780&lon=-46.5180&loss=9.49&angle=18&aspect=180
+          ufv-vale-verde lat=-18.9180&lon=-48.2770&loss=10.4&inclined_axis=1&inclinedaxisangle=0
+          ufv-serra-dourada lat=-16.7350&lon=-43.8620&loss=9.49&angle=16&aspect=180
+          ufv-sol-do-cerrado lat=-16.3570&lon=-46.9060&loss=9.49&angle=16&aspect=180
+          ufv-janauba-1 lat=-15.8350&lon=-43.2780&loss=9.49&angle=15&aspect=180
+          ufv-petrolina-1 lat=-9.3380&lon=-40.5650&loss=10.13&angle=10&aspect=180
+          ufv-bom-jesus-da-lapa-1 lat=-13.2900&lon=-43.4500&loss=9.94&inclined_axis=1&inclinedaxisangle=0
+          FIM
