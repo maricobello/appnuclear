@@ -8,6 +8,7 @@ import { useT } from "@/i18n/client";
 import { track } from "@/lib/analytics";
 import { useTurnstile } from "@/components/security/useTurnstile";
 import { validateLead, type LeadField } from "@/lib/leadValidation";
+import { firstTouchFields } from "@/lib/leads/attribution";
 
 type Props = {
   open: boolean;
@@ -35,6 +36,8 @@ export function InterestDialog({ open, onClose, tipo = "interesse", usina, cotas
   const [error, setError] = useState<string | null>(null);
   const [bad, setBad] = useState<Field[]>([]);
   const [protocolo, setProtocolo] = useState<string | null>(null);
+  /** o servidor mandou o e-mail de dupla confirmação */
+  const [confirmar, setConfirmar] = useState(false);
   const { attach: turnstileSlot, ...bot } = useTurnstile("interesse");
 
   useEffect(() => {
@@ -91,17 +94,20 @@ export function InterestDialog({ open, onClose, tipo = "interesse", usina, cotas
       aceite: v.aceite,
       idioma: locale,
       origem: source,
+      // primeiro toque (utm_* / site de origem) guardado só na aba; vai junto apenas com o envio autorizado
+      ...firstTouchFields(),
       turnstileToken: await bot.getToken(),
     };
     try {
       const r = await fetch("/api/interesse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       bot.reset();
-      const d = (await r.json().catch(() => ({}))) as { protocolo?: string; error?: string; issues?: string[] };
+      const d = (await r.json().catch(() => ({}))) as { protocolo?: string; confirmar?: boolean; error?: string; issues?: string[] };
       if (!r.ok || !d.protocolo) {
         setBad((d.issues ?? []).filter((x): x is Field => ["nome", "email", "telefone", "cotas", "mensagem", "aceite"].includes(x)));
         throw new Error(r.status === 429 ? L.tooMany : d.issues?.includes("turnstile") ? dict.sec.botFailed : locale === "pt" ? (d.error ?? L.failed) : L.failed);
       }
       setProtocolo(d.protocolo);
+      setConfirmar(d.confirmar === true);
       setState("done");
       track("lead_submit", { tipo, slug: usina?.slug, source });
     } catch (e) {
@@ -115,6 +121,7 @@ export function InterestDialog({ open, onClose, tipo = "interesse", usina, cotas
     setTimeout(() => {
       setState("idle");
       setProtocolo(null);
+      setConfirmar(false);
       setBad([]);
       setError(null);
     }, 200);
@@ -162,7 +169,10 @@ export function InterestDialog({ open, onClose, tipo = "interesse", usina, cotas
           <p ref={doneRef} tabIndex={-1} className="mt-3 text-[16px] font-semibold text-ink outline-none">
             {L.received}
           </p>
-          <p className="mt-1 text-[14px] text-ink-2">{t(L.protocol, { p: protocolo ?? "" })}</p>
+          <p className="mt-1 text-[14px] text-ink-2" data-testid="lead-protocol">
+            {t(L.protocol, { p: protocolo ?? "" })}
+          </p>
+          {confirmar && <p className="mt-2 text-[13px] text-muted">{dict.cap.inbox}</p>}
           {tipo === "interesse" && (
             <div className="mt-5 rounded-xl border border-line bg-surface-2 p-4 text-left text-[13px]">
               <p className="font-medium text-ink-2">{cv.next}</p>

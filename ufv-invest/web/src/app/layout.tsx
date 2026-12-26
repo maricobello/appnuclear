@@ -12,7 +12,9 @@ import { siteUrl } from "@/lib/web3/chains";
 import { getT } from "@/i18n/server";
 import { OG_IMAGE } from "@/lib/og";
 import { I18nProvider } from "@/i18n/client";
+import { clientDict } from "@/i18n/dicts";
 import { CloudflareAnalytics } from "@/components/security/CloudflareAnalytics";
+import { FirstTouch } from "@/components/conversion/FirstTouch";
 import "./globals.css";
 
 /** Sans geométrica dos títulos (Manrope, OFL), servida pelo próprio site: nenhum host externo. */
@@ -50,7 +52,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={locale} className={`${GeistSans.variable} ${GeistMono.variable} ${display.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <I18nProvider locale={locale} dict={d}>
+        <I18nProvider locale={locale} dict={clientDict(d)}>
         <Providers initialState={initialState}>
           <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-brand focus:px-3 focus:py-2 focus:text-brand-ink">
             {d.common.skip}
@@ -60,6 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {children}
           </main>
           <Footer />
+          <FirstTouch />
         </Providers>
         </I18nProvider>
         <CloudflareAnalytics />
