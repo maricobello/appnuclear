@@ -11,7 +11,7 @@ import { abrir, animacoesConcluidas, expect, test } from "./support/fixtures";
  * semanal a inclui. Animações reduzidas (prefers-reduced-motion) e espera pelo fim das animações
  * finitas: o contraste é medido no estado final da página, não no meio de um fade.
  */
-const PAGINAS = ["/", "/usinas", `/usinas/${alvo.usina}`, `/usinas/${alvo.usina}/investir`, "/simulador", "/como-funciona", "/seguranca", "/sobre", "/verificar"];
+const PAGINAS = ["/", "/usinas", `/usinas/${alvo.usina}`, `/usinas/${alvo.usina}/investir`, "/simulador", "/como-funciona", "/seguranca", "/sobre", "/verificar", "/privacidade"];
 const GRAVES = new Set(["serious", "critical"]);
 type Result = Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"][number];
 

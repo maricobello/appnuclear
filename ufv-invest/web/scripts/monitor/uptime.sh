@@ -14,7 +14,8 @@
 #   MONITOR_ESPELHO     URL do espelho (padrão: https://aferi-capital.matheusricobello.workers.dev)
 #   MONITOR_VERCEL      URL da Vercel, só informativa (padrão: https://ufv-invest.vercel.app; vazio = não verifica)
 #   MONITOR_ROTAS       rotas do espelho, uma por linha: "caminho códigos(regex) tipo(regex) [pesada]"
-#   CF_WORKERS_PLANO    free (padrão) | paid. No free, "error code: 1102" numa rota pesada é aviso
+#   CF_WORKERS_PLANO    free (padrão) | paid. No free, as rotas "pesada" não são pedidas: um pedido
+#                       acima dos 10 ms de CPU derruba também as páginas abertas por visitantes
 #   MONITOR_TENTATIVAS  tentativas por rota (3; nova tentativa só em erro de rede/5xx)
 #   MONITOR_ESPERA      segundos entre tentativas (15)        MONITOR_TIMEOUT  segundos por pedido (20)
 #   MONITOR_DRY_RUN=1   não escreve no GitHub (mostra o que faria); a leitura dos issues continua
@@ -67,9 +68,9 @@ anota() { # nível título mensagem → anotação no GitHub Actions; fora dele,
 
 # ─── verificação de uma rota ──────────────────────────────────────────────────────────────
 # saída (uma linha): estado|caminho|código|tipo|tempo|tentativas|observação
-#   estado: ok | falha | limite (1102 do Workers Free numa rota pesada)
+#   estado: ok | falha | pulada (rota pesada no Workers Free: nem é pedida, ver verifica_todas)
 checa() {
-  local base="$1" caminho="$2" codigos="$3" tipo_re="$4" pesada="${5:-}"
+  local base="$1" caminho="$2" codigos="$3" tipo_re="$4"
   local corpo code="" ctype="" tempo="" tent=0 historico="" estado="" nota="" cf
   corpo="$(mktemp "$TMP/corpo.XXXXXX")"
   while (( tent < TENTATIVAS )); do
@@ -84,15 +85,13 @@ checa() {
       if [[ "$ctype" == *json* ]]; then cf="$(jq -r '.status? // empty' "$corpo" 2>/dev/null || true)"; nota="${cf:+status: $cf}"; fi
       break
     fi
-    if [[ "$pesada" == pesada && "$PLANO" == free ]] && grep -qs 'error code: 1102' "$corpo"; then
-      estado=limite; nota="error code: 1102 (CPU acima do limite do Workers Free)"; break
-    fi
     [[ "$code" =~ ^(000|5[0-9][0-9])$ ]] || break # 4xx/3xx: resposta final, não adianta repetir
     if (( tent < TENTATIVAS )); then sleep "$ESPERA"; fi
   done
   if [[ -z "$estado" ]]; then
     estado=falha
     cf="$(grep -aoE 'error code: [0-9]+' "$corpo" 2>/dev/null | head -n 1 || true)"
+    if [[ "$cf" == "error code: 1102" && "$PLANO" == free ]]; then cf="$cf (limite de CPU do Workers Free: ative o Workers Paid)"; fi
     nota="${cf:+$cf; }códigos: $historico"
   fi
   printf '%s|%s|%s|%s|%s|%s|%s\n' "$estado" "$caminho" "$code" "${ctype%%;*}" "${tempo:-0}" "$tent" "$nota"
@@ -103,7 +102,11 @@ verifica_todas() { # base rotas prefixo → dispara em paralelo, um arquivo por 
   while read -r caminho codigos tipo pesada; do
     [[ -z "${caminho:-}" || "$caminho" == \#* ]] && continue
     i=$((i + 1))
-    checa "$base" "$caminho" "$codigos" "$tipo" "${pesada:-}" </dev/null >"$TMP/$prefixo-$(printf '%02d' "$i")" &
+    if [[ "${pesada:-}" == pesada && "$PLANO" == free ]]; then
+      printf 'pulada|%s|-|-|-|0|rota pesada: não é pedida no plano Workers Free\n' "$caminho" >"$TMP/$prefixo-$(printf '%02d' "$i")"
+      continue
+    fi
+    checa "$base" "$caminho" "$codigos" "$tipo" </dev/null >"$TMP/$prefixo-$(printf '%02d' "$i")" &
   done <<<"$rotas"
 }
 
@@ -121,7 +124,7 @@ tabela() { # resultados → tabela markdown
   local estado caminho code tipo tempo tent nota rotulo
   while IFS='|' read -r estado caminho code tipo tempo tent nota; do
     [[ -z "$estado" ]] && continue
-    case "$estado" in ok) rotulo="ok" ;; limite) rotulo="aviso" ;; *) rotulo="**FALHA**" ;; esac
+    case "$estado" in ok) rotulo="ok" ;; pulada) rotulo="não pedida" ;; *) rotulo="**FALHA**" ;; esac
     [[ "$tempo" =~ ^([0-9]+)(\.[0-9]{0,2})? ]] && tempo="${BASH_REMATCH[0]}"
     # shellcheck disable=SC2016 # crases literais: a rota sai como `código` no markdown
     printf '| %s | `%s` | %s | %s | %s | %s | %s |\n' "$rotulo" "$caminho" "$code" "${tipo:--}" "${tempo:-0}" "$tent" "${nota:--}"
@@ -145,7 +148,6 @@ echo "$RELATORIO"
 while IFS='|' read -r estado caminho code tipo _ _ nota; do
   case "$estado" in
     falha) anota error "fora do ar" "$ESPELHO$caminho → $code ${tipo:-} ($nota)" ;;
-    limite) anota warning "limite do Workers Free" "$ESPELHO$caminho → $nota" ;;
     ok) if [[ "$nota" == "status: down" || "$nota" == "status: degraded" ]]; then anota warning "integração com a BNB Chain" "$ESPELHO$caminho → $nota (detalhes no JSON da rota)"; fi ;;
   esac
 done <<<"$RES_ESPELHO"

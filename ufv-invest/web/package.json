@@ -18,6 +18,7 @@
     "test:e2e:ui": "playwright test --ui",
     "test:live": "playwright test -c playwright.live.config.ts",
     "test:live:local": "node scripts/qualidade/ao-vivo-local.mjs",
+    "test:live:worker": "node scripts/qualidade/ao-vivo-local.mjs --worker",
     "test:all": "node scripts/qualidade/test-all.mjs",
     "usinas:importar": "node scripts/usinas/importar.mjs",
     "usinas:modelo": "node scripts/usinas/modelo.mjs",

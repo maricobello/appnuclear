@@ -31,6 +31,7 @@ const ETAPAS = [
   ["abi", "drift de ABI (front × contratos compilados)", npx, ["vitest", "run", "tests/abi-drift.test.ts"], { env: { ABI_DRIFT_REQUIRED: "1" } }],
   ["e2e", "E2E com capturas (Playwright + nó Hardhat local)", npm, ["run", "test:e2e"], { env: { E2E_SCREENSHOTS: "1" } }],
   ["cf-build", "build OpenNext para a Cloudflare (npm run cf:build)", npm, ["run", "cf:build"]],
+  ["live-worker", "regressão ao vivo + acessibilidade no Worker da etapa anterior", npm, ["run", "test:live:worker"]],
   ["build", "build de produção (npm run build)", npm, ["run", "build"], { env: { NEXT_PUBLIC_CHAIN_ID: process.env.NEXT_PUBLIC_CHAIN_ID ?? "97" } }],
   ["live-local", "regressão ao vivo + acessibilidade contra o build local", npm, ["run", "test:live:local"]],
 ];

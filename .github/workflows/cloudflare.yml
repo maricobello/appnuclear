@@ -79,6 +79,16 @@ jobs:
       - name: Build OpenNext (.open-next/) com as fontes dos PDFs nos assets
         if: env.HAS_CF_TOKEN == 'true'
         run: npm run cf:build
+      # Porta de saída: o pacote exato que vai ao ar, no mesmo motor da Cloudflare (workerd), aberto
+      # num navegador de verdade no computador e no celular, com a parte de acessibilidade. Se algo
+      # falhar aqui, nada é publicado e o espelho atual continua no ar (docs/qualidade.md).
+      - name: Regressão no pacote que vai ao ar
+        id: pacote
+        if: env.HAS_CF_TOKEN == 'true'
+        timeout-minutes: 10
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:live:worker
       - name: Versão de preview (não altera a produção)
         if: env.HAS_CF_TOKEN == 'true' && env.MODO == 'preview'
         env:
@@ -157,20 +167,18 @@ jobs:
             grep -qi "^$h:" <<<"$hdrs" && echo "::notice title=cabeçalho::$h presente" || { echo "::error title=cabeçalho ausente::$h"; falhou=1; }
           done
           exit $falhou
-      # O site recém-publicado num navegador de verdade, no computador e no celular, com a parte de
-      # acessibilidade. Só leitura: nenhum formulário é enviado (e2e-live/, docs/qualidade.md). Roda
-      # também se o smoke falhar, para o log dizer o que quebrou para o visitante; sem segredos aqui.
-      - name: Regressão ao vivo no espelho publicado
+      # A mesma suíte no site já publicado (só leitura: nenhum formulário é enviado). Só com o plano
+      # Workers Paid: no Free um único navegador já passa do limite de CPU (medido em 26/12/2026: 12 de
+      # 48 aberturas de página com erro 1102), então a suíte reprovaria sempre e atrapalharia visitantes.
+      - name: Regressão ao vivo no espelho publicado (Workers Paid)
         id: ao_vivo
-        if: ${{ !cancelled() && env.HAS_CF_TOKEN == 'true' && env.MODO == 'producao' && steps.publicar.outcome == 'success' }}
+        if: ${{ !cancelled() && env.HAS_CF_TOKEN == 'true' && env.CF_WORKERS_PLANO == 'paid' && steps.publicar.outcome == 'success' }}
         timeout-minutes: 10
         env:
           BASE_URL: ${{ env.NEXT_PUBLIC_SITE_URL }}
-        run: |
-          npx playwright install --with-deps chromium
-          npm run test:live
-      - name: Relatório da regressão ao vivo (só quando falha)
-        if: ${{ !cancelled() && steps.ao_vivo.outcome == 'failure' }}
+        run: npm run test:live
+      - name: Relatório da regressão (só quando falha)
+        if: ${{ !cancelled() && (steps.pacote.outcome == 'failure' || steps.ao_vivo.outcome == 'failure') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ao-vivo-${{ github.run_id }}-${{ github.run_attempt }}

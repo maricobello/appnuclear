@@ -68,14 +68,15 @@ function origemDe(u: string): string | null {
 }
 
 /**
- * Abre uma página do site e exige HTML 200 com o título principal visível. Num 5xx, a mensagem
- * traz o começo do corpo (ex.: "error code: 1102" da Cloudflare) para o diagnóstico.
+ * Abre uma página do site e exige HTML 200 com o título principal visível. Num 5xx, a mensagem diz
+ * se foi o limite de CPU do plano da Cloudflare (1102) ou traz o começo do corpo, para o diagnóstico.
  */
 export async function abrir(page: Page, caminho: string): Promise<Response> {
   const res = await page.goto(caminho, { waitUntil: "load" });
   expect(res, `sem resposta para ${caminho}`).not.toBeNull();
   if (res!.status() !== 200) {
-    const corpo = (await res!.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 200);
+    const bruto = await res!.text().catch(() => "");
+    const corpo = LIMITE_CPU.test(bruto) ? "erro 1102 da Cloudflare: limite de CPU do plano" : bruto.replace(/\s+/g, " ").slice(0, 200);
     expect(res!.status(), `HTTP de ${caminho} (corpo: ${corpo})`).toBe(200);
   }
   expect(res!.headers()["content-type"] ?? "", `tipo de ${caminho}`).toContain("text/html");

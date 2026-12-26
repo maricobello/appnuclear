@@ -23,5 +23,9 @@ export const alvo = {
   usina: process.env.LIVE_USINA?.trim() || "ufv-horizonte-azul",
 } as const;
 
-/** Corpo de erro da Cloudflare quando o Worker passa do limite de CPU do plano. */
-export const LIMITE_CPU = /error code: 1102/;
+/**
+ * Corpo de erro da Cloudflare quando o Worker passa do limite de CPU do plano: texto puro para
+ * clientes simples ("error code: 1102") ou uma página HTML para navegadores ("Error 1102 … Worker
+ * exceeded resource limits").
+ */
+export const LIMITE_CPU = /error code: 1102|>\s*1102\s*<|exceeded resource limits/i;

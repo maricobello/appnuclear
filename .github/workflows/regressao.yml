@@ -4,11 +4,14 @@
 # 1 minuto e repete checkout + npm ci + Chromium. Duas intensidades:
 #   rotina (seg–sáb)   lint · typecheck · vitest com cobertura · contratos (Hardhat) · drift de ABI ·
 #                      E2E (Playwright + nó Hardhat local) · npm run build ·
-#                      regressão ao vivo no espelho, sem a parte de acessibilidade
+#                      regressão ao vivo no espelho, sem a parte de acessibilidade (Workers Paid)
 #   completa (domingo, ou manual marcando "completa")
 #                      + capturas do E2E (E2E_SCREENSHOTS=1) · npm run cf:build ·
-#                      regressão ao vivo com acessibilidade (axe) contra o build local e no espelho ·
+#                      regressão com acessibilidade (axe) no Worker local, no build local e no espelho ·
 #                      regressão ao vivo na Vercel (informativa: não reprova o job)
+# O espelho só é aberto com o plano Workers Paid (variável CF_WORKERS_PLANO=paid): no Free um único
+# navegador passa do limite de CPU, a suíte reprovaria pelo plano (não pelo código) e as páginas
+# falhariam também para quem estivesse no site. O Worker local é o mesmo pacote, sem esse limite.
 # Cada verificação roda mesmo que uma anterior falhe (o resumo do job mostra todas) e o job fica
 # vermelho se qualquer uma falhar. Relatórios do Playwright, capturas e o resumo da cobertura vão
 # como artefato (7 dias). Só leitura nos sites publicados: nenhum formulário é enviado.
@@ -127,6 +130,12 @@ jobs:
           NEXT_PUBLIC_CHAIN_ID: "97"
         run: npm run cf:build
 
+      - name: Regressão + acessibilidade no Worker local (completa)
+        id: worker
+        if: ${{ !cancelled() && steps.cf.outcome == 'success' && env.COMPLETA == 'true' }}
+        timeout-minutes: 8
+        run: npm run test:live:worker
+
       # depois do E2E e do cf:build, que gravam builds próprios em .next/
       - name: Build de produção
         id: build
@@ -141,9 +150,9 @@ jobs:
         timeout-minutes: 8
         run: npm run test:live:local
 
-      - name: Regressão ao vivo no espelho (Cloudflare)
+      - name: Regressão ao vivo no espelho (Cloudflare, Workers Paid)
         id: espelho
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && env.CF_WORKERS_PLANO == 'paid' }}
         # teto de custo se o site estiver lento/fora (a suíte já para cedo se nem o / responder)
         timeout-minutes: 10
         env:
@@ -195,6 +204,7 @@ jobs:
           R_ABI: ${{ steps.abi.outcome }}
           R_E2E: ${{ steps.e2e.outcome }}
           R_CF: ${{ steps.cf.outcome }}
+          R_WORKER: ${{ steps.worker.outcome }}
           R_BUILD: ${{ steps.build.outcome }}
           R_LOCAL: ${{ steps.local.outcome }}
           R_ESPELHO: ${{ steps.espelho.outcome }}
@@ -215,8 +225,9 @@ jobs:
             echo "| Drift de ABI | $(r "$R_ABI") |"
             echo "| E2E$([[ "$COMPLETA" == true ]] && echo " + capturas") | $(r "$R_E2E") |"
             echo "| cf:build | $(r "$R_CF") |"
+            echo "| Ao vivo + acessibilidade (Worker local) | $(r "$R_WORKER") |"
             echo "| npm run build | $(r "$R_BUILD") |"
             echo "| Ao vivo + acessibilidade (build local) | $(r "$R_LOCAL") |"
-            echo "| Ao vivo no espelho ($ESPELHO) | $(r "$R_ESPELHO") |"
+            echo "| Ao vivo no espelho ($ESPELHO) | $(r "$R_ESPELHO")$([[ "$CF_WORKERS_PLANO" == paid ]] || echo " (só com o plano Workers Paid)") |"
             echo "| Ao vivo na Vercel ($VERCEL, informativo) | $(r "$R_VERCEL") |"
           } >> "$GITHUB_STEP_SUMMARY"

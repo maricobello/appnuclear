@@ -9,9 +9,9 @@ nenhum teste ou monitor envia formulário, lead, KYC ou qualquer outra escrita p
 | Quando | Workflow | O que faz | Se falhar |
 | --- | --- | --- | --- |
 | a cada push que mexe em `ufv-invest/` (no `main` e nos branches de desenvolvimento) | **UFV Invest** (`ufv-invest.yml`) | lint, tipos, vitest e build; testes dos contratos; drift de ABI; E2E | ❌ no commit |
-| a cada push no branch publicado no espelho | **Cloudflare (espelho)** (`cloudflare.yml`) | vitest, `cf:build`, publicação e smoke do espelho | ❌ no commit (falha antes da publicação mantém o espelho anterior) |
-| seg. a sáb., 06:17 UTC (03:17 em Brasília) | **Regressão (agendada)** — rotina (`regressao.yml`) | lint, tipos, vitest **com cobertura**, contratos, drift de ABI, E2E, `npm run build` e a regressão ao vivo no espelho (sem acessibilidade) | ❌ na execução, com resumo e artefatos |
-| domingo, 06:17 UTC | **Regressão (agendada)** — completa | tudo da rotina + capturas do E2E, `npm run cf:build`, acessibilidade (axe) contra o build local e no espelho, e a regressão ao vivo na Vercel (só informativa) | idem |
+| a cada push no branch publicado no espelho | **Cloudflare (espelho)** (`cloudflare.yml`) | vitest, `cf:build`, **a regressão ao vivo e de acessibilidade no pacote que vai ao ar** (no Worker local), publicação e smoke do espelho; com Workers Paid, a regressão ao vivo de novo no site publicado | ❌ no commit (falha antes da publicação mantém o espelho anterior) |
+| seg. a sáb., 06:17 UTC (03:17 em Brasília) | **Regressão (agendada)** — rotina (`regressao.yml`) | lint, tipos, vitest **com cobertura**, contratos, drift de ABI, E2E e `npm run build`; com Workers Paid, a regressão ao vivo no espelho (sem acessibilidade) | ❌ na execução, com resumo e artefatos |
+| domingo, 06:17 UTC | **Regressão (agendada)** — completa | tudo da rotina + capturas do E2E, `npm run cf:build`, regressão ao vivo e acessibilidade (axe) no Worker local e no build local (com Workers Paid, também no espelho) e a regressão ao vivo na Vercel (só informativa) | idem |
 | de hora em hora (minuto 23) | **Monitor (uptime)** (`monitor.yml`) | `curl` nas rotas-chave do espelho (e da Vercel, informativo) | abre/atualiza o issue **"Monitor: site fora do ar"**; fecha sozinho quando volta |
 
 Disparo manual: GitHub → **Actions** → escolha o workflow → **Run workflow**. Na regressão, marque
@@ -43,9 +43,10 @@ Tudo abaixo roda em `ufv-invest/web`.
 | `abi` | drift de ABI com `ABI_DRIFT_REQUIRED=1` | 2–15 s |
 | `e2e` | `npm run test:e2e` com `E2E_SCREENSHOTS=1` (build próprio + nó Hardhat local) | 1 min 25 s |
 | `cf-build` | `npm run cf:build` (OpenNext para a Cloudflare) | 30 s–2 min |
+| `live-worker` | `npm run test:live:worker` (regressão ao vivo + acessibilidade no pacote da etapa anterior, no motor da Cloudflare) | 50 s |
 | `build` | `npm run build` (com `NEXT_PUBLIC_CHAIN_ID=97` se não estiver definido) | 10 s–1 min |
 | `live-local` | `npm run test:live:local` (regressão ao vivo + acessibilidade contra o build da etapa anterior) | 40 s |
-| | **total** | **≈ 5–9 min** |
+| | **total** | **≈ 6–10 min** |
 
 Tempos medidos com 2 núcleos; os intervalos vão do cache quente (segunda execução) ao frio
 (primeira execução, sem `.next/cache` nem compilação dos contratos). No fim aparece um resumo com o
@@ -58,8 +59,9 @@ npm run test:all -- --so lint,unit       # só estas
 npm run test:all -- --pular cf-build     # todas menos estas
 ```
 
-A ordem importa: E2E, `cf:build` e `build` gravam builds diferentes em `.next/`, e a etapa
-`live-local` precisa do build de produção comum (feito logo antes).
+A ordem importa: E2E, `cf:build` e `build` gravam builds diferentes em `.next/`, a etapa
+`live-worker` usa o pacote que o `cf:build` deixou em `.open-next/`, e a `live-local` precisa do
+build de produção comum (feito logo antes).
 
 ### Outras entradas
 
@@ -77,6 +79,10 @@ npm run test:live -- --grep @a11y        # só acessibilidade
 env -u NEXT_PUBLIC_RPC_URL NEXT_PUBLIC_CHAIN_ID=97 npm run build
 npm run test:live:local
 
+# a mesma suíte contra o pacote que vai para a Cloudflare, no workerd local (`wrangler dev`)
+npm run cf:build
+npm run test:live:worker
+
 # monitor de disponibilidade: só o relatório no terminal (sem GH_TOKEN nada vai para o GitHub)
 bash scripts/monitor/uptime.sh
 npx vitest run tests/monitor-uptime.test.ts   # o monitor contra um site e uma API do GitHub falsos
@@ -84,8 +90,10 @@ npx vitest run tests/monitor-uptime.test.ts   # o monitor contra um site e uma A
 
 Variáveis da regressão ao vivo: `BASE_URL` (alvo), `CF_WORKERS_PLANO` (`free`, o padrão, ou `paid`;
 ver o 1102 abaixo), `LIVE_USINA` (usina das páginas de detalhe; padrão `ufv-horizonte-azul`) e, no
-`test:live:local`, `LIVE_PORT` (padrão 3322; se estiver ocupada, usa a próxima livre). O
-`test:live:local` recusa um `.next/` do E2E ou do `cf:build` e diz qual build fazer.
+`test:live:local` e no `test:live:worker`, `LIVE_PORT` (padrão 3322 e 3422; se estiver ocupada, usa
+a próxima livre). O `test:live:local` recusa um `.next/` do E2E ou do `cf:build` e diz qual build
+fazer. O `test:live:worker` não toca no site publicado e não tem o limite de CPU do plano: prova o
+código do pacote, não a capacidade da conta.
 
 ## Regressão ao vivo (`e2e-live/`)
 
@@ -94,9 +102,9 @@ Roda num navegador de verdade contra o site publicado, em três projetos: `api` 
 
 | Arquivo | Verifica |
 | --- | --- |
-| `paginas.spec.ts` | início: título, chamada "Investir agora" (que leva à vitrine) e link do simulador; vitrine: cartões das usinas com taxa e valores; página da usina: "Resumo para decisão" com os links de investir, simular e relatório; simulador: total e renda mudam com a quantidade de cotas (digitando, com o botão "+" e com "Simular"); e as páginas de investir, como funciona, segurança, sobre e verificar carregam limpas. **Em todas**: nenhum erro no console e nenhuma rolagem horizontal |
+| `paginas.spec.ts` | início: título, chamada "Investir agora" (que leva à vitrine) e link do simulador; vitrine: cartões das usinas com taxa e valores; página da usina: "Resumo para decisão" com os links de investir, simular e relatório; simulador: total e renda mudam com a quantidade de cotas (digitando, com o botão "+" e com "Simular"); e as páginas de investir, como funciona, segurança, sobre, verificar e privacidade carregam limpas. **Em todas**: nenhum erro no console e nenhuma rolagem horizontal |
 | `api.spec.ts` | cabeçalhos de segurança (CSP com nonce e `strict-dynamic`, sem `unsafe-inline` em scripts, `frame-ancestors 'none'`; HSTS ≥ 1 ano; `X-Frame-Options: DENY`; `nosniff`; `Referrer-Policy`; `Permissions-Policy`; sem `X-Powered-By`; nonce diferente a cada pedido); `/api/saude` responde o diagnóstico em JSON; o PDF de demonstração da carteira é um PDF completo |
-| `acessibilidade.spec.ts` (`@a11y`) | axe-core (WCAG 2.0, 2.1 e 2.2, níveis A e AA) em 9 páginas, com os `<details>` abertos e animações reduzidas. **Reprova só em violações sérias ou críticas**; moderadas e leves viram aviso |
+| `acessibilidade.spec.ts` (`@a11y`) | axe-core (WCAG 2.0, 2.1 e 2.2, níveis A e AA) em 10 páginas, com os `<details>` abertos e animações reduzidas. **Reprova só em violações sérias ou críticas**; moderadas e leves viram aviso |
 
 Garantias da suíte:
 
@@ -111,10 +119,12 @@ Garantias da suíte:
 - **Site fora do ar**: antes dos testes, um GET em `/` (até 3 tentativas contra host remoto)
   cancela a suíte com o motivo (`… não respondeu em 3 tentativa(s) …`), em vez de cada teste
   esgotar o próprio tempo. No workflow, cada etapa ao vivo tem ainda um teto de 8–10 minutos.
-- **Workers Free**: no espelho, PDF e `/api/saude` podem passar dos 10 ms de CPU e a Cloudflare
-  responde `error code: 1102`. Com `CF_WORKERS_PLANO=free` (padrão) esses dois testes ficam
-  **pulados com o motivo** em vez de falhar; com `paid`, 1102 é falha. Nas páginas, 1102 é sempre
-  falha (o visitante veria o erro). Detalhes em [cloudflare.md](cloudflare.md).
+- **Workers Free**: o limite de 10 ms de CPU por pedido derruba também páginas comuns com o erro 1102
+  (12 de 48 aberturas em 26/12/2026, com um navegador só). Por isso, enquanto a variável
+  `CF_WORKERS_PLANO` não for `paid`, os workflows não abrem o espelho com esta suíte: ela roda no
+  pacote, antes de publicar. Rodando à mão contra o espelho no Free, o PDF e o `/api/saude` ficam
+  **pulados com o motivo**; numa página, 1102 é sempre falha (o visitante veria o erro). Detalhes em
+  [cloudflare.md](cloudflare.md).
 
 ## Como ler uma falha
 
@@ -125,7 +135,7 @@ Garantias da suíte:
    aparecem ainda como anotações no arquivo/linha do teste.
 2. **Artefato `regressao-<execução>-<tentativa>`** (7 dias), no fim da página da execução:
    - `playwright-report/index.html` — relatório do E2E; `playwright-report/live-<host>/index.html`
-     — um por alvo da regressão ao vivo (espelho, Vercel, local). Abra com
+     — um por alvo da regressão ao vivo (espelho, Vercel, Worker e build locais). Abra com
      `npx playwright show-report <pasta>`.
    - `test-results/` — traces das falhas (`npx playwright show-trace <arquivo>/trace.zip` mostra
      cada passo, a tela, o console e a rede) e, na execução completa, as capturas do fluxo de
@@ -157,7 +167,10 @@ De hora em hora, sem instalar nada (só `curl` e `jq`, que o runner já tem):
 - **Vercel** (informativo, nunca abre issue): `/` e `/api/saude`.
 - Até 3 tentativas por rota, com 15 s entre elas, só em erro de rede ou 5xx (4xx é resposta
   final); 20 s de limite por pedido; rotas verificadas em paralelo.
-- No plano Free, `error code: 1102` no `/api/saude` é aviso (como no smoke do deploy).
+- No plano Free, o monitor **não pede `/api/saude`** (aparece como "não pedida"): ela passa do limite
+  de CPU, e a interrupção no meio deixa a instância respondendo errado para o próximo visitante. Um
+  1102 numa página comum conta como falha, com a causa ao lado: "limite de CPU do Workers Free: ative
+  o Workers Paid".
 
 O issue **"Monitor: site fora do ar"**:
 

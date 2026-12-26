@@ -114,6 +114,7 @@ function monitor(env: Record<string, string> = {}): Promise<{ codigo: number; sa
           MONITOR_TENTATIVAS: "2",
           MONITOR_ESPERA: "0",
           MONITOR_TIMEOUT: "5",
+          CF_WORKERS_PLANO: "paid", // todas as rotas; o padrão do script (free) tem teste próprio
           GITHUB_REPOSITORY: "o/r",
           GITHUB_API_URL: API,
           GITHUB_SERVER_URL: "https://github.example",
@@ -241,19 +242,35 @@ describe("monitor de disponibilidade (uptime.sh)", () => {
       gh.issues = [];
     });
 
-    it("1102 numa rota pesada: aviso no plano free (sem repetir), falha no paid", async () => {
+    it("rota pesada: no plano free nem é pedida (estourar a CPU derruba páginas de visitantes); no paid é, e 1102 é falha", async () => {
       gh.issues = [];
       site.rotas.set("/api/saude", { status: 503, type: "text/plain", body: "error code: 1102" });
-      const free = await monitor({ CF_WORKERS_PLANO: "free" });
+      const free = await monitor({ CF_WORKERS_PLANO: "" }); // sem a variável, vale o plano free
       expect(free.codigo, free.saida).toBe(0);
       expect(gh.escritas).toEqual([]);
-      expect(free.saida).toMatch(/\| aviso \| `\/api\/saude` \| 503 \|.*1102/);
-      expect(site.acessos.get("/api/saude")).toBe(1);
+      expect(site.acessos.get("/api/saude")).toBeUndefined();
+      expect(free.saida).toMatch(/\| não pedida \| `\/api\/saude` \| - \|.*Workers Free/);
 
       const paid = await monitor({ CF_WORKERS_PLANO: "paid" });
       expect(paid.codigo, paid.saida).toBe(0);
       expect(aberto()).toHaveLength(1);
       expect(aberto()[0].body).toContain("error code: 1102");
+      gh.issues = [];
+    });
+
+    it("1102 numa página comum: abre o issue e diz a causa (o plano) e o que fazer", async () => {
+      gh.issues = [];
+      site.rotas.set("/usinas", { status: 503, type: "text/plain", body: "error code: 1102" });
+      const r = await monitor({ CF_WORKERS_PLANO: "free" });
+      expect(r.codigo, r.saida).toBe(0);
+      expect(aberto()).toHaveLength(1);
+      expect(aberto()[0].body).toMatch(/\| \*\*FALHA\*\* \| `\/usinas` \| 503 \|.*error code: 1102 \(limite de CPU do Workers Free: ative o Workers Paid\)/);
+      // com o plano pago a causa é outra: não manda contratar o que já está contratado
+      gh.issues = [];
+      const paid = await monitor({ CF_WORKERS_PLANO: "paid" });
+      expect(paid.codigo, paid.saida).toBe(0);
+      expect(aberto()[0].body).toContain("error code: 1102");
+      expect(aberto()[0].body).not.toContain("ative o Workers Paid");
       gh.issues = [];
     });
 

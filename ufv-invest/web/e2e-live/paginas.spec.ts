@@ -89,7 +89,7 @@ test("simulador: total e renda acompanham a quantidade de cotas", async ({ page,
 });
 
 /** As demais páginas públicas: carregam, sem erro de console e sem vazar para os lados. */
-for (const caminho of [`/usinas/${alvo.usina}/investir`, "/como-funciona", "/seguranca", "/sobre", "/verificar"]) {
+for (const caminho of [`/usinas/${alvo.usina}/investir`, "/como-funciona", "/seguranca", "/sobre", "/verificar", "/privacidade"]) {
   test(`${caminho} carrega limpa`, async ({ page, consoleErrors }) => {
     await abrir(page, caminho);
     await semRolagemHorizontal(page);

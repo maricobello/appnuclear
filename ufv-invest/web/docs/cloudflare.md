@@ -7,7 +7,7 @@ são ligados por variáveis de ambiente; sem nenhuma delas o app se comporta exa
 | --- | --- | --- | --- |
 | [Turnstile](#1-turnstile-anti-robô-sem-atrito) | anti-robô invisível nos formulários de leads e KYC | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` | gratuito |
 | [Web Analytics](#2-web-analytics-sem-cookies) | métricas de visita e Web Vitals sem cookies (LGPD) | `NEXT_PUBLIC_CF_BEACON_TOKEN` | gratuito |
-| [Workers (OpenNext)](#3-publicar-na-cloudflare-workers-opennext) | espelho/alternativa à Vercel | `npm run cf:deploy` ou o workflow manual | **Workers Paid** (o bundle passa de 3 MB) |
+| [Workers (OpenNext)](#3-publicar-na-cloudflare-workers-opennext) | espelho/alternativa à Vercel | `npm run cf:deploy` ou o workflow | **Workers Paid** (US$ 5/mês): o Free publica, mas não aguenta visitas (ver "Estado atual") |
 | [Borda/WAF](#4-domínio-atrás-da-cloudflare-waf-rate-limiting-bots-cache) | WAF, rate limiting, bots e cache na frente do domínio | DNS na Cloudflare com proxy | Free funciona; Pro+ libera mais regras |
 
 ### Estado atual da Aferi
@@ -17,7 +17,7 @@ são ligados por variáveis de ambiente; sem nenhuma delas o app se comporta exa
 | Turnstile | ligado na Vercel: widget Managed para `ufv-invest.vercel.app`; site key pública `0x4AAAAAAGtnHMH4pHFVGv46` e secret em Production |
 | Web Analytics | ligado na Vercel: site `ufv-invest.vercel.app`, `NEXT_PUBLIC_CF_BEACON_TOKEN` em Production/Preview |
 | Workers (espelho) | `aferi-capital.matheusricobello.workers.dev`, publicado pelo workflow a cada push (segredo `CLOUDFLARE_API_TOKEN` no GitHub) |
-| Limite de CPU do espelho | a conta está no **Workers Free** (10 ms de CPU por pedido). Os logs do Worker (13/12/2026) mostram `exceededCpu` / `error code: 1102`: o PDF demo gasta ~600–850 ms de CPU e, desde o painel novo, `/api/saude` e `HEAD /` também passam de 10 ms às vezes. Decisão: no plano Free o espelho serve **só as páginas**; o smoke trata o 1102 no PDF e no `/api/saude` como aviso (qualquer outro erro continua falhando). Para ter tudo no espelho: **Workers Paid** (US$ 5/mês, até 30 s de CPU) e a variável de repositório `CF_WORKERS_PLANO=paid` (GitHub → Settings → Secrets and variables → Actions → Variables), que volta a exigir 200 em tudo. A Vercel (produção) não tem esse limite |
+| Limite de CPU do espelho | **o Workers Free não aguenta o site; ligue o Workers Paid (US$ 5/mês) antes de divulgar.** O Free dá 10 ms de CPU por pedido e uma página já aquecida gasta 16–48 ms (a primeira de cada instância, centenas). Medido em 26/12/2026 com um único navegador percorrendo o espelho: 12 de 48 aberturas de página caíram com `error code: 1102`, enquanto o mesmo pacote no workerd local passou em tudo. Rotas pesadas (PDF, ~600–850 ms; `/api/saude`) pioram o quadro: a instância interrompida no meio da carga passa a responder errado (405, 500) para o próximo visitante. Por isso, no Free, o monitor não pede `/api/saude`, a suíte ao vivo não abre o espelho e o smoke do deploy aceita o 1102 só nessas duas rotas. Depois de contratar (painel → Workers & Pages → Plans), crie a variável de repositório `CF_WORKERS_PLANO=paid` (GitHub → Settings → Secrets and variables → Actions → Variables): tudo volta a ser exigido e verificado |
 
 Links do painel usam o formato `https://dash.cloudflare.com/?to=/:account/...`: a Cloudflare troca
 `:account` e `:zone` pela conta/zona selecionada.
@@ -100,8 +100,14 @@ no `package.json` e o workflow manual `.github/workflows/cloudflare.yml`.
 - `npx wrangler dev` (workerd local): `/` renderiza com CSP + nonce, cabeçalhos de segurança
   aplicados, cookies `__Host-` emitidos, `/api/auth/nonce`, `/api/auth/session`, `/api/mercado` e
   `/api/interesse` (incluindo 403 de CSRF e 413 de corpo grande) funcionam.
-- `wrangler deploy --dry-run`: **18,3 MB / 4,3 MB gzip** → acima do limite do Workers Free (3 MB
-  gzip); é preciso o plano **Workers Paid** (limite de 10 MB).
+- Tamanho do envio (26/12/2026, com as variáveis do workflow): **11,8 MB / 2,8 MB gzip**. O limite é
+  3 MB no Workers Free e 10 MB no Paid. Para medir, use `npx wrangler deploy --dry-run` depois de um
+  `npm run cf:build` com as mesmas `NEXT_PUBLIC_*` do workflow, **inclusive as vazias**: se
+  `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` não estiver definida, o código do WalletConnect entra e soma
+  ~1,3 MB gzip. Pelo mesmo motivo, ligar o WalletConnect exige o Workers Paid.
+- Para não pesar no Worker, a biblioteca de gráficos e o leitor de PDF só existem no navegador
+  (`typeof window` em `EChart.tsx` e `VerifyReport.tsx`) e as rotas de API usam só os textos dos
+  e-mails (`src/i18n/dict/mail.ts`), não os dicionários inteiros.
 
 ### Limitações conhecidas (e solução proposta)
 
@@ -158,6 +164,14 @@ Domains & Routes → *Add Custom Domain* (o domínio precisa estar na Cloudflare
   versão com URL própria, sem trocar a produção) ou `producao`. Sem o segredo `CLOUDFLARE_API_TOKEN`
   o job termina verde sem publicar nada.
 - Usa `npm run cf:build` (copia as fontes dos PDFs para os assets antes do build OpenNext).
+- **Logs sem dados de visitante** (`observability` no `wrangler.jsonc`): o registro por acesso fica
+  desligado (guardaria IP, cidade, navegador e cookies) e a query das URLs é removida (os links de
+  confirmar e apagar cadastro levam um token). Sobram os avisos que o próprio app escreve; erros e
+  tempo de CPU por acesso aparecem na aba **Metrics** do Worker.
+- **Porta de saída**: antes de publicar, o pacote recém-construído roda no workerd do próprio runner
+  e passa pela regressão num navegador de verdade, no computador e no celular, com acessibilidade
+  (`npm run test:live:worker`). Se algo falhar, nada é publicado e o espelho atual continua no ar.
+  Com `CF_WORKERS_PLANO=paid`, a mesma suíte roda de novo no site já publicado.
 - Na primeira publicação gera o `SESSION_SECRET` do espelho (`openssl rand -hex 32` direto no
   `wrangler secret put`, sem passar pelo log) se o Worker ainda não tiver um.
 - Por que não publicar do ambiente do Claude Code: o envio dos assets usa um JWT de sessão no
@@ -236,9 +250,10 @@ Ação: **Block**.
 c) POST na API só com JSON (o app responde 415 de qualquer forma; aqui o lixo nem chega à origem):
 
 ```
-(http.request.method eq "POST" and starts_with(http.request.uri.path, "/api/") and http.request.uri.path ne "/api/auth/logout" and not any(http.request.headers["content-type"][*] contains "application/json"))
+(http.request.method eq "POST" and starts_with(http.request.uri.path, "/api/") and http.request.uri.path ne "/api/auth/logout" and http.request.uri.path ne "/api/interesse/sair" and not any(http.request.headers["content-type"][*] contains "application/json"))
 ```
-Ação: **Block**.
+Ação: **Block**. (`/api/interesse/sair` fica de fora porque o descadastro com um clique dos provedores de
+e-mail, RFC 8058, chega como formulário; a rota valida o corpo e o token.)
 
 d) KYC vindo de rede de datacenter (robôs costumam usar nuvem) → desafio, não bloqueio:
 
