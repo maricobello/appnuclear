@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { SourceError, USER_AGENT, clearSourceCache, fetchJson, provenance, provenanceFromResult } from "@/lib/sources/http";
+import { SourceError, USER_AGENT, clearSourceCache, fetchJson, provenance, provenanceFromResult, type SavedAnswer } from "@/lib/sources/http";
 import { createMockFetch, hang, json, networkError, route, status, text } from "./fixtures/sources/mock-fetch";
 
 const URL_A = "https://api.example.test/a";
@@ -138,6 +138,37 @@ describe("fetchJson", () => {
     const c = clock("2026-10-04T12:00:00Z");
     const mock = createMockFetch([route(URL_A, json({ value: 1 }, 200, { date: "Sat, 04 Oct 2026 11:59:58 GMT" }))]);
     expect((await fetchJson(URL_A, schema, { fetchImpl: mock, now: c.now })).status).toBe("live");
+  });
+});
+
+describe("respostas guardadas (publicação do site)", () => {
+  const older = "2026-12-13T23:10:40.000Z";
+  const saved = (body: unknown) => new Map<string, SavedAnswer>([[URL_A, { fetchedAt: older, body }]]);
+
+  it("fonte sem resposta depois de todas as tentativas ⇒ vale a guardada, com a data dela e o motivo", async () => {
+    const mock = createMockFetch([route(URL_A, networkError())]);
+    const r = await fetchJson(URL_A, schema, { fetchImpl: mock, backoffMs: 0, retries: 2, saved: saved({ value: 7, extra: "bruto" }) });
+    expect(mock.calls).toHaveLength(3);
+    expect(r).toMatchObject({ data: { value: 7 }, status: "cache", fetchedAt: older });
+    expect(r.note).toBe(`API indisponível (falha de rede (ECONNRESET)); usando a resposta de 13/12/2026`);
+  });
+
+  it("fonte respondendo ⇒ vale a de agora, que entra no lugar da antiga como veio", async () => {
+    const c = clock();
+    const kept = saved({ value: 7 });
+    const mock = createMockFetch([route(URL_A, json({ value: 8, extra: "bruto" }))]);
+    const r = await fetchJson(URL_A, schema, { fetchImpl: mock, now: c.now, saved: kept });
+    expect(r).toMatchObject({ data: { value: 8 }, status: "live" });
+    expect(kept.get(URL_A)).toEqual({ fetchedAt: c.now().toISOString(), body: { value: 8, extra: "bruto" } });
+  });
+
+  it("guardada que não passa na validação de hoje é ignorada; uma resposta ruim não toma o lugar da boa", async () => {
+    const mock = createMockFetch([route(URL_A, json({ outro: 1 }))]);
+    await expect(fetchJson(URL_A, schema, { fetchImpl: mock, saved: saved({ value: "sete" }) })).rejects.toMatchObject({ kind: "schema" });
+    clearSourceCache();
+    const kept = saved({ value: 7 });
+    expect((await fetchJson(URL_A, schema, { fetchImpl: mock, saved: kept })).data.value).toBe(7);
+    expect(kept.get(URL_A)!.fetchedAt).toBe(older);
   });
 });
 

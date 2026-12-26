@@ -57,7 +57,7 @@ export async function fetchSgs(key: SgsKey, opts: SourceOptions = {}): Promise<S
   const { code, name } = SGS_SERIES[key];
   const url = sgsUrl(code, opts.now?.());
   try {
-    const res = await fetchJson(url, sgsSchema, { timeoutMs: BCB_TIMEOUT_MS, revalidateSec: BCB_REVALIDATE_SEC, ...opts });
+    const res = await fetchJson(url, sgsSchema, { timeoutMs: BCB_TIMEOUT_MS, revalidateSec: BCB_REVALIDATE_SEC, ...opts, savedAs: `bcb-sgs-${code}` });
     const { value, date } = parseSgsLatest(res.data);
     return { ok: true, value, refDate: date, provenance: provenanceFromResult(`bcb-sgs-${code}`, name, res, `referência ${date}`) };
   } catch (e) {

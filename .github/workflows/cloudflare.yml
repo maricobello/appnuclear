@@ -139,6 +139,20 @@ jobs:
           set -u
           base="$NEXT_PUBLIC_SITE_URL"
           falhou=0
+          # Nos primeiros segundos parte dos pedidos ainda cai na versão anterior, e esta conferência
+          # aprovaria (ou reprovaria) o site errado. O arquivo da análise muda a cada publicação e não
+          # gasta CPU do Worker: só segue depois de recebê-lo 5 vezes seguidas igual ao do pacote.
+          novo="$(sha256sum < ufv-invest/web/.open-next/assets/analises/dados.json)"
+          seguidas=0
+          for _ in $(seq 60); do
+            if [[ "$(curl -s --max-time 10 "$base/analises/dados.json" | sha256sum)" == "$novo" ]]; then seguidas=$((seguidas + 1)); else seguidas=0; fi
+            if [[ $seguidas -eq 5 ]]; then break; fi
+            sleep 1
+          done
+          if [[ $seguidas -lt 5 ]]; then
+            echo "::error title=versão nova::um minuto depois de publicar, o site ainda responde com a versão anterior"
+            exit 1
+          fi
           # No Workers Free (10 ms de CPU por pedido) o /api/saude e a página da usina podem estourar
           # a CPU, e a Cloudflare responde "error code: 1102". Nessas rotas ("pesada") isso vira aviso,
           # não falha. Com Workers Paid, defina a variável de repositório CF_WORKERS_PLANO=paid e o

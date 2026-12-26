@@ -5,7 +5,7 @@ import { analyzeFinance } from "@/lib/finance";
 import { canonicalAnalysisJson } from "@/lib/report/canonical";
 import { instantPower, simulateGeneration } from "@/lib/solar";
 import { publishedAnalysis } from "@/lib/publishedAnalysis";
-import { getLocationInfo, getMarketRates, getPvgisCrossCheck, getSolarResource, type LiveWeather } from "@/lib/sources";
+import { getLocationInfo, getMarketRates, getPvgisCrossCheck, getSolarResource, type LiveWeather, type SourceOptions } from "@/lib/sources";
 import type { LiveConditions, Plant, PlantAnalysis, Provenance } from "@/lib/types";
 
 /**
@@ -63,9 +63,14 @@ export function buildLive(plant: Plant, weather: LiveWeather): LiveConditions {
   };
 }
 
-/** Calcula a análise agora, sem cache (a publicação usa esta função diretamente). */
-export async function computeAnalysis(plant: Plant): Promise<PlantAnalysis> {
-  const [resource, pvgis, market, location] = await Promise.all([getSolarResource(plant), getPvgisCrossCheck(plant), getMarketRates(), getLocationInfo(plant)]);
+/** Calcula a análise agora, sem cache (a publicação usa esta função diretamente, com as opções dela). */
+export async function computeAnalysis(plant: Plant, sources: SourceOptions = {}): Promise<PlantAnalysis> {
+  const [resource, pvgis, market, location] = await Promise.all([
+    getSolarResource(plant, sources),
+    getPvgisCrossCheck(plant, sources),
+    getMarketRates(sources),
+    getLocationInfo(plant, sources),
+  ]);
 
   const generation = simulateGeneration(plant, resource, pvgis);
   const finance = analyzeFinance(plant, generation, market, { monteCarloRuns: 2000, seed: 42 });
@@ -102,6 +107,7 @@ export async function getPlantAnalysis(slug: string): Promise<PlantAnalysis | nu
 }
 
 export async function getAllAnalyses(): Promise<PlantAnalysis[]> {
+  await publishedAnalysis(plants[0].slug); // lê o arquivo do pacote uma vez; sem isto, cada usina leria de novo
   const all = await Promise.all(plants.map((p) => getPlantAnalysis(p.slug)));
   return all.filter((a): a is PlantAnalysis => a !== null);
 }

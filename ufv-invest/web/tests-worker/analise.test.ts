@@ -55,6 +55,15 @@ test("página, arquivo de dados e os dois PDFs trazem a mesma impressão digital
   expect(externos).toEqual([]);
 });
 
+test("as respostas das fontes vão junto, com data, para a publicação seguinte recorrer a elas", async () => {
+  const guardadas = (await (await pedir("/analises/fontes.json")).json()) as Record<string, { fetchedAt: string; body: unknown }>;
+  expect(Object.keys(guardadas).length).toBeGreaterThan(0);
+  for (const [fonte, r] of Object.entries(guardadas)) {
+    expect(Date.parse(r.fetchedAt), fonte).toBeLessThanOrEqual(Date.now());
+    expect(r.body, fonte).toBeTruthy();
+  }
+});
+
 test("a carteira de demonstração e o relatório dela também saem sem serviço externo", async () => {
   const r = await pedir("/api/usinas/carteira/relatorio?modo=demo");
   expect(r.status).toBe(200);

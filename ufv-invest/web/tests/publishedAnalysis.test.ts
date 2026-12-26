@@ -57,6 +57,12 @@ describe("getPlantAnalysis", () => {
     expect((await getAllAnalyses()).map((a) => a.dataHash)).toEqual(expect.arrayContaining(ANALYSES.map((a) => a.dataHash)));
   });
 
+  it("a página que mostra todas as usinas também lê o pacote uma vez só", async () => {
+    const { getAllAnalyses } = await import("@/lib/analysis");
+    expect(await getAllAnalyses()).toHaveLength(ANALYSES.length);
+    expect(assets).toHaveBeenCalledTimes(1);
+  });
+
   it("vale por 30 dias; depois disso o site calcula na hora", async () => {
     const { getPlantAnalysis } = await import("@/lib/analysis");
     daysAfterPublishing(29);
@@ -82,6 +88,26 @@ describe("getPlantAnalysis", () => {
     delete g[CONTEXT];
     const { getPlantAnalysis } = await import("@/lib/analysis");
     expect((await getPlantAnalysis(A.plant.slug))!.dataHash).not.toBe(A.dataHash);
+  });
+});
+
+describe("respostas das fontes para a publicação seguinte", () => {
+  it("taxas e cotações valem por 30 dias; clima e dados do município, por um ano", async () => {
+    const { usableAnswers } = await import("@/lib/publishedAnalysis");
+    const now = Date.parse("2026-12-28T07:43:00Z");
+    const ago = (days: number) => ({ fetchedAt: new Date(now - days * DAY).toISOString(), body: {} });
+    const kept = usableAnswers(
+      {
+        "bcb-sgs-432": ago(29),
+        "bcb-sgs-1": ago(31),
+        "https://api.coingecko.com/api/v3/simple/price": ago(31),
+        "https://re.jrc.ec.europa.eu/api/v5_3/PVcalc?lat=1": ago(300),
+        "https://power.larc.nasa.gov/api/temporal/climatology/point?a=1": ago(400),
+        "https://servicodados.ibge.gov.br/api/v1/localidades": { fetchedAt: "sem data", body: {} },
+      },
+      now,
+    );
+    expect([...kept.keys()]).toEqual(["bcb-sgs-432", "https://re.jrc.ec.europa.eu/api/v5_3/PVcalc?lat=1"]);
   });
 });
 

@@ -21,7 +21,7 @@ export { getLiveWeather } from "./weather";
 export type { LiveWeather, LiveWeatherHour } from "./weather";
 
 export { clearSourceCache, provenance, USER_AGENT } from "./http";
-export type { FetchLike, SourceOptions } from "./http";
+export type { FetchLike, SavedAnswer, SourceOptions } from "./http";
 export {
   compassToOpenMeteoAzimuth,
   compassToPvgisAspect,

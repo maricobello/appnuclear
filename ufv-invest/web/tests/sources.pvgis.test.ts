@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { getPlant } from "@/data/plants";
-import { clearSourceCache } from "@/lib/sources/http";
+import { clearSourceCache, type SavedAnswer } from "@/lib/sources/http";
 import { getPvgisCrossCheck, parsePvgis, pvgisResponseSchema, pvgisSystemLossPct, pvgisUrl } from "@/lib/sources/pvgis";
 import { clone, createMockFetch, fixture, hang, json, route, status, text } from "./fixtures/sources/mock-fetch";
 
@@ -128,6 +128,23 @@ describe("getPvgisCrossCheck", () => {
     expect(await getPvgisCrossCheck(fixedPlant, { fetchImpl: mock, backoffMs: 0 })).toBeNull();
     expect(mock.callsTo(ERA5)).toHaveLength(0);
     expect(mock.callsTo(SARAH)).toHaveLength(2); // 1 nova tentativa
+  });
+
+  it("serviço inteiro fora do ar (dez/2026) ⇒ a última resposta boa, com a data dela; sem ela, null", async () => {
+    // o servidor da Comissão Europeia manda todo pedido para uma página de aviso, com status 200
+    const outage = () => createMockFetch([route(/jrc\.ec\.europa\.eu/, text("<html><title>Temporary unavailability of services</title></html>"))]);
+    expect(await getPvgisCrossCheck(fixedPlant, { fetchImpl: outage(), backoffMs: 0 })).toBeNull();
+
+    clearSourceCache();
+    const saved = new Map<string, SavedAnswer>();
+    const online = createMockFetch([route(SARAH, json(fixture("pvgis-pvcalc-fixed.json")))]);
+    const before = await getPvgisCrossCheck(fixedPlant, { fetchImpl: online, saved, now: () => new Date("2026-12-13T23:10:40Z") });
+    clearSourceCache();
+    const after = await getPvgisCrossCheck(fixedPlant, { fetchImpl: outage(), saved, backoffMs: 0 });
+    expect(after!.annualKWhPerKWp).toBe(before!.annualKWhPerKWp);
+    expect(after!.monthlyKWhPerKWp).toEqual(before!.monthlyKWhPerKWp);
+    expect(after!.provenance).toMatchObject({ status: "cache", fetchedAt: "2026-12-13T23:10:40.000Z" });
+    expect(after!.provenance.note).toContain("Temporary unavailability of services");
   });
 
   it("timeout ⇒ null", async () => {

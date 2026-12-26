@@ -44,6 +44,7 @@ async function binance(symbol: "USDTBRL" | "BNBBRL", opts: SourceOptions) {
     timeoutMs: CRYPTO_TIMEOUT_MS,
     revalidateSec: CRYPTO_REVALIDATE_SEC,
     ...opts,
+    saved: undefined, // o preço de agora na CoinGecko vale mais que um antigo da Binance
   });
 }
 

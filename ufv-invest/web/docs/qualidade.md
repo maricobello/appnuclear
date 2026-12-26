@@ -168,9 +168,15 @@ baixado e que tira a espera pelas fontes de quem visita (`src/lib/publishedAnaly
 - **Vence em 30 dias.** Depois disso o site volta a calcular na hora, como faz fora da Cloudflare: mais
   lento, e no plano Free com parte das fontes no valor de referência. A publicação de segunda-feira
   renova a análise mesmo sem mudança no código (o agendamento só vale com o workflow no `main`).
-- **Fonte fora do ar não impede a publicação.** O log do `cf:build` mostra o aviso "análise publicada:
-  sem resposta de …": aquele item sai com o valor de referência (`src/lib/sources/defaults.ts`),
-  marcado assim na página e no PDF. Rode o workflow de novo mais tarde para trocá-lo pelo do dia.
+- **Fonte fora do ar não impede a publicação nem muda os números.** No lugar dela entra a última
+  resposta boa, com a data em que foi buscada. Para isso cada publicação leva as respostas das fontes em
+  `analises/fontes.json`, e a seguinte começa lendo as que estão no ar. Taxas e cotações valem por 30 dias;
+  clima, altitude e dados do município, por um ano. Só sem resposta guardada o item sai com o valor de
+  referência (`src/lib/sources/defaults.ts`). O log do `cf:build` lista cada caso no aviso "fontes sem
+  resposta agora", e a página e o PDF mostram a data e o motivo na tabela de fontes.
+- **PVGIS** (a conferência independente da geração) ainda não tem resposta guardada: o serviço da Comissão
+  Europeia está fora do ar desde pelo menos 23/12/2026, e a página sai sem essa comparação. Na primeira
+  publicação depois que ele voltar, ela reaparece sozinha.
 - Usina com contrato na blockchain tem o PDF feito na hora, porque ele leva a captação do momento.
 
 ## Como ler uma falha
@@ -200,7 +206,8 @@ baixado e que tira a espera pelas fontes de quem visita (`src/lib/publishedAnaly
 | `violações sérias/críticas (axe)` | regra do axe, impacto, link de ajuda e os seletores dos elementos; o JSON completo vai anexado ao teste (`axe.json`) |
 | `HTTP de <rota> (corpo: …)` | a página não respondeu 200; o trecho do corpo ajuda (`error code: 1102` é o limite de CPU do Workers Free) |
 | `captação: o Worker publicado não guarda os contatos no KV` | o site foi ao ar sem a base de contatos: confira `kv_namespaces` (binding `LEADS`) em `wrangler.jsonc` e se o namespace existe na conta |
-| `impressão digital: o SHA-256 da página, do arquivo e do PDF não é o mesmo` | os três saíram de análises diferentes: veja se o `cf:build` terminou com "análise publicada: 7 usinas…" e se `analises/` foi no pacote (`.open-next/assets/`) |
+| `versão nova: um minuto depois de publicar, o site ainda responde com a versão anterior` | a conferência espera a versão nova aparecer antes de testar: veja no painel da Cloudflare (Workers → `aferi-capital` → Deployments) se a publicação valeu e rode o workflow de novo |
+| `impressão digital: o SHA-256 da página, do arquivo e do PDF não é o mesmo` | os três saíram de análises diferentes: veja se o `cf:build` terminou com "análise publicada: 7 usinas, 15 PDFs…" e se `analises/` foi no pacote (`.open-next/assets/`) |
 | `conteúdo visível já na primeira pintura (sem JavaScript)` | alguma parte principal voltou a chegar escondida: procure `<Suspense>` ou `loading.tsx` novos na página |
 | `pré-carregamento de links` | um link usa `next/link` direto ou `prefetch`: troque por `@/components/Link` |
 | `Cache-Control de /_next/static/…` | o `public/_headers` não foi no pacote: o navegador reconferiria cada arquivo a cada página |

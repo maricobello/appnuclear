@@ -4,8 +4,12 @@
  * passo do `npm run cf:build`.
  *
  * Usa os mesmos módulos do site (via jiti) e as mesmas variáveis do build: o endereço do site e a rede
- * vão impressos nos PDFs. Fonte fora do ar não impede a publicação: a análise sai com o valor de
- * referência daquela fonte, como no site, e o log avisa. No GitHub, tenta mais uma vez antes.
+ * vão impressos nos PDFs.
+ *
+ * Fonte fora do ar não impede a publicação nem muda os números: no lugar dela entra a última resposta
+ * boa, com a data em que foi buscada. Por isso cada publicação leva também as respostas das fontes, e a
+ * seguinte começa lendo as que estão no ar (só no GitHub). Sem resposta guardada, a análise sai com o
+ * valor de referência, como no site. O log avisa nos dois casos.
  */
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -19,25 +23,28 @@ const jiti = createJiti(import.meta.url, {
 const { plants } = await jiti.import("@/data/plants");
 const { computeAnalysis } = await jiti.import("@/lib/analysis");
 const { demoReport } = await jiti.import("@/lib/advisor");
-const { PUBLISHED_DATA, PUBLISHED_DIR } = await jiti.import("@/lib/publishedAnalysis");
+const { PUBLISHED_DATA, PUBLISHED_DIR, PUBLISHED_SOURCES, usableAnswers } = await jiti.import("@/lib/publishedAnalysis");
 const { defaultReportId, renderAuditReport } = await jiti.import("@/lib/report");
 const { renderPortfolioReport } = await jiti.import("@/lib/report/portfolio");
 const { siteUrl } = await jiti.import("@/lib/web3/chains");
 
-/** Fontes que ficaram de fora; a do juro real é sempre a constante revisada à mão (defaults.ts). */
-const semResposta = (a) => [
-  ...a.provenance.filter((p) => !["live", "cache"].includes(p.status) && p.id !== "tesouro-ipca-longo").map((p) => p.id),
-  ...(a.pvgis ? [] : ["pvgis"]),
-];
-const faltas = () => [...new Set(analises.flatMap(semResposta))];
-
-let analises = await Promise.all(plants.map(computeAnalysis));
-if (process.env.CI && faltas().length > 0) {
-  const espera = 65_000; // as fontes guardam uma falha por 60 s (lib/sources/http.ts)
-  console.log(`fontes sem resposta (${faltas().join(", ")}): nova tentativa em ${espera / 1000} s`);
-  await new Promise((r) => setTimeout(r, espera));
-  analises = await Promise.all(plants.map(computeAnalysis));
+/** Respostas das fontes na publicação que está no ar */
+async function respostasGuardadas() {
+  if (!process.env.CI) return {};
+  try {
+    const r = await fetch(`${siteUrl}/${PUBLISHED_DIR}/${PUBLISHED_SOURCES}`, { signal: AbortSignal.timeout(20_000) });
+    if (r.ok) return await r.json();
+    console.log(`sem respostas guardadas da publicação anterior (HTTP ${r.status})`);
+  } catch (e) {
+    console.log(`sem respostas guardadas da publicação anterior (${e.message})`);
+  }
+  return {};
 }
+
+const saved = usableAnswers(await respostasGuardadas());
+// ninguém está esperando a página: dá mais tempo e mais tentativas do que o site daria
+const fontes = { saved, timeoutMs: 30_000, retries: 2, backoffMs: 4_000 };
+const analises = await Promise.all(plants.map((p) => computeAnalysis(p, fontes)));
 
 const dir = path.join(root, ".open-next/assets", PUBLISHED_DIR);
 rmSync(dir, { recursive: true, force: true });
@@ -49,6 +56,7 @@ const gravar = (nome, dados) => {
 };
 
 gravar(PUBLISHED_DATA, JSON.stringify(analises));
+gravar(PUBLISHED_SOURCES, JSON.stringify(Object.fromEntries(saved)));
 for (const a of analises) {
   const now = new Date(a.generatedAt);
   const reportId = defaultReportId(a, now);
@@ -58,5 +66,18 @@ for (const a of analises) {
 const demo = await renderPortfolioReport(demoReport(analises), { siteUrl });
 gravar(`${demo.reportId}.pdf`, demo.bytes);
 
-if (faltas().length > 0) console.log(`${process.env.GITHUB_ACTIONS ? "::warning title=análise publicada::" : "atenção: "}sem resposta de ${faltas().join(", ")}; saiu com o valor de referência ou sem o item`);
-console.log(`análise publicada: ${analises.length} usinas e ${analises.length * 2 + 1} PDFs (${(bytes / 1e6).toFixed(1)} MB) em ${path.relative(root, dir)}`);
+/** Fontes que não responderam agora e o que entrou no lugar (o juro real é sempre a constante de defaults.ts) */
+const faltas = new Map();
+for (const a of analises) {
+  for (const p of a.provenance) {
+    if (p.id === "tesouro-ipca-longo") continue;
+    if (!["live", "cache"].includes(p.status)) faltas.set(p.id, "valor de referência");
+    else if (p.note?.includes("API indisponível")) faltas.set(p.id, `resposta de ${p.fetchedAt.slice(0, 10)}`);
+  }
+  if (!a.pvgis) faltas.set("pvgis", "sem o item");
+}
+if (faltas.size > 0) {
+  const lista = [...faltas].map(([id, troca]) => `${id} (${troca})`).join(", ");
+  console.log(`${process.env.GITHUB_ACTIONS ? "::warning title=análise publicada::" : "atenção: "}fontes sem resposta agora: ${lista}`);
+}
+console.log(`análise publicada: ${analises.length} usinas, ${analises.length * 2 + 1} PDFs e ${saved.size} respostas das fontes (${(bytes / 1e6).toFixed(1)} MB) em ${path.relative(root, dir)}`);

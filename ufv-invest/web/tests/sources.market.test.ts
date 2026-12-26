@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { clearSourceCache } from "@/lib/sources/http";
+import { clearSourceCache, type SavedAnswer } from "@/lib/sources/http";
 import { focusSchema, parseSgsLatest, pickLongTermIpca, sgsSchema, sgsUrl } from "@/lib/sources/bcb";
 import { MARKET_DEFAULTS } from "@/lib/sources/defaults";
 import { getMarketRates } from "@/lib/sources/market";
@@ -216,6 +216,32 @@ describe("getMarketRates", () => {
     expect(notes).toContain("não é JSON");
     expect(notes).toContain("Focus sem medianas");
     expect(r.provenance.find((p) => p.id === "bcb-sgs-432")!.url).toBe(D.selicPct.url);
+  });
+
+  it("tudo fora na publicação seguinte ⇒ as taxas e a cotação da publicação anterior, com a data dela", async () => {
+    const saved = new Map<string, SavedAnswer>();
+    const online = createMockFetch([...bcbRoutes(), route(/binance\.com/, status(451)), route(COINGECKO, json(fixture("coingecko-simple-price.json")))]);
+    const before = await getMarketRates({ ...OPTS, fetchImpl: online, saved });
+    clearSourceCache();
+    // uma semana depois: o endereço da consulta ao BCB já é outro (o período termina hoje)
+    const now = () => new Date("2026-10-11T12:00:00Z");
+    const after = await getMarketRates({ now, backoffMs: 0, saved, fetchImpl: createMockFetch([route(/.*/, networkError())]) });
+    const { provenance: provBefore, ...ratesBefore } = before;
+    const { provenance: provAfter, ...ratesAfter } = after;
+    expect(ratesAfter).toEqual(ratesBefore);
+    for (const p of provAfter.filter((x) => x.id !== "tesouro-ipca-longo")) {
+      expect(p.status, p.id).toBe("cache");
+      expect(p.fetchedAt, p.id).toBe(provBefore.find((x) => x.id === p.id)!.fetchedAt);
+    }
+  });
+
+  it("Binance fora ⇒ a cotação de agora da CoinGecko, não uma antiga da Binance", async () => {
+    const saved = new Map<string, SavedAnswer>();
+    await getMarketRates({ ...OPTS, saved, fetchImpl: createMockFetch([...bcbRoutes(), ...binanceRoutes()]) });
+    expect([...saved.keys()].filter((k) => k.includes("binance"))).toEqual([]);
+    clearSourceCache();
+    const mock = createMockFetch([...bcbRoutes(), route(/binance\.com/, status(451)), route(COINGECKO, json(fixture("coingecko-simple-price.json")))]);
+    expect(statusOf(await getMarketRates({ ...OPTS, saved, fetchImpl: mock }), "crypto-usdt-brl")).toBe("live");
   });
 
   it("segunda chamada sai do cache", async () => {

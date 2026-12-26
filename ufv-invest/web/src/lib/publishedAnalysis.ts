@@ -1,5 +1,6 @@
 import "server-only";
 import { packagedFile } from "@/lib/packagedFile";
+import type { SavedAnswer } from "@/lib/sources";
 import type { PlantAnalysis } from "@/lib/types";
 
 /**
@@ -14,7 +15,10 @@ import type { PlantAnalysis } from "@/lib/types";
  */
 export const PUBLISHED_DIR = "analises";
 export const PUBLISHED_DATA = "dados.json";
-const MAX_AGE_MS = 30 * 86_400_000;
+/** respostas das fontes usadas na análise, como vieram: a publicação seguinte recorre a elas */
+export const PUBLISHED_SOURCES = "fontes.json";
+const DAY_MS = 86_400_000;
+const MAX_AGE_MS = 30 * DAY_MS;
 
 let published: Map<string, PlantAnalysis> | null = null;
 
@@ -27,6 +31,15 @@ export async function publishedAnalysis(slug: string): Promise<PlantAnalysis | n
   }
   const a = published.get(slug);
   return a && Date.now() - Date.parse(a.generatedAt) < MAX_AGE_MS ? a : null;
+}
+
+/**
+ * Das respostas que foram na publicação anterior, as que ainda servem para uma fonte fora do ar: taxas e
+ * cotações valem por 30 dias; clima, altitude e dados do município, que quase não mudam, por um ano.
+ */
+export function usableAnswers(file: Record<string, SavedAnswer>, now = Date.now()): Map<string, SavedAnswer> {
+  const maxAge = (key: string) => (/bcb|coingecko/.test(key) ? 30 : 365) * DAY_MS;
+  return new Map(Object.entries(file).filter(([key, a]) => now - Date.parse(a.fetchedAt) < maxAge(key)));
 }
 
 /**

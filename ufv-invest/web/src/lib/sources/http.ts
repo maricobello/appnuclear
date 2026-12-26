@@ -7,6 +7,8 @@
  *  - Cache em memória por processo (TTL), chaveado pela URL: acertos voltam com status "cache" e o
  *    `fetchedAt` original. Cópias expiradas ainda servem como "stale-if-error" se a API falhar.
  *  - Cache negativo curto (60 s) para não martelar uma API que acabou de falhar.
+ *  - Respostas guardadas (`saved`): na publicação do site, a última resposta boa de cada fonte vale
+ *    no lugar da que não veio, com a data dela.
  *  - `provenance()`: monta o registro de procedência exibido na tela e no PDF.
  *
  * O `fetch` é injetável (`SourceOptions.fetchImpl`) para que os testes rodem offline.
@@ -20,6 +22,12 @@ export const USER_AGENT = "Mozilla/5.0 (compatible; solar-analysis/1.0)";
 /** RequestInit com a extensão `next` do Next.js (Data Cache) */
 export type NextFetchInit = RequestInit & { next?: { revalidate?: number | false; tags?: string[] } };
 export type FetchLike = (url: string, init?: NextFetchInit) => Promise<Response>;
+
+/** Resposta boa de uma fonte, como veio (é validada de novo ao ser usada), e quando foi buscada */
+export interface SavedAnswer {
+  fetchedAt: string;
+  body: unknown;
+}
 
 /** Opções aceitas por todas as funções públicas de `@/lib/sources` (principalmente para testes) */
 export interface SourceOptions {
@@ -35,6 +43,8 @@ export interface SourceOptions {
   noCache?: boolean;
   /** relógio injetável (testes) */
   now?: () => Date;
+  /** respostas guardadas por endereço: usadas se a fonte não responder; cada resposta boa entra aqui */
+  saved?: Map<string, SavedAnswer>;
 }
 
 export interface FetchJsonOptions extends SourceOptions {
@@ -45,6 +55,8 @@ export interface FetchJsonOptions extends SourceOptions {
   cacheTtlSec?: number;
   /** quanto tempo após expirar uma cópia ainda pode ser servida se a API falhar, s (padrão: máx(TTL, 1 dia)) */
   staleIfErrorSec?: number;
+  /** nome em `saved` de uma consulta cujo endereço muda todo dia (padrão: o endereço) */
+  savedAs?: string;
 }
 
 export interface FetchJsonResult<T> {
@@ -163,7 +175,7 @@ async function attemptOnce<S extends z.ZodType>(
   timeoutMs: number,
   revalidateSec: number | undefined,
   headers: Record<string, string> | undefined,
-): Promise<{ data: z.output<S>; date: string | null }> {
+): Promise<{ data: z.output<S>; body: unknown; date: string | null }> {
   const init: NextFetchInit = {
     method: "GET",
     headers: { Accept: "application/json", "User-Agent": USER_AGENT, ...headers },
@@ -186,7 +198,7 @@ async function attemptOnce<S extends z.ZodType>(
   if (!parsed.success) {
     throw new SourceError("schema", `formato inesperado (${summarizeIssues(parsed.error)})`);
   }
-  return { data: parsed.data, date: res.headers.get("date") };
+  return { data: parsed.data, body, date: res.headers.get("date") };
 }
 
 /**
@@ -198,7 +210,7 @@ export async function fetchJson<S extends z.ZodType>(
   schema: S,
   options: FetchJsonOptions = {},
 ): Promise<FetchJsonResult<z.output<S>>> {
-  const { timeoutMs = 8_000, retries = 1, backoffMs = 400, revalidateSec, headers, noCache = false } = options;
+  const { timeoutMs = 8_000, retries = 1, backoffMs = 400, revalidateSec, headers, noCache = false, saved, savedAs = url } = options;
   const fetchImpl: FetchLike = options.fetchImpl ?? ((u, init) => globalThis.fetch(u, init));
   const now = () => (options.now ? options.now() : new Date());
   const ttlSec = options.cacheTtlSec ?? revalidateSec ?? 300;
@@ -214,6 +226,12 @@ export async function fetchJson<S extends z.ZodType>(
         url,
         note: `API indisponível (${err.message}); usando cópia em cache de ${entry.fetchedAt}`,
       };
+    }
+    const kept = saved?.get(savedAs);
+    const parsed = kept && schema.safeParse(kept.body);
+    if (kept && parsed?.success) {
+      const day = new Date(kept.fetchedAt).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+      return { data: parsed.data, status: "cache", fetchedAt: kept.fetchedAt, url, note: `API indisponível (${err.message}); usando a resposta de ${day}` };
     }
     throw err;
   };
@@ -232,7 +250,7 @@ export async function fetchJson<S extends z.ZodType>(
   for (let attempt = 0; attempt <= retries; attempt++) {
     if (attempt > 0) await sleep(backoffMs * 2 ** (attempt - 1) * (1 + Math.random() * 0.25));
     try {
-      const { data, date } = await attemptOnce(url, schema, fetchImpl, timeoutMs, revalidateSec, headers);
+      const { data, body, date } = await attemptOnce(url, schema, fetchImpl, timeoutMs, revalidateSec, headers);
       const at = now();
       let fetchedAt = at.toISOString();
       let status: FetchJsonResult<unknown>["status"] = "live";
@@ -246,6 +264,7 @@ export async function fetchJson<S extends z.ZodType>(
         note = "resposta servida pelo cache de dados do servidor (Next.js/CDN)";
       }
       failures.delete(url);
+      saved?.set(savedAs, { fetchedAt, body });
       cacheSet(url, { data, fetchedAt, expiresAt: at.getTime() + ttlSec * 1000, staleUntil: at.getTime() + (ttlSec + staleSec) * 1000 });
       return { data, status, fetchedAt, url, ...(note ? { note } : {}) };
     } catch (e) {
