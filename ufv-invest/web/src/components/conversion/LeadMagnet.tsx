@@ -6,6 +6,8 @@ import { buttonClass, cx } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { track } from "@/lib/analytics";
 import { validateLead } from "@/lib/leadValidation";
+import { firstTouchFields } from "@/lib/leads/attribution";
+import { useTurnstile } from "@/components/security/useTurnstile";
 
 /**
  * Isca do simulador: "receba esta simulação por e-mail". Só e-mail + autorização (LGPD), usando a
@@ -20,6 +22,10 @@ export function LeadMagnet({ slug, name, cotas, totalBRL, monthlyBRL }: { slug: 
   const [bad, setBad] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
+  const [protocolo, setProtocolo] = useState<string | null>(null);
+  const [confirmar, setConfirmar] = useState(false);
+  // mesma proteção do formulário de interesse (a rota exige o token quando o Turnstile está ligado)
+  const { attach: turnstileSlot, ...bot } = useTurnstile("interesse");
 
   async function submit(form: HTMLFormElement) {
     const fd = new FormData(form);
@@ -47,14 +53,19 @@ export function LeadMagnet({ slug, name, cotas, totalBRL, monthlyBRL }: { slug: 
           origem: "simulador",
           // resumo para a equipe (valores da simulação, sem dados pessoais além do e-mail)
           mensagem: `Simulação: ${cotas} cotas de ${name} · investimento ${f.brl(totalBRL, 0)} · renda estimada ${f.brl(monthlyBRL)}/mês (P50).`,
+          ...firstTouchFields(),
+          turnstileToken: await bot.getToken(),
         }),
       });
-      const j = (await r.json().catch(() => ({}))) as { protocolo?: string; issues?: string[] };
+      bot.reset();
+      const j = (await r.json().catch(() => ({}))) as { protocolo?: string; confirmar?: boolean; issues?: string[] };
       if (!r.ok || !j.protocolo) {
         setBad(j.issues ?? []);
-        throw new Error(r.status === 429 ? d.int.tooMany : d.int.failed);
+        throw new Error(r.status === 429 ? d.int.tooMany : j.issues?.includes("turnstile") ? d.sec.botFailed : d.int.failed);
       }
       setEmail(mail);
+      setProtocolo(j.protocolo);
+      setConfirmar(j.confirmar === true);
       setState("done");
       track("lead_submit", { tipo: "simulacao", slug, cotas, source: "simulador" });
     } catch (e) {
@@ -69,6 +80,12 @@ export function LeadMagnet({ slug, name, cotas, totalBRL, monthlyBRL }: { slug: 
         <p className="flex items-center gap-2 text-[15px] font-semibold text-ink">
           <CheckCircle2 className="size-5 text-good" aria-hidden /> {t(L.done, { email })}
         </p>
+        {protocolo && (
+          <p className="mt-1 text-[13px] text-ink-2" data-testid="lead-protocol">
+            {t(d.cap.protocolOnly, { p: protocolo })}
+          </p>
+        )}
+        {confirmar && <p className="mt-1 text-[13px] text-muted">{d.cap.inbox}</p>}
         <a href={`/api/usinas/${slug}/relatorio`} className={cx(buttonClass.secondary, "mt-4")}>
           <Download className="size-4" aria-hidden /> {L.download}
         </a>
@@ -139,6 +156,7 @@ export function LeadMagnet({ slug, name, cotas, totalBRL, monthlyBRL }: { slug: 
             {d.cv.form.errConsent}
           </p>
         )}
+        <div ref={turnstileSlot} />
         {error && (
           <p className="rounded-lg bg-critical/5 px-3 py-2 text-[13px] text-critical" role="alert">
             {error}

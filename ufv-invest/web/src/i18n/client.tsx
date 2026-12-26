@@ -3,11 +3,11 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { makeFmt } from "@/lib/fmt";
 import { DEFAULT_LOCALE, interpolate, type Locale } from "./config";
-import type { Dict } from "./dicts";
+import type { ClientDict } from "./dicts";
 
-const Ctx = createContext<{ locale: Locale; d: Dict } | null>(null);
+const Ctx = createContext<{ locale: Locale; d: ClientDict } | null>(null);
 
-export function I18nProvider({ locale, dict, children }: { locale: Locale; dict: Dict; children: ReactNode }) {
+export function I18nProvider({ locale, dict, children }: { locale: Locale; dict: ClientDict; children: ReactNode }) {
   const v = useMemo(() => ({ locale, d: dict }), [locale, dict]);
   return <Ctx.Provider value={v}>{children}</Ctx.Provider>;
 }

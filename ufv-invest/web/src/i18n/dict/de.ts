@@ -68,6 +68,107 @@ export const de: Dict = {
       "sub": "Rendite, Risiken, Dokumente und Simulation in einem Dashboard – vor jeder Verpflichtung."
     }
   },
+  "mail": {
+    "tipo": {
+      "interesse": "Interesse",
+      "suporte": "Kontakt",
+      "simulacao": "Simulation per E-Mail"
+    },
+    "risk": "Risikohinweis: Eine Investition in Anteile an Solarparks kann zum Verlust des gesamten eingesetzten Kapitals führen; die Anteile sind wenig liquide, und eine Rendite ist nicht garantiert.",
+    "essential": "Machen Sie sich vor einer Investition mit den wesentlichen Informationen zum Angebot vertraut.",
+    "noSeed": "Aferi Capital fragt nie nach Ihrer Wiederherstellungsphrase (Seed) oder Ihrem privaten Schlüssel.",
+    "why": "Sie erhalten diese Nachricht, weil diese Adresse in einem Formular auf {site} angegeben wurde.",
+    "optout": "Meine Daten löschen und keine Nachrichten mehr erhalten",
+    "confirm": {
+      "subject": "Bestätigen Sie Ihre E-Mail-Adresse · Aferi Capital",
+      "received": "Wir haben Ihre Anfrage erhalten (Vorgangsnummer {p}).",
+      "receivedPlant": "Wir haben Ihre Anfrage zu {usina} erhalten (Vorgangsnummer {p}).",
+      "ask": "Bitte bestätigen Sie, dass diese Adresse Ihnen gehört, damit Sie Hinweise zur Eröffnung der Angebote, die Sie verfolgen, und Antworten unseres Teams erhalten.",
+      "button": "E-Mail-Adresse bestätigen",
+      "ignore": "Das waren nicht Sie? Ignorieren Sie diese Nachricht: Ohne Bestätigung senden wir keine Hinweise, und der Eintrag wird nach 90 Tagen automatisch gelöscht."
+    },
+    "sim": {
+      "subject": "Ihre Simulation · Aferi Capital",
+      "title": "Ihre Simulation: {n} Anteile an {usina}.",
+      "note": "Die geschätzten Werte finden Sie im Rechner und im Bericht, zusammen mit den zugrunde liegenden Annahmen.",
+      "open": "Simulation öffnen",
+      "report": "Bericht des Solarparks (PDF)"
+    },
+    "offer": {
+      "subject": "Angebot eröffnet: {usina}",
+      "label": "Werbematerial",
+      "intro": "Sie wollten über {usina} informiert werden. Das öffentliche Angebot von Anteilen an diesem Solarpark ist auf der Plattform von Aferi Capital eröffnet.",
+      "typeL": "Wertpapier",
+      "type": "Digitale Anteile ({symbol}) mit Anspruch auf Ausschüttung der Nettoerlöse des Solarparks",
+      "minL": "Mindestziel",
+      "maxL": "Höchstziel",
+      "ticketL": "Mindestinvestition",
+      "issuerL": "Emittent",
+      "issuer": "{emissor}: Solarpark mit {mwp} MWp in {local}, {status}.",
+      "cta": "Wesentliche Informationen zum Angebot ansehen",
+      "why": "Sie erhalten diesen Hinweis, weil Sie Ihr Interesse an diesem Solarpark auf {site} bestätigt haben."
+    },
+    "team": {
+      "subject": "Neuer Kontakt ({tipo}) · {p}",
+      "subjectAgain": "Neue Anfrage eines bestehenden Kontakts ({tipo}) · {p}",
+      "intro": "Über das Formular der Website ist eine Anfrage eingegangen. Antworten Sie an die E-Mail-Adresse des Kontakts und geben Sie personenbezogene Daten nicht über andere Kanäle weiter.",
+      "tipoL": "Art",
+      "usinaL": "Solarpark",
+      "cotasL": "Geplante Anteile",
+      "origemL": "Quelle",
+      "idiomaL": "Sprache",
+      "emailL": "E-Mail",
+      "nomeL": "Name",
+      "telefoneL": "Telefon",
+      "mensagemL": "Nachricht",
+      "atribuicaoL": "Erstkontakt",
+      "confirmadoL": "E-Mail bestätigt",
+      "pedidosL": "Anfragen von dieser E-Mail-Adresse",
+      "yes": "Ja",
+      "no": "Nein",
+      "open": "Im Lead-Bereich öffnen"
+    }
+  },
+  "cap": {
+    "inbox": "Wir haben Ihnen einen Link zur Bestätigung Ihrer E-Mail-Adresse gesendet. Ohne diese Bestätigung senden wir keine Hinweise zu Angeboten.",
+    "protocolOnly": "Vorgangsnummer {p}",
+    "page": {
+      "meta": "E-Mail-Bestätigung",
+      "ok": {
+        "title": "E-Mail-Adresse bestätigt",
+        "text": "Vielen Dank. Wir informieren Sie, sobald das Angebot, das Sie verfolgen, eröffnet wird, und unser Team antwortet per E-Mail. Über den Link am Ende unserer Nachrichten können Sie sich jederzeit abmelden."
+      },
+      "expired": {
+        "title": "Link abgelaufen",
+        "text": "Dieser Bestätigungslink ist abgelaufen. Senden Sie das Formular erneut, um einen neuen Link zu erhalten."
+      },
+      "invalid": {
+        "title": "Ungültiger Link",
+        "text": "Wir konnten diesen Link nicht lesen. Öffnen Sie die vollständige Adresse aus der E-Mail oder senden Sie das Formular erneut."
+      },
+      "gone": {
+        "title": "Eintrag nicht gefunden",
+        "text": "Dieser Eintrag existiert nicht mehr: Er wurde gelöscht oder ist abgelaufen. Sie können das Formular bei Bedarf erneut senden."
+      },
+      "error": {
+        "title": "Bestätigung gerade nicht möglich"
+      },
+      "plants": "Solarparks ansehen"
+    },
+    "out": {
+      "meta": "Meine Daten löschen",
+      "text": "Nach Ihrer Bestätigung löschen wir Ihre E-Mail-Adresse, Ihren Namen, Ihre Telefonnummer und Ihre Anfragen aus unserer Datenbank, und Sie erhalten keine Nachrichten mehr von Aferi Capital. Dies kann nicht rückgängig gemacht werden.",
+      "button": "Meine Daten löschen",
+      "working": "Wird gelöscht…",
+      "done": {
+        "title": "Daten gelöscht",
+        "text": "Erledigt: Ihre Kontaktdaten wurden gelöscht, und Sie erhalten keine Nachrichten mehr von uns."
+      },
+      "invalid": "Dieser Link ist ungültig oder abgelaufen. Um die Löschung auf anderem Weg zu beantragen, nutzen Sie das Kontaktformular der Website.",
+      "failed": "Das hat gerade nicht geklappt. Bitte versuchen Sie es gleich noch einmal.",
+      "missing": "Öffnen Sie diese Seite über den Link in der E-Mail."
+    }
+  },
   "common": {
     "close": "Schließen",
     "send": "Senden",

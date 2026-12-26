@@ -113,8 +113,8 @@ no `package.json` e o workflow manual `.github/workflows/cloudflare.yml`.
    **No Workers Free o PDF estoura o limite de 10 ms de CPU** (`error code: 1102`); veja a tabela do topo.
 2. **`proxy.ts` (middleware em Node)**: o OpenNext avisa que o suporte a middleware Node na Cloudflare
    é experimental. Funcionou no teste local (CSP/nonce corretos); acompanhe os avisos a cada atualização.
-3. **Estado em memória por isolate** (rate limit, nonce usado, revogação de sessão, leads e KYC de
-   demonstração): cada isolate tem o seu. Use as regras de rate limiting da borda (seção 4) e/ou
+3. **Estado em memória por isolate** (rate limit, nonce usado, revogação de sessão, KYC de
+   demonstração): cada isolate tem o seu. Os leads ficam no KV `LEADS` (docs/captacao.md). Use as regras de rate limiting da borda (seção 4) e/ou
    `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (funciona igual no Worker).
 4. **Cache incremental**: "dummy" (sem persistência) — todas as páginas são dinâmicas por causa da
    CSP com nonce. Para persistir o Data Cache do `fetch`, crie um bucket R2
@@ -132,6 +132,8 @@ npx wrangler secret put SESSION_SECRET    # openssl rand -hex 32 (use um DIFEREN
 npx wrangler secret put TURNSTILE_SECRET_KEY
 npx wrangler secret put ORIGIN_AUTH_SECRET          # só se usar a seção 4 com Vercel atrás
 npx wrangler secret put UPSTASH_REDIS_REST_TOKEN    # opcional
+npx wrangler secret put RESEND_API_KEY              # e-mails da captação (docs/captacao.md §4)
+npx wrangler secret put LEADS_FROM_EMAIL            # remetente verificado na Resend
 # públicas (embutidas no build):
 export NEXT_PUBLIC_SITE_URL=https://aferi-capital.<subdominio>.workers.dev
 export NEXT_PUBLIC_CHAIN_ID=97

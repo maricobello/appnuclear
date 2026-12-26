@@ -6,9 +6,10 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
  *
  * Separação de domínio: o HMAC cobre `purpose` + payload, então um token emitido para um
  * propósito (ex.: a sessão) nunca é aceito como outro (ex.: o nonce do SIWE) — os dois usam a
- * mesma chave e o mesmo formato.
+ * mesma chave e o mesmo formato. Os links dos e-mails de captação (confirmar e-mail, sair da
+ * lista) têm propósitos próprios: um link de confirmação não exclui dados, e vice-versa.
  */
-export type TokenPurpose = "session" | "siwe-nonce";
+export type TokenPurpose = "session" | "siwe-nonce" | "lead-confirm" | "lead-optout";
 
 let devSecret: string | undefined;
 

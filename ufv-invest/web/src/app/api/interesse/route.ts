@@ -1,19 +1,25 @@
-import { randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getPlant } from "@/data/plants";
 import { rateLimit } from "@/lib/rateLimit";
 import { guardJsonPost, takeTurnstileToken } from "@/lib/security/request";
-import { postWebhook } from "@/lib/security/webhook";
 import { turnstileFailure, verifyTurnstileRequest } from "@/lib/turnstile";
 import { LOCALES } from "@/i18n/config";
+import { HOST_RE, UTM_RE } from "@/lib/leads/attribution";
+import { captureLead } from "@/lib/leads/capture";
+import { runAfterResponse } from "@/lib/leads/defer";
 
 /**
- * "Demonstrar interesse" / "Fale conosco": registra o contato e, se LEADS_WEBHOOK_URL estiver
- * configurado, encaminha ao CRM/back-office. Não cria obrigação nem reserva de cotas — a compra
- * só acontece pela carteira, no contrato da oferta. Dados mínimos (LGPD) e consentimento explícito:
- * só e-mail e autorização são obrigatórios. `tipo: "simulacao"` registra o pedido de envio da
- * simulação por e-mail (o envio em si é feito pelo CRM ligado ao LEADS_WEBHOOK_URL).
+ * "Demonstrar interesse" / "Fale conosco": registra o contato (lib/leads: KV na Cloudflare, memória
+ * fora dela), manda o e-mail de dupla confirmação e avisa a equipe (Resend, se configurada) e, se
+ * LEADS_WEBHOOK_URL estiver configurado, encaminha ao CRM/back-office — os três depois da resposta.
+ * Não cria obrigação nem reserva de cotas — a compra só acontece pela carteira, no contrato da
+ * oferta. Dados mínimos (LGPD) e consentimento explícito: só e-mail e autorização são obrigatórios.
+ * `tipo: "simulacao"` registra o pedido de envio da simulação por e-mail (o e-mail leva os links
+ * do simulador e do relatório da usina). Fluxo completo em docs/captacao.md.
+ *
+ * Conversão em primeiro lugar: se o store ou o e-mail falharem, a pessoa recebe o protocolo mesmo
+ * assim (o pedido segue pelo webhook/e-mail da equipe e o motivo fica no log, sem dado pessoal).
  *
  * Proteções (SECURITY.md): mesma origem (CSRF), JSON ≤ 8 KB, rate limit por IP, Cloudflare Turnstile
  * quando ligado (se o siteverify cair, segue — o rate limit continua valendo: conversão > bloqueio)
@@ -43,10 +49,15 @@ const Body = z.object({
     .string()
     .regex(/^[a-z0-9_-]{1,32}$/)
     .optional(),
+  /**
+   * Primeiro toque (lib/leads/attribution.ts): utm_* da página de entrada e host do referrer
+   * externo. Formato estrito; valor fora dele é descartado sem recusar o lead.
+   */
+  utm_source: z.string().max(64).regex(UTM_RE).optional().catch(undefined),
+  utm_medium: z.string().max(64).regex(UTM_RE).optional().catch(undefined),
+  utm_campaign: z.string().max(64).regex(UTM_RE).optional().catch(undefined),
+  referrer: z.string().max(253).regex(HOST_RE).optional().catch(undefined),
 });
-
-type Lead = z.infer<typeof Body> & { protocolo: string; at: string };
-const store: Lead[] = [];
 
 export async function POST(req: NextRequest) {
   const limited = await rateLimit(req, "interesse", 5, 60_000);
@@ -64,10 +75,24 @@ export async function POST(req: NextRequest) {
   const bot = await verifyTurnstileRequest(req, token, { action: "interesse", failOpen: true });
   if (!bot.ok) return turnstileFailure();
 
-  const lead: Lead = { ...b, protocolo: `AF-${randomBytes(4).toString("hex").toUpperCase()}`, at: new Date().toISOString() };
-  store.push(lead);
-  if (store.length > 5000) store.shift();
-
-  await postWebhook("leads", process.env.LEADS_WEBHOOK_URL, process.env.LEADS_WEBHOOK_TOKEN, lead);
-  return NextResponse.json({ protocolo: lead.protocolo, at: lead.at });
+  const { utm_source, utm_medium, utm_campaign, referrer } = b;
+  const atribuicao = Object.fromEntries(Object.entries({ utm_source, utm_medium, utm_campaign, referrer }).filter(([, v]) => v));
+  const { result, deferred } = await captureLead(
+    {
+      tipo: b.tipo,
+      email: b.email,
+      nome: b.nome || undefined,
+      telefone: b.telefone || undefined,
+      usina: plant?.slug,
+      cotas: b.cotas,
+      mensagem: b.mensagem || undefined,
+      idioma: b.idioma,
+      origem: b.origem,
+      atribuicao,
+    },
+    b,
+  );
+  // e-mails e webhook depois da resposta (fora do escopo do Next, como nos testes, roda antes)
+  await runAfterResponse(deferred);
+  return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
 }

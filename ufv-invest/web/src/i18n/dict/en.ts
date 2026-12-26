@@ -68,6 +68,107 @@ export const en: Dict = {
       "sub": "Returns, risks, documents and simulation in one dashboard, before any commitment."
     }
   },
+  "mail": {
+    "tipo": {
+      "interesse": "Interest",
+      "suporte": "Contact",
+      "simulacao": "Simulation by email"
+    },
+    "risk": "Risk notice: investing in solar plant shares may result in the loss of all capital invested; the shares have low liquidity and returns are not guaranteed.",
+    "essential": "Before investing, understand the offer’s essential information.",
+    "noSeed": "Aferi Capital never asks for your recovery phrase (seed) or private key.",
+    "why": "You received this message because this address was entered in a form on {site}.",
+    "optout": "Delete my data and stop receiving messages",
+    "confirm": {
+      "subject": "Confirm your email · Aferi Capital",
+      "received": "We received your request (reference {p}).",
+      "receivedPlant": "We received your request about {usina} (reference {p}).",
+      "ask": "Please confirm this email is yours to receive opening notices for the offers you follow and replies from our team.",
+      "button": "Confirm my email",
+      "ignore": "Wasn’t you? Ignore this message: without confirmation we send no notices, and the record is deleted automatically after 90 days."
+    },
+    "sim": {
+      "subject": "Your simulation · Aferi Capital",
+      "title": "Your simulation: {n} shares of {usina}.",
+      "note": "The estimated figures are in the simulator and the report, together with the assumptions behind them.",
+      "open": "Open the simulation",
+      "report": "Plant report (PDF)"
+    },
+    "offer": {
+      "subject": "Offer open: {usina}",
+      "label": "Advertising material",
+      "intro": "You asked to be notified about {usina}. The public offering of shares in this plant is open on the Aferi Capital platform.",
+      "typeL": "Security",
+      "type": "Digital shares ({symbol}) entitled to distributions of the plant’s net revenue",
+      "minL": "Minimum target",
+      "maxL": "Maximum target",
+      "ticketL": "Minimum investment",
+      "issuerL": "Issuer",
+      "issuer": "{emissor}: {mwp} MWp solar plant in {local}, {status}.",
+      "cta": "See the offer’s essential information",
+      "why": "You received this notice because you confirmed your interest in this plant on {site}."
+    },
+    "team": {
+      "subject": "New contact ({tipo}) · {p}",
+      "subjectAgain": "New request from an existing contact ({tipo}) · {p}",
+      "intro": "A request arrived through the website form. Reply to the contact’s email and don’t pass personal data on through other channels.",
+      "tipoL": "Type",
+      "usinaL": "Plant",
+      "cotasL": "Intended shares",
+      "origemL": "Source",
+      "idiomaL": "Language",
+      "emailL": "Email",
+      "nomeL": "Name",
+      "telefoneL": "Phone",
+      "mensagemL": "Message",
+      "atribuicaoL": "First touch",
+      "confirmadoL": "Email confirmed",
+      "pedidosL": "Requests from this email",
+      "yes": "Yes",
+      "no": "No",
+      "open": "Open in the leads panel"
+    }
+  },
+  "cap": {
+    "inbox": "We sent a link to confirm your email. Without that confirmation, we don’t send offer notices.",
+    "protocolOnly": "Reference {p}",
+    "page": {
+      "meta": "Email confirmation",
+      "ok": {
+        "title": "Email confirmed",
+        "text": "Thank you. We’ll let you know when the offer you follow opens, and our team will reply by email. To leave the list, use the link at the bottom of our messages."
+      },
+      "expired": {
+        "title": "Link expired",
+        "text": "This confirmation link has expired. Submit the form again to get a new link."
+      },
+      "invalid": {
+        "title": "Invalid link",
+        "text": "We couldn’t read this link. Open the full address from the email or submit the form again."
+      },
+      "gone": {
+        "title": "Record not found",
+        "text": "This record no longer exists: it was deleted or expired. You can submit the form again if you wish."
+      },
+      "error": {
+        "title": "We couldn’t confirm right now"
+      },
+      "plants": "See the plants"
+    },
+    "out": {
+      "meta": "Delete my data",
+      "text": "Once you confirm, we erase your email, name, phone number and requests from our database, and you stop receiving messages from Aferi Capital. This cannot be undone.",
+      "button": "Delete my data",
+      "working": "Deleting…",
+      "done": {
+        "title": "Data deleted",
+        "text": "Done: your contact data was erased and you won’t receive our messages anymore."
+      },
+      "invalid": "This link is invalid or has expired. To request deletion another way, use the Contact us form on the website.",
+      "failed": "We couldn’t finish right now. Please try again shortly.",
+      "missing": "Open this page through the link in the email."
+    }
+  },
   "common": {
     "close": "Close",
     "send": "Send",

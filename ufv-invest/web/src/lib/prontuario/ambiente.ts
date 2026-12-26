@@ -7,6 +7,8 @@ import { RPC_URLS, TARGET_CHAIN_ID } from "@/lib/web3/chains";
 import { deployedSlugs, networkDeployment } from "@/lib/web3/deployments";
 import { relayerInfo } from "@/lib/web3/relayer";
 import { readOnChainState } from "@/lib/web3/server";
+import { mailerEnabled } from "@/lib/leads/mailer";
+import { kvBinding } from "@/lib/leads/store";
 import type { ReviewItem, Situacao } from "./dados";
 
 /**
@@ -71,7 +73,9 @@ export async function revisaoAmbiente(): Promise<Ambiente> {
   }
 
   add("Integrações", "Provedor de KYC (KYC_WEBHOOK_URL)", has("KYC_WEBHOOK_URL") ? "normal" : mainnet ? "alterado" : "atencao", has("KYC_WEBHOOK_URL") ? "Pedidos encaminhados ao provedor." : "Sem provedor: na testnet o KYC é aprovado pelo relayer; na rede principal é obrigatório.");
-  add("Integrações", "Contatos de interessados (LEADS_WEBHOOK_URL)", has("LEADS_WEBHOOK_URL") ? "normal" : "atencao", has("LEADS_WEBHOOK_URL") ? "Contatos encaminhados ao CRM." : "Contatos só na memória do servidor.");
+  const leadsKv = kvBinding() !== null;
+  add("Integrações", "Contatos de interessados (LEADS_WEBHOOK_URL)", has("LEADS_WEBHOOK_URL") ? "normal" : "atencao", has("LEADS_WEBHOOK_URL") ? "Contatos encaminhados ao CRM." : leadsKv ? "Contatos no KV da Cloudflare, sem cópia no CRM." : "Contatos só na memória do servidor.");
+  add("Integrações", "E-mails da captação (RESEND_API_KEY)", mailerEnabled() ? "normal" : "atencao", mailerEnabled() ? "Confirmação de e-mail e avisos aos leads pela Resend." : "Desligado: os leads ficam sem e-mail de confirmação (docs/captacao.md).");
   add("Integrações", "Carteiras de celular (WalletConnect)", has("NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID") ? "normal" : "atencao", has("NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID") ? "Conexão por QR code ativa." : "Só extensões de navegador; ID gratuito em cloud.reown.com.");
   add("Integrações", "Acesso dedicado à blockchain (RPC)", has(mainnet ? "NEXT_PUBLIC_BSC_RPC_URL" : "NEXT_PUBLIC_BSC_TESTNET_RPC_URL") ? "normal" : "atencao", "Provedor privado reduz falhas e limites dos RPCs públicos.");
 

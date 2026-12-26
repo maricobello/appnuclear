@@ -68,6 +68,107 @@ export const es: Dict = {
       "sub": "Retorno, riesgos, documentos y simulación en un mismo panel, antes de cualquier compromiso."
     }
   },
+  "mail": {
+    "tipo": {
+      "interesse": "Interés",
+      "suporte": "Contacto",
+      "simulacao": "Simulación por correo"
+    },
+    "risk": "Aviso de riesgo: invertir en participaciones de plantas puede resultar en la pérdida de todo el capital invertido; las participaciones tienen baja liquidez y no hay garantía de retorno.",
+    "essential": "Antes de invertir, entiende la información esencial de la oferta.",
+    "noSeed": "Aferi Capital nunca pide tu frase de recuperación (seed) ni tu clave privada.",
+    "why": "Recibiste este mensaje porque esta dirección se indicó en un formulario de {site}.",
+    "optout": "Eliminar mis datos y dejar de recibir mensajes",
+    "confirm": {
+      "subject": "Confirma tu correo · Aferi Capital",
+      "received": "Recibimos tu solicitud (protocolo {p}).",
+      "receivedPlant": "Recibimos tu solicitud sobre {usina} (protocolo {p}).",
+      "ask": "Confirma que este correo es tuyo para recibir el aviso de apertura de las ofertas que sigues y las respuestas de nuestro equipo.",
+      "button": "Confirmar mi correo",
+      "ignore": "¿No fuiste tú? Ignora este mensaje: sin la confirmación no enviamos avisos y el registro se elimina automáticamente en 90 días."
+    },
+    "sim": {
+      "subject": "Tu simulación · Aferi Capital",
+      "title": "Tu simulación: {n} participaciones de {usina}.",
+      "note": "Los valores estimados están en el simulador y en el informe, junto con las premisas del cálculo.",
+      "open": "Abrir la simulación",
+      "report": "Informe de la planta (PDF)"
+    },
+    "offer": {
+      "subject": "Oferta abierta: {usina}",
+      "label": "Material publicitario",
+      "intro": "Pediste que te avisáramos sobre {usina}. La oferta pública de participaciones de esta planta está abierta en la plataforma de Aferi Capital.",
+      "typeL": "Valor mobiliario",
+      "type": "Participaciones digitales ({symbol}) con derecho a la distribución del ingreso neto de la planta",
+      "minL": "Meta mínima",
+      "maxL": "Meta máxima",
+      "ticketL": "Inversión mínima",
+      "issuerL": "Emisor",
+      "issuer": "{emissor}: planta solar de {mwp} MWp en {local}, {status}.",
+      "cta": "Ver la información esencial de la oferta",
+      "why": "Recibiste este aviso porque confirmaste tu interés en esta planta en {site}."
+    },
+    "team": {
+      "subject": "Nuevo contacto ({tipo}) · {p}",
+      "subjectAgain": "Nueva solicitud de un contacto ya registrado ({tipo}) · {p}",
+      "intro": "Llegó una solicitud por el formulario del sitio. Responde al correo del contacto y no compartas datos personales por otros canales.",
+      "tipoL": "Tipo",
+      "usinaL": "Planta",
+      "cotasL": "Participaciones previstas",
+      "origemL": "Origen",
+      "idiomaL": "Idioma",
+      "emailL": "Correo",
+      "nomeL": "Nombre",
+      "telefoneL": "Teléfono",
+      "mensagemL": "Mensaje",
+      "atribuicaoL": "Primer contacto",
+      "confirmadoL": "Correo confirmado",
+      "pedidosL": "Solicitudes de este correo",
+      "yes": "Sí",
+      "no": "No",
+      "open": "Abrir en el panel de leads"
+    }
+  },
+  "cap": {
+    "inbox": "Te enviamos un enlace para confirmar tu correo. Sin esa confirmación, no enviamos avisos de oferta.",
+    "protocolOnly": "Protocolo {p}",
+    "page": {
+      "meta": "Confirmación de correo",
+      "ok": {
+        "title": "Correo confirmado",
+        "text": "Gracias. Te avisaremos cuando abra la oferta que sigues, y nuestro equipo responderá por este correo. Para salir de la lista, usa el enlace al pie de los mensajes."
+      },
+      "expired": {
+        "title": "Enlace caducado",
+        "text": "Este enlace de confirmación caducó. Envía el formulario de nuevo para recibir un enlace nuevo."
+      },
+      "invalid": {
+        "title": "Enlace no válido",
+        "text": "No pudimos leer este enlace. Abre la dirección completa del correo o envía el formulario de nuevo."
+      },
+      "gone": {
+        "title": "Registro no encontrado",
+        "text": "Este registro ya no existe: fue eliminado o caducó. Si quieres, envía el formulario de nuevo."
+      },
+      "error": {
+        "title": "No fue posible confirmar ahora"
+      },
+      "plants": "Ver las plantas"
+    },
+    "out": {
+      "meta": "Eliminar mis datos",
+      "text": "Al confirmar, borramos tu correo, nombre, teléfono y solicitudes de nuestra base, y dejas de recibir mensajes de Aferi Capital. No se puede deshacer.",
+      "button": "Eliminar mis datos",
+      "working": "Eliminando…",
+      "done": {
+        "title": "Datos eliminados",
+        "text": "Listo: tus datos de contacto fueron borrados y ya no recibirás nuestros mensajes."
+      },
+      "invalid": "Este enlace no es válido o caducó. Para pedir la eliminación de otra forma, usa el formulario Contáctanos del sitio.",
+      "failed": "No fue posible completar ahora. Inténtalo de nuevo en unos instantes.",
+      "missing": "Abre esta página desde el enlace del correo."
+    }
+  },
   "common": {
     "close": "Cerrar",
     "send": "Enviar",
