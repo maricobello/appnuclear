@@ -155,7 +155,10 @@ function summarizeIssues(error: z.ZodError): string {
     .join("; ");
 }
 
-/** Mensagem curta do corpo de uma resposta inesperada (JSON {message|msg|error} ou texto/HTML) */
+/**
+ * Mensagem curta do corpo de uma resposta inesperada: JSON {message|msg|error}, título da página HTML ou
+ * o texto dela, sem scripts nem estilos. A nota da fonte leva esta mensagem para a página da usina e o PDF.
+ */
 function bodyDetail(text: string): string {
   try {
     const j = JSON.parse(text) as Record<string, unknown>;
@@ -164,7 +167,9 @@ function bodyDetail(text: string): string {
   } catch {
     /* corpo não é JSON */
   }
-  const plain = text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const title = /<title[^>]*>([^<]*)/i.exec(text)?.[1].trim();
+  const page = title || text.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]*>/g, " ");
+  const plain = page.replace(/\s+/g, " ").trim();
   return plain ? ` — ${plain.slice(0, 120)}` : "";
 }
 

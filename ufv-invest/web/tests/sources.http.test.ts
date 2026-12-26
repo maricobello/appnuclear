@@ -108,6 +108,20 @@ describe("fetchJson", () => {
     await expect(fetchJson(URL_A, schema, { fetchImpl: mock })).rejects.toMatchObject({ kind: "parse" });
   });
 
+  it("página de aviso no lugar dos dados: o motivo é o título dela, sem scripts nem estilos", async () => {
+    // formato da página que a Comissão Europeia põe no lugar do PVGIS quando ele sai do ar
+    const scripts = `<style>.ecl{color:red}</style><script type="application/json">{"service":"preview"}</script><script type="application/ld+json">{ "@context": "https:\\/\\/schema.org" }</script>`;
+    const withTitle = `<!DOCTYPE html><html><head>${scripts}<title>\n  Serviços temporariamente indisponíveis\n</title></head><body><h1>Aviso</h1></body></html>`;
+    const withoutTitle = `<html><head>${scripts}<title> </title></head><body><h1>Em manutenção</h1><p>Volte mais tarde.</p></body></html>`;
+    for (const [url, page, reason] of [
+      [URL_A, withTitle, "Serviços temporariamente indisponíveis"],
+      [`${URL_A}2`, withoutTitle, "Em manutenção Volte mais tarde."],
+    ]) {
+      const err = (await fetchJson(url, schema, { fetchImpl: createMockFetch([route(url, text(page))]), retries: 0 }).catch((e: unknown) => e)) as SourceError;
+      expect(err.message).toBe(`resposta não é JSON válido — ${reason}`);
+    }
+  });
+
   it("stale-if-error: cópia expirada é servida (status cache + nota) se a API falhar", async () => {
     const c = clock();
     const mock = createMockFetch([route(URL_A, [json({ value: 5 }), status(500)])]);
