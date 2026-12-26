@@ -1,0 +1,222 @@
+# Regressão agendada (guia: ufv-invest/web/docs/qualidade.md).
+#
+# Um job só, de propósito: no repositório privado do plano Free cada job é cobrado com no mínimo
+# 1 minuto e repete checkout + npm ci + Chromium. Duas intensidades:
+#   rotina (seg–sáb)   lint · typecheck · vitest com cobertura · contratos (Hardhat) · drift de ABI ·
+#                      E2E (Playwright + nó Hardhat local) · npm run build ·
+#                      regressão ao vivo no espelho, sem a parte de acessibilidade
+#   completa (domingo, ou manual marcando "completa")
+#                      + capturas do E2E (E2E_SCREENSHOTS=1) · npm run cf:build ·
+#                      regressão ao vivo com acessibilidade (axe) contra o build local e no espelho ·
+#                      regressão ao vivo na Vercel (informativa: não reprova o job)
+# Cada verificação roda mesmo que uma anterior falhe (o resumo do job mostra todas) e o job fica
+# vermelho se qualquer uma falhar. Relatórios do Playwright, capturas e o resumo da cobertura vão
+# como artefato (7 dias). Só leitura nos sites publicados: nenhum formulário é enviado.
+#
+# O GitHub só dispara agendamentos a partir do branch padrão (main) e testa esse branch. Para testar
+# outro (ex.: o de desenvolvimento, que é o que o espelho publica), defina a variável de repositório
+# REGRESSAO_REF ou use o campo "ref" do disparo manual (Actions → "Regressão (agendada)" → Run workflow).
+name: Regressão (agendada)
+
+on:
+  schedule:
+    - cron: "17 6 * * 1-6" # 03:17 em Brasília, de segunda a sábado: rotina
+    - cron: "17 6 * * 0" # domingo, mesmo horário: completa
+  workflow_dispatch:
+    inputs:
+      completa:
+        description: "Completa: capturas do E2E, cf:build, acessibilidade e Vercel"
+        type: boolean
+        default: false
+      ref:
+        description: "Branch, tag ou SHA a testar (vazio = o do disparo)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regressao
+  cancel-in-progress: false
+
+jobs:
+  regressao:
+    runs-on: ubuntu-latest
+    # teto de custo (rotina ≈ 10–12 min, completa ≈ 14–17 min num runner de 2 núcleos)
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: ufv-invest/web
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+      COMPLETA: ${{ (github.event_name == 'schedule' && github.event.schedule == '17 6 * * 0') || inputs.completa == true }}
+      ESPELHO: ${{ vars.CF_SITE_URL || 'https://aferi-capital.matheusricobello.workers.dev' }}
+      VERCEL: ${{ vars.VERCEL_SITE_URL || 'https://ufv-invest.vercel.app' }}
+      CF_WORKERS_PLANO: ${{ vars.CF_WORKERS_PLANO || 'free' }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ inputs.ref || vars.REGRESSAO_REF || '' }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            ufv-invest/web/package-lock.json
+            ufv-invest/contracts/package-lock.json
+
+      - name: Dependências (contratos, web e Chromium)
+        id: deps
+        run: |
+          (cd ../contracts && npm ci)
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Lint
+        id: lint
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run lint
+
+      - name: Tipos (next typegen + tsc)
+        id: tipos
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run typecheck
+
+      - name: Testes unitários (vitest) com cobertura
+        id: unit
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npx vitest run --coverage --exclude tests/abi-drift.test.ts
+
+      - name: Resumo da cobertura
+        if: ${{ !cancelled() && hashFiles('ufv-invest/web/coverage/coverage-summary.json') != '' }}
+        run: |
+          jq -r '.total as $t | "### Cobertura dos testes unitários (src/)\n\n| Métrica | % | Cobertos / total |\n| --- | --- | --- |",
+            ([["Linhas","lines"],["Instruções","statements"],["Funções","functions"],["Ramos","branches"]][]
+             | "| \(.[0]) | \($t[.[1]].pct) | \($t[.[1]].covered) / \($t[.[1]].total) |")' \
+            coverage/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Contratos (Hardhat)
+        id: contratos
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        working-directory: ufv-invest/contracts
+        run: npm test
+
+      - name: Drift de ABI (front × contratos compilados)
+        id: abi
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        env:
+          ABI_DRIFT_REQUIRED: "1"
+        run: npx vitest run tests/abi-drift.test.ts
+
+      - name: E2E (Playwright + nó Hardhat local)
+        id: e2e
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        timeout-minutes: 15
+        env:
+          E2E_SCREENSHOTS: ${{ env.COMPLETA == 'true' && '1' || '' }}
+        run: npm run test:e2e
+
+      - name: Build OpenNext para a Cloudflare (completa)
+        id: cf
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && env.COMPLETA == 'true' }}
+        env: # como no deploy do espelho (cloudflare.yml)
+          NEXT_PUBLIC_SITE_URL: ${{ env.ESPELHO }}
+          NEXT_PUBLIC_CHAIN_ID: "97"
+        run: npm run cf:build
+
+      # depois do E2E e do cf:build, que gravam builds próprios em .next/
+      - name: Build de produção
+        id: build
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        env:
+          NEXT_PUBLIC_CHAIN_ID: "97"
+        run: npm run build
+
+      - name: Regressão ao vivo + acessibilidade contra o build local (completa)
+        id: local
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && env.COMPLETA == 'true' }}
+        timeout-minutes: 8
+        run: npm run test:live:local
+
+      - name: Regressão ao vivo no espelho (Cloudflare)
+        id: espelho
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        # teto de custo se o site estiver lento/fora (a suíte já para cedo se nem o / responder)
+        timeout-minutes: 10
+        env:
+          BASE_URL: ${{ env.ESPELHO }}
+        run: |
+          args=()
+          [[ "$COMPLETA" == true ]] || args+=(--grep-invert @a11y)
+          npm run test:live -- "${args[@]}"
+
+      - name: Regressão ao vivo na Vercel (informativa, completa)
+        id: vercel
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && env.COMPLETA == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          BASE_URL: ${{ env.VERCEL }}
+        run: npm run test:live -- --grep-invert @a11y
+
+      - name: Relatórios do Playwright, capturas e cobertura
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: regressao-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ufv-invest/web/playwright-report/
+            ufv-invest/web/test-results/
+            ufv-invest/web/coverage/coverage-summary.json
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Logs do E2E (só quando o E2E falha)
+        if: ${{ !cancelled() && steps.e2e.outcome == 'failure' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ufv-invest/web/e2e/.tmp/*.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Resumo
+        if: ${{ !cancelled() }}
+        working-directory: .
+        env:
+          R_DEPS: ${{ steps.deps.outcome }}
+          R_LINT: ${{ steps.lint.outcome }}
+          R_TIPOS: ${{ steps.tipos.outcome }}
+          R_UNIT: ${{ steps.unit.outcome }}
+          R_CONTRATOS: ${{ steps.contratos.outcome }}
+          R_ABI: ${{ steps.abi.outcome }}
+          R_E2E: ${{ steps.e2e.outcome }}
+          R_CF: ${{ steps.cf.outcome }}
+          R_BUILD: ${{ steps.build.outcome }}
+          R_LOCAL: ${{ steps.local.outcome }}
+          R_ESPELHO: ${{ steps.espelho.outcome }}
+          R_VERCEL: ${{ steps.vercel.outcome }}
+          REF: ${{ inputs.ref || vars.REGRESSAO_REF || github.ref_name }}
+        run: |
+          r() { case "$1" in success) echo "ok" ;; failure) echo "**FALHA**" ;; skipped|"") echo "não rodou" ;; *) echo "$1" ;; esac; }
+          {
+            echo "## Regressão $([[ "$COMPLETA" == true ]] && echo completa || echo de rotina) — \`$REF\`"
+            echo
+            echo "| Etapa | Resultado |"
+            echo "| --- | --- |"
+            echo "| Dependências | $(r "$R_DEPS") |"
+            echo "| Lint | $(r "$R_LINT") |"
+            echo "| Tipos | $(r "$R_TIPOS") |"
+            echo "| Vitest + cobertura | $(r "$R_UNIT") |"
+            echo "| Contratos (Hardhat) | $(r "$R_CONTRATOS") |"
+            echo "| Drift de ABI | $(r "$R_ABI") |"
+            echo "| E2E$([[ "$COMPLETA" == true ]] && echo " + capturas") | $(r "$R_E2E") |"
+            echo "| cf:build | $(r "$R_CF") |"
+            echo "| npm run build | $(r "$R_BUILD") |"
+            echo "| Ao vivo + acessibilidade (build local) | $(r "$R_LOCAL") |"
+            echo "| Ao vivo no espelho ($ESPELHO) | $(r "$R_ESPELHO") |"
+            echo "| Ao vivo na Vercel ($VERCEL, informativo) | $(r "$R_VERCEL") |"
+          } >> "$GITHUB_STEP_SUMMARY"
