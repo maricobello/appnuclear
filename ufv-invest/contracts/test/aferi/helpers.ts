@@ -176,12 +176,13 @@ export async function vaultFixture() {
   return f;
 }
 
-export interface RoundRule {
+export interface TierRule {
   tokens: bigint;
   minSharePrice: bigint;
   premiumBps: bigint;
 }
-export const ROUNDS: RoundRule[] = [
+/** Tabela de preços: cada faixa pode ser vendida em uma ou mais rodadas. */
+export const TIERS: TierRule[] = [
   { tokens: AFERI(100_000), minSharePrice: USDT(1), premiumBps: 500n },
   { tokens: AFERI(50_000), minSharePrice: USDT("1.05"), premiumBps: 1_000n },
   { tokens: AFERI(20_000), minSharePrice: USDT("1.5"), premiumBps: 2_500n },
@@ -191,6 +192,7 @@ export const SALE_RULES = {
   minPurchase: AFERI(10),
   maxWalletBps: 2_000n,
   minTargetBps: 6_667n,
+  minOfferBps: 2_000n,
   withdrawalWindow: 5n * DAY,
   maxRoundDuration: 180n * DAY,
   minRoundInterval: 120n * DAY,
@@ -202,7 +204,7 @@ export const QUICK_DELIVERY = { deliverOnTarget: true, minTargetBps: 1n };
 /** Programa inteiro com contratos reais: token, cofre, trava e venda. */
 export async function deployProgram(
   o: {
-    rules?: Partial<VaultRules>; sale?: Partial<typeof SALE_RULES>; rounds?: RoundRule[]; maxSupply?: bigint;
+    rules?: Partial<VaultRules>; sale?: Partial<typeof SALE_RULES>; tiers?: TierRule[]; maxSupply?: bigint;
     seed?: boolean; open?: boolean; usdt?: MockUSDT;
   } = {},
 ) {
@@ -217,7 +219,7 @@ export async function deployProgram(
   const lock = await deployLock(token, founder.address);
   const sale = (await ethers.deployContract("AferiSale", [
     { token: await token.getAddress(), vault: await vault.getAddress(), ...addr, treasury: f.treasury.address, admin: f.admin.address, ...SALE_RULES, ...o.sale },
-    o.rounds ?? ROUNDS,
+    o.tiers ?? TIERS,
   ])) as unknown as AferiSale;
   const [vaultAddress, saleAddress] = [await vault.getAddress(), await sale.getAddress()];
   await token.connect(f.admin).setProgram(saleAddress, vaultAddress, await lock.getAddress());
@@ -232,7 +234,9 @@ export async function deployProgram(
   }
   await f.usdt.connect(f.admin).approve(vaultAddress, APPROVALS);
   if (o.seed !== false) await vault.connect(f.admin).seed(SEED);
-  if (o.seed !== false && o.open !== false) await sale.connect(manager).openRound();
+  /** Abre uma rodada com tudo o que resta da faixa atual. */
+  const openAll = async () => sale.connect(manager).openRound(await sale.tierLeft());
+  if (o.seed !== false && o.open !== false) await openAll();
 
   /** Compra e liquida depois do prazo de desistência. */
   const buyAndSettle = async (who: HardhatEthersSigner, tokens: bigint) => {
@@ -267,7 +271,7 @@ export async function deployProgram(
     await vault.collect(p.address); // receita por recolher só conta até o custo da posição
     return p;
   };
-  return { ...f, token, vault, vaultAddress, lock, sale, saleAddress, manager, auditor, founder, donor, buyAndSettle, firstWei, earn };
+  return { ...f, token, vault, vaultAddress, lock, sale, saleAddress, manager, auditor, founder, donor, openAll, buyAndSettle, firstWei, earn };
 }
 export type ProgramFixture = Awaited<ReturnType<typeof deployProgram>>;
 /** Sem taxa de desempenho, para as contas dos testes ficarem redondas (a taxa tem testes próprios). */

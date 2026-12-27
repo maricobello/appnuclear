@@ -8,7 +8,7 @@ import { Fees } from "@/components/token/Fees";
 import { LiveNumbers } from "@/components/token/LiveNumbers";
 import { Purchases } from "@/components/token/Purchases";
 import { RoundCard } from "@/components/token/RoundCard";
-import { RoundsTable } from "@/components/token/RoundsTable";
+import { TiersTable } from "@/components/token/TiersTable";
 import { VaultPlants } from "@/components/token/VaultPlants";
 import { WalletCard } from "@/components/token/WalletCard";
 import { buttonClass, Card, Container, Notice, SectionTitle } from "@/components/ui";
@@ -42,8 +42,8 @@ const QUESTIONS = [
     "Sim, enquanto as usinas venderem energia. Resgates e bônus saem dessa receita, não do dinheiro de quem compra. Os testes automáticos incluem três anos sem nenhuma compra nova.",
   ],
   [
-    "O que a primeira rodada tem de diferente?",
-    "O menor ágio e o bônus pioneiro, uma parte da taxa que a Aferi recebe das usinas, por um prazo fixo. Em troca, quem compra nela entra com menos usinas no cofre e menos histórico para olhar. As rodadas seguintes só abrem se o cofre já valer mais por token.",
+    "O que a primeira faixa tem de diferente?",
+    "O menor ágio e o bônus pioneiro, uma parte da taxa que a Aferi recebe das usinas, por um prazo fixo. Em troca, quem compra nela entra com menos usinas no cofre e menos histórico para olhar. As faixas seguintes só abrem se o cofre já valer mais por token.",
   ],
   [
     "E se o cofre ficar com dinheiro parado?",
@@ -149,10 +149,10 @@ export default async function TokenPage() {
 
       <Section
         id="token-rounds"
-        title="Rodadas (exemplo de configuração)"
-        lead="Os tokens são vendidos em rodadas, uma de cada vez. O preço é o valor de um token no cofre no dia da abertura mais o ágio. O que sobra de uma rodada que valeu é cancelado para sempre."
+        title="Faixas de preço (exemplo de configuração)"
+        lead="As faixas são vendidas na ordem, e cada uma sai em uma ou mais rodadas, do tamanho da procura. O preço é o valor de um token no cofre no dia em que a rodada abre mais o ágio da faixa. O que sobra de uma rodada que valeu é cancelado para sempre."
       >
-        <RoundsTable />
+        <TiersTable />
       </Section>
 
       <Section id="token-vault" title="O que há no cofre" lead="Cotas das usinas, pelo valor que falta amortizar, e USDT em caixa.">

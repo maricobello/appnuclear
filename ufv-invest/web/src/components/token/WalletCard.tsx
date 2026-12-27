@@ -68,7 +68,7 @@ function Bonus({ h }: { h: Holding }) {
         {ready && <span className="text-[17px] font-semibold text-ink">{f.usdt(units(h.bonus))}</span>}
       </div>
       <p className="mt-1 text-[13px] text-muted">
-        {h.points === 0n && !ready ? "Só para quem compra na primeira rodada: uma parte da taxa da Aferi sobre a energia vendida." : ready ? "Vem da taxa da Aferi sobre a energia vendida." : "Nada a receber agora. Entra quando as usinas depositam receita."}
+        {h.points === 0n && !ready ? "Só para quem compra na primeira faixa: uma parte da taxa da Aferi sobre a energia vendida." : ready ? "Vem da taxa da Aferi sobre a energia vendida." : "Nada a receber agora. Entra quando as usinas depositam receita."}
       </p>
       {ready && (
         <button className={cx(buttonClass.secondary, "mt-3 w-full")} disabled={tx.busy} onClick={() => void tx.run("Bônus", { address: aferiContracts()!.token, abi: aferiTokenAbi, functionName: "claimBonus" })}>

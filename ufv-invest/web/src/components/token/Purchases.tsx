@@ -69,7 +69,7 @@ function Purchase({ p, now, window }: { p: Holding["purchases"][number]; now: nu
             <Badge tone={tone}>{label}</Badge>
           </div>
           <p className="mt-1 text-[13px] text-ink-2">
-            Rodada {p.round + 1}, {f.date(p.boughtAt * 1000, true)}. {text[stage]}
+            Rodada {p.opening + 1}, {f.date(p.boughtAt * 1000, true)}. {text[stage]}
           </p>
         </div>
         {stage === "deliverable" && (

@@ -14,11 +14,15 @@ import {IAferiToken} from "./interfaces/IAferiToken.sol";
 import {IAferiVault} from "./interfaces/IAferiVault.sol";
 
 /**
- * @title AferiSale — as rodadas de venda do AFERI
- * @notice A tabela de rodadas é fixa e pública: quantidade, ágio e o VPT que o cofre precisa ter
- *         alcançado para a rodada abrir. A primeira é a dos pioneiros (ver `PioneerBonus`).
+ * @title AferiSale — a venda do AFERI, em faixas de preço e rodadas
+ * @notice A tabela de FAIXAS é fixa e pública: quantidade de tokens, ágio e o VPT que o cofre precisa ter
+ *         alcançado. A primeira faixa é a dos pioneiros (ver `PioneerBonus`).
  *
- *         PREÇO: VPT do cofre no dia da abertura × (1 + ágio da rodada), igual para todos do começo
+ *         RODADA é uma oferta de tokens da faixa atual. A quantidade acompanha a procura: a faixa sai
+ *         inteira ou em pedaços, nenhum menor que `minOfferBps` dela. Sem isso, uma faixa maior que a
+ *         procura nunca bateria a meta e travaria a tabela para sempre.
+ *
+ *         PREÇO: VPT do cofre no dia da abertura × (1 + ágio da faixa), igual para todos do começo
  *         ao fim da rodada. Na entrega o cofre recebe o VPT daquele dia por token emitido, então a
  *         venda nunca dilui quem já está dentro: se o cofre rendeu durante a rodada, a diferença sai
  *         do ágio, que é a receita da Aferi.
@@ -36,11 +40,12 @@ import {IAferiVault} from "./interfaces/IAferiVault.sol";
  *         de quem já está dentro.
  *
  *         Rodada que valeu: o que sobrou dela é cancelado para sempre. Rodada que falhou: nada foi
- *         emitido, e a mesma linha da tabela pode ser oferecida de novo depois do intervalo.
+ *         emitido, e a quantidade pode ser oferecida de novo depois do intervalo.
  *
  * @dev PRESSUPOSTOS DE CONFIANÇA:
- *      - `MANAGER_ROLE` abre rodadas (na ordem, respeitando intervalo e VPT mínimo) e pode fechar a
- *        atual antes da hora. Não muda preço, quantidade, meta nem ordem.
+ *      - `MANAGER_ROLE` abre rodadas (na ordem da tabela, respeitando intervalo e VPT mínimo), escolhe
+ *        quanto da faixa cada uma oferece e pode fechar a atual antes da hora. Não muda preço, meta,
+ *        ordem nem o total de cada faixa.
  *      - `PAUSER_ROLE` pausa só compras novas: desistir e liquidar nunca param.
  *      - Se uma compra não for concluída em `SETTLEMENT_GRACE` depois do fim da rodada, o comprador
  *        pode cancelar e receber tudo de volta. Nenhum defeito em outro contrato prende o dinheiro.
@@ -55,9 +60,9 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
     bytes32 public constant PAUSER_ROLE = keccak256("PAUSER_ROLE");
 
     uint48 public constant ADMIN_TRANSFER_DELAY = 2 days;
-    /// @notice Maior ágio possível em qualquer rodada (30 %).
+    /// @notice Maior ágio possível em qualquer faixa (30 %).
     uint256 public constant MAX_PREMIUM_BPS = 3_000;
-    uint256 public constant MAX_ROUNDS = 20;
+    uint256 public constant MAX_TIERS = 20;
     /// @notice Depois do fim da rodada e do último prazo de desistência, mais isto, compra não
     ///         concluída pode ser cancelada.
     uint256 public constant SETTLEMENT_GRACE = 30 days;
@@ -68,10 +73,10 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
     uint256 private constant BPS = 10_000;
     uint256 private constant ONE_TOKEN = 1 ether;
 
-    struct Round {
-        /// tokens à venda na rodada
+    struct Tier {
+        /// tokens da faixa, somando todas as rodadas dela
         uint128 tokens;
-        /// VPT que o cofre precisa ter para a rodada abrir
+        /// VPT que o cofre precisa ter para uma rodada da faixa abrir
         uint112 minSharePrice;
         uint16 premiumBps;
     }
@@ -89,6 +94,8 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
         uint16 maxWalletBps;
         /// parte da rodada que precisa ser vendida para ela valer
         uint16 minTargetBps;
+        /// menor pedaço da faixa que uma rodada pode oferecer
+        uint16 minOfferBps;
         uint64 withdrawalWindow;
         uint64 maxRoundDuration;
         uint64 minRoundInterval;
@@ -96,9 +103,9 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
         bool deliverOnTarget;
     }
 
-    /// Uma abertura de rodada. A mesma linha da tabela tem outra abertura se a anterior falhou.
+    /// Uma rodada: parte (ou toda) de uma faixa posta à venda.
     struct Opening {
-        uint8 round;
+        uint8 tier;
         /// já houve entrega (ou a rodada seguinte abriu): o resultado não muda mais
         bool confirmed;
         uint64 openedAt;
@@ -108,6 +115,10 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
         uint128 price;
         /// tokens vendidos, contando compras que ainda podem ser desfeitas
         uint128 sold;
+        /// tokens à venda nesta rodada
+        uint128 tokens;
+        /// tokens da faixa já oferecidos, antes desta, em rodadas que valeram
+        uint128 offeredBefore;
     }
 
     enum OpeningState {
@@ -145,12 +156,13 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
     uint256 public immutable minPurchase;
     uint256 public immutable maxWalletBps;
     uint256 public immutable minTargetBps;
+    uint256 public immutable minOfferBps;
     uint256 public immutable withdrawalWindow;
     uint256 public immutable maxRoundDuration;
     uint256 public immutable minRoundInterval;
     bool public immutable deliverOnTarget;
 
-    Round[] private _rounds;
+    Tier[] private _tiers;
     Opening[] private _openings;
     Purchase[] private _purchases;
     mapping(address buyer => uint256[]) private _purchasesOf;
@@ -164,7 +176,7 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
     uint256 public premiumOwed;
 
     event RoundOpened(
-        uint256 indexed opening, uint256 indexed round, uint256 price, uint256 tokens, uint256 target, uint256 closesAt
+        uint256 indexed opening, uint256 indexed tier, uint256 price, uint256 tokens, uint256 target, uint256 closesAt
     );
     event RoundClosed(uint256 indexed opening, uint256 sold, bool targetReached);
     event Purchased(uint256 indexed id, address indexed buyer, uint256 indexed opening, uint256 tokens, uint256 paid);
@@ -189,6 +201,7 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
     error RoundNotConfirmed();
     error SharePriceDropped();
     error RoundTooSoon(uint256 opensAt);
+    error InvalidOffer(uint256 tokens, uint256 minimum, uint256 left);
     error SharePriceTooLow(uint256 sharePrice, uint256 minimum);
     error PriceOutdated();
     error NotVerified(address account);
@@ -204,24 +217,25 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
     error StillCancellable(uint256 until);
     error InsufficientSurplus(uint256 requested, uint256 available);
 
-    constructor(Config memory c, Round[] memory rounds_) AccessControlDefaultAdminRules(ADMIN_TRANSFER_DELAY, c.admin) {
+    constructor(Config memory c, Tier[] memory tiers_) AccessControlDefaultAdminRules(ADMIN_TRANSFER_DELAY, c.admin) {
         if (
             address(c.token) == address(0) || address(c.vault) == address(0) || address(c.usdt) == address(0)
                 || address(c.registry) == address(0) || c.treasury == address(0)
         ) revert ZeroAddress();
         if (
             c.minPurchase == 0 || c.maxWalletBps == 0 || c.maxWalletBps > BPS || c.minTargetBps == 0
-                || c.minTargetBps > BPS || c.maxRoundDuration == 0 || c.minRoundInterval <= c.withdrawalWindow
+                || c.minTargetBps > BPS || c.minOfferBps == 0 || c.minOfferBps > BPS || c.maxRoundDuration == 0
+                || c.minRoundInterval <= c.withdrawalWindow
         ) revert InvalidRules();
-        if (rounds_.length == 0 || rounds_.length > MAX_ROUNDS) revert InvalidSchedule();
-        for (uint256 i; i < rounds_.length; ++i) {
-            Round memory r = rounds_[i];
-            if (r.tokens == 0 || r.premiumBps > MAX_PREMIUM_BPS) revert InvalidSchedule();
+        if (tiers_.length == 0 || tiers_.length > MAX_TIERS) revert InvalidSchedule();
+        for (uint256 i; i < tiers_.length; ++i) {
+            Tier memory t = tiers_[i];
+            if (t.tokens == 0 || t.premiumBps > MAX_PREMIUM_BPS) revert InvalidSchedule();
             // quem chega depois nunca paga menos ágio nem entra com exigência menor
-            if (i > 0 && (r.premiumBps < rounds_[i - 1].premiumBps || r.minSharePrice < rounds_[i - 1].minSharePrice)) {
+            if (i > 0 && (t.premiumBps < tiers_[i - 1].premiumBps || t.minSharePrice < tiers_[i - 1].minSharePrice)) {
                 revert InvalidSchedule();
             }
-            _rounds.push(r);
+            _tiers.push(t);
         }
         token = c.token;
         vault = c.vault;
@@ -231,6 +245,7 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
         minPurchase = c.minPurchase;
         maxWalletBps = c.maxWalletBps;
         minTargetBps = c.minTargetBps;
+        minOfferBps = c.minOfferBps;
         withdrawalWindow = c.withdrawalWindow;
         maxRoundDuration = c.maxRoundDuration;
         minRoundInterval = c.minRoundInterval;
@@ -239,36 +254,48 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
 
     // ─── Rodadas ────────────────────────────────────────────────────────────────────────────
 
-    /// @notice Abre a rodada atual da tabela, com o preço fixado pelo VPT de agora.
-    function openRound() external onlyRole(MANAGER_ROLE) returns (uint256 id) {
+    /**
+     * @notice Abre uma rodada com `tokens` da faixa atual, com o preço fixado pelo VPT de agora. Vale a
+     *         faixa inteira (`tierLeft`) ou um pedaço, desde que ele e o resto deem, cada um, pelo menos
+     *         `minOfferBps` da faixa.
+     */
+    function openRound(uint256 tokens) external onlyRole(MANAGER_ROLE) returns (uint256 id) {
         id = _openings.length;
-        uint256 index = currentRound();
+        (uint256 index, uint256 offered) = _position();
         if (id == 0) {
             _checkProgram();
         } else {
             Opening storage last = _openings[id - 1];
             if (last.closedAt == 0) revert RoundAlreadyOpen();
-            if (index == _rounds.length) revert SaleFinished();
+            if (index == _tiers.length) revert SaleFinished();
             // o intervalo é sempre maior que o prazo de desistência: o resultado anterior já é definitivo
             uint256 opensAt = last.closedAt + minRoundInterval;
             if (block.timestamp < opensAt) revert RoundTooSoon(opensAt);
-            if (index != last.round) last.confirmed = true;
+            if (index != last.tier || offered != last.offeredBefore) last.confirmed = true;
         }
-        Round storage r = _rounds[index];
+        Tier storage t = _tiers[index];
+        uint256 left = t.tokens - offered;
+        uint256 minimum = (t.tokens * minOfferBps) / BPS;
+        // o que fica também precisa dar uma rodada: um resto pequeno demais travaria a tabela
+        if (tokens != left && (tokens < minimum || tokens > left || left - tokens < minimum)) {
+            revert InvalidOffer(tokens, minimum, left);
+        }
         uint256 sharePrice = vault.sharePrice();
-        if (sharePrice < r.minSharePrice) revert SharePriceTooLow(sharePrice, r.minSharePrice);
+        if (sharePrice < t.minSharePrice) revert SharePriceTooLow(sharePrice, t.minSharePrice);
         uint256 price = _withPremium(vault.costOf(ONE_TOKEN), index);
         _openings.push(
             Opening({
-                round: uint8(index),
+                tier: uint8(index),
                 confirmed: false,
                 openedAt: uint64(block.timestamp),
                 closedAt: 0,
                 price: price.toUint128(),
-                sold: 0
+                sold: 0,
+                tokens: tokens.toUint128(),
+                offeredBefore: offered.toUint128()
             })
         );
-        emit RoundOpened(id, index, price, r.tokens, targetOf(index), block.timestamp + maxRoundDuration);
+        emit RoundOpened(id, index, price, tokens, targetOf(id), block.timestamp + maxRoundDuration);
     }
 
     /// @notice Fecha a rodada aberta: o gestor, quando quiser; qualquer um, depois do prazo.
@@ -282,29 +309,33 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
         emit RoundClosed(id, o.sold, stateOf(id) != OpeningState.Failed);
     }
 
-    function roundCount() external view returns (uint256) {
-        return _rounds.length;
+    function tierCount() external view returns (uint256) {
+        return _tiers.length;
     }
 
-    function round(uint256 index) external view returns (Round memory) {
-        return _rounds[index];
+    function tier(uint256 index) external view returns (Tier memory) {
+        return _tiers[index];
     }
 
-    /// @notice Tokens que a rodada `index` precisa vender para valer.
-    function targetOf(uint256 index) public view returns (uint256) {
-        return (_rounds[index].tokens * minTargetBps) / BPS;
+    /// @notice Faixa que está em venda ou que será a próxima a abrir. Igual a `tierCount` quando a tabela
+    ///         acabou.
+    function currentTier() public view returns (uint256 index) {
+        (index,) = _position();
     }
 
-    /// @notice Linha da tabela que está em venda ou que será a próxima a abrir.
-    function currentRound() public view returns (uint256) {
-        uint256 n = _openings.length;
-        if (n == 0) return 0;
-        Opening storage last = _openings[n - 1];
-        bool done = _endedAt(last) != 0 && stateOf(n - 1) == OpeningState.Succeeded;
-        return done ? last.round + 1 : last.round;
+    /// @notice Tokens de `currentTier` que ainda não foram oferecidos numa rodada que valeu. A rodada em
+    ///         andamento só é descontada quando o resultado dela é definitivo.
+    function tierLeft() external view returns (uint256) {
+        (uint256 index, uint256 offered) = _position();
+        return index == _tiers.length ? 0 : _tiers[index].tokens - offered;
     }
 
-    /// @notice Aberturas até hoje; a mais recente é a última.
+    /// @notice Tokens que a rodada `id` precisa vender para valer.
+    function targetOf(uint256 id) public view returns (uint256) {
+        return (_openings[id].tokens * minTargetBps) / BPS;
+    }
+
+    /// @notice Rodadas abertas até hoje; a mais recente é a última.
     function openingCount() external view returns (uint256) {
         return _openings.length;
     }
@@ -316,7 +347,7 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
     function stateOf(uint256 id) public view returns (OpeningState) {
         Opening storage o = _openings[id];
         if (o.confirmed) return OpeningState.Succeeded;
-        bool reached = o.sold >= targetOf(o.round);
+        bool reached = o.sold >= targetOf(id);
         if (deliverOnTarget && reached) return OpeningState.Succeeded;
         uint256 end = _endedAt(o);
         if (end == 0) return OpeningState.Open;
@@ -334,7 +365,7 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
     function remaining() public view returns (uint256) {
         if (!isOpen()) return 0;
         Opening storage o = _openings[_openings.length - 1];
-        return _rounds[o.round].tokens - o.sold;
+        return o.tokens - o.sold;
     }
 
     /// @notice Quantos tokens `buyer` ainda pode comprar na rodada aberta, pelo limite por carteira.
@@ -343,7 +374,7 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
         if (!isOpen()) return 0;
         uint256 id = _openings.length - 1;
         if (_cancelledIn[id][buyer]) return 0;
-        uint256 limit = Math.mulDiv(_rounds[_openings[id].round].tokens, maxWalletBps, BPS);
+        uint256 limit = Math.mulDiv(_openings[id].tokens, maxWalletBps, BPS);
         return Math.saturatingSub(limit, _walletTokens[id][buyer]);
     }
 
@@ -545,7 +576,7 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
             o.sold -= uint128(tokens - affordable);
             tokens = affordable;
         } else {
-            uint256 due = Math.min(paid, _cost(tokens, _withPremium(unit, o.round)));
+            uint256 due = Math.min(paid, _cost(tokens, _withPremium(unit, o.tier)));
             premium = due - toVault;
             refunded = paid - due;
         }
@@ -559,7 +590,7 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
         // interações
         usdt.forceApprove(address(vault), toVault);
         vault.deposit(toVault);
-        token.mint(buyer, tokens, o.round == 0);
+        token.mint(buyer, tokens, o.tier == 0);
         if (premium > 0 && !usdt.trySafeTransfer(treasury, premium)) premiumOwed += premium;
         if (refunded > 0) usdt.safeTransfer(buyer, refunded);
         emit PurchaseSettled(id, buyer, tokens, toVault, premium, refunded);
@@ -574,16 +605,28 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
         emit PurchaseRefunded(id, p.buyer, amount, reason);
     }
 
-    /// @dev Preço de 1 AFERI na rodada `index` com o VPT `unit`.
+    /// @dev Em que ponto da tabela a venda está: a faixa e quanto dela já foi oferecido em rodadas que
+    ///      valeram. A última rodada só conta depois de encerrada e com o resultado definitivo.
+    function _position() private view returns (uint256 index, uint256 offered) {
+        uint256 n = _openings.length;
+        if (n == 0) return (0, 0);
+        Opening storage last = _openings[n - 1];
+        (index, offered) = (last.tier, last.offeredBefore);
+        if (_endedAt(last) == 0 || stateOf(n - 1) != OpeningState.Succeeded) return (index, offered);
+        offered += last.tokens;
+        if (offered == _tiers[index].tokens) return (index + 1, 0);
+    }
+
+    /// @dev Preço de 1 AFERI na faixa `index` com o VPT `unit`.
     function _withPremium(uint256 unit, uint256 index) private view returns (uint256) {
-        return (unit * (BPS + _rounds[index].premiumBps)) / BPS;
+        return (unit * (BPS + _tiers[index].premiumBps)) / BPS;
     }
 
     /// @dev O VPT `unit` está mais de `MAX_PRICE_DROP_BPS` abaixo do que a abertura `id` usou? Compara os
     ///      preços, porque o ágio é o mesmo dos dois lados.
     function _priceDropped(uint256 id, uint256 unit) private view returns (bool) {
         Opening storage o = _openings[id];
-        return _withPremium(unit, o.round) * BPS < o.price * (BPS - MAX_PRICE_DROP_BPS);
+        return _withPremium(unit, o.tier) * BPS < o.price * (BPS - MAX_PRICE_DROP_BPS);
     }
 
     function _cost(uint256 tokens, uint256 price) private pure returns (uint256) {
@@ -611,8 +654,8 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
         uint256 needed = token.totalMinted();
         if (needed == 0) revert NotSeeded();
         needed += vault.performanceCap();
-        for (uint256 i; i < _rounds.length; ++i) {
-            needed += _rounds[i].tokens;
+        for (uint256 i; i < _tiers.length; ++i) {
+            needed += _tiers[i].tokens;
         }
         if (needed > token.maxSupply()) revert ScheduleExceedsCap(needed, token.maxSupply());
     }

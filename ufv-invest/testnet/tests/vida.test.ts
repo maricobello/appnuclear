@@ -58,10 +58,12 @@ describe("a rede no dia em que sobe", () => {
 
   it("a rodada pioneira já vale e ainda tem espaço e tempo para quem chega", async () => {
     expect(await ler(r, venda, "openingCount")).toBe(1n);
-    const { sold, openedAt, closedAt } = await ler(r, venda, "opening", [0n]);
+    const { tier, tokens, sold, openedAt, closedAt } = await ler(r, venda, "opening", [0n]);
     expect(closedAt).toBe(0n);
+    // metade da faixa dos pioneiros: a outra metade é da rodada seguinte
+    expect([tier, tokens, (await ler(r, venda, "tier", [0n])).tokens]).toEqual([0, parseEther("300000"), parseEther("600000")]);
     expect(sold).toBeGreaterThanOrEqual(await ler(r, venda, "targetOf", [0n]));
-    expect(await ler(r, venda, "remaining")).toBeGreaterThan(parseEther("250000"));
+    expect(await ler(r, venda, "remaining")).toBeGreaterThan(parseEther("75000"));
     expect(Number(openedAt) + 6 * DIA - r.relogio.agora).toBeGreaterThan(4 * DIA);
     // tudo o que foi vendido já foi entregue, com os pontos de pioneiro
     expect(await ler(r, venda, "escrowed")).toBe(0n);
@@ -96,8 +98,8 @@ describe("a rede no dia em que sobe", () => {
   it("cada papel tem a sua conta: dá para ver quem recebeu o quê", async () => {
     const saldo = (rotulo: Parameters<typeof contaDeRotulo>[0]) => ler(r, usdt, "balanceOf", [contaDeRotulo(rotulo)]) as Promise<bigint>;
     const { sold } = await ler(r, venda, "opening", [0n]);
-    // ágio de 5 % da rodada (menos o que o cofre valorizou até a entrega) e a taxa sobre a receita
-    expect(await saldo("tesouraria da Aferi")).toBeGreaterThan((sold * 4n) / 100n);
+    // ágio de 2,5 % da rodada (menos o que o cofre valorizou até a entrega) e a taxa sobre a receita
+    expect(await saldo("tesouraria da Aferi")).toBeGreaterThan((sold * 2n) / 100n);
     expect(await saldo("caixa das usinas")).toBe(await ler(r, oferta(PETROLINA), "totalRaised"));
     expect(await ler(r, em(aferi.founderLock, "aferi/AferiFounderLock"), "beneficiary")).toBe(contaDeRotulo("fundador"));
     expect((await r.pedir(`/address/${contaDeRotulo("tesouraria da Aferi")}`)).status).toBe(200);
@@ -140,7 +142,7 @@ describe("o robô, daí em diante", () => {
     expect((await ler(r, usdt, "balanceOf", [ana.address])) - antes).toBeGreaterThanOrEqual(minimo);
   });
 
-  it("três semanas de vida: ofertas se completam uma a uma, o cofre cresce e a segunda rodada abre mais cara", async () => {
+  it("três semanas de vida: ofertas se completam uma a uma, o cofre cresce e cada rodada abre mais cara", async () => {
     const r = subir();
     const bia = await visitante(r, plants[VALE_VERDE].offering);
     await enviar(r, bia, oferta(VALE_VERDE), "commit", [3n]);
@@ -158,17 +160,20 @@ describe("o robô, daí em diante", () => {
     // sobra quase todo o plano grátis (100 mil por dia) para quem visita
     expect(Math.max(...linhas)).toBeLessThan(5_000);
 
-    expect(await ler(r, venda, "openingCount")).toBeGreaterThanOrEqual(2n);
-    const [primeira, segunda] = [await ler(r, venda, "opening", [0n]), await ler(r, venda, "opening", [1n])];
-    expect(segunda.round).toBe(1);
-    expect(segunda.price).toBeGreaterThan((primeira.price * 105n) / 100n);
-    expect(segunda.sold).toBeGreaterThanOrEqual(await ler(r, venda, "targetOf", [1n]));
+    // a segunda rodada termina a faixa dos pioneiros; a terceira já é da faixa seguinte, com ágio maior
+    expect(await ler(r, venda, "openingCount")).toBeGreaterThanOrEqual(3n);
+    const abertas = await Promise.all([0n, 1n, 2n].map((id) => ler(r, venda, "opening", [id])));
+    expect(abertas.map((o) => o.tier)).toEqual([0, 0, 1]);
+    expect(abertas.map((o) => o.tokens)).toEqual([parseEther("300000"), parseEther("300000"), parseEther("950000")]);
+    expect(abertas[1].price).toBeGreaterThan(abertas[0].price);
+    expect(abertas[2].price).toBeGreaterThan((abertas[0].price * 110n) / 100n);
+    for (const id of [1n, 2n]) expect(abertas[Number(id)].sold).toBeGreaterThanOrEqual(await ler(r, venda, "targetOf", [id]));
     expect(await ler(r, cofre, "sharePrice")).toBeGreaterThan(parseEther("1.05"));
     expect((await ler(r, cofre, "positions")).length).toBeGreaterThanOrEqual(5);
     // a taxa de desempenho só existe acima do piso, e vai para a trava
     expect(await ler(r, token, "balanceOf", [aferi.founderLock])).toBe(await ler(r, cofre, "performanceMinted"));
     // ainda há usinas abertas para quem chega
-    const abertas = await Promise.all(Object.keys(plants).map((slug) => ler(r, oferta(slug), "state")));
-    expect(abertas.filter((e) => e === ESTADO.ativa).length).toBeGreaterThanOrEqual(2);
+    const ofertas = await Promise.all(Object.keys(plants).map((slug) => ler(r, oferta(slug), "state")));
+    expect(ofertas.filter((e) => e === ESTADO.ativa).length).toBeGreaterThanOrEqual(2);
   }, 240_000);
 });

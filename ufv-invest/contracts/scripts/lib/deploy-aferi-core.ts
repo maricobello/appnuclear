@@ -16,7 +16,7 @@ const KYC_SECONDS = 36_500n * DAY;
 export interface AferiRoles {
   /** aprova ofertas e distribui papéis */
   admin: string;
-  /** abre rodadas, compra cotas de ofertas aprovadas e pausa a venda */
+  /** abre rodadas, escolhe o tamanho de cada uma, compra cotas de ofertas aprovadas e pausa a venda */
   manager: string;
   /** reduz o valor de uma usina, com relatório, e pausa a venda ou o resgate numa emergência */
   auditor: string;
@@ -140,7 +140,7 @@ export async function deployAferi(hre: HardhatRuntimeEnvironment, opts: AferiDep
   const vaultAddress = await vault.getAddress();
   const lock = await ensure("founderLock", "AferiFounderLock", [tokenAddress, roles.founder, c.founder.cliffYears * c.year, c.founder.batchYears * c.year]);
   const lockAddress = await lock.getAddress();
-  const sale = await ensure("sale", "AferiSale", [{ token: tokenAddress, vault: vaultAddress, usdt, registry: registryAddress, treasury: roles.treasury, admin: deployer.address, ...c.sale }, c.rounds], ["admin"]);
+  const sale = await ensure("sale", "AferiSale", [{ token: tokenAddress, vault: vaultAddress, usdt, registry: registryAddress, treasury: roles.treasury, admin: deployer.address, ...c.sale }, c.tiers], ["admin"]);
   const saleAddress = await sale.getAddress();
   const router = await ensure("router", "AferiRevenueRouter", [
     tokenAddress, usdt, roles.treasury, c.router.feeBps, c.router.pioneerBps, (await launch()) + c.router.pioneerYears * c.year, deployer.address,

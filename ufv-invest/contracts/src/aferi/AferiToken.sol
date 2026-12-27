@@ -20,7 +20,7 @@ import {PioneerBonus} from "./PioneerBonus.sol";
  *           desempenho, que cai sempre na trava do fundador. Não existe emissão por decisão de
  *           alguém, nem do administrador.
  *         - RESTRITO: só circula entre carteiras com cadastro (KYC) vigente no `IdentityRegistry`.
- *         - PIONEIROS: quem compra na primeira rodada e mantém os tokens divide um bônus em USDT
+ *         - PIONEIROS: quem compra na primeira faixa e mantém os tokens divide um bônus em USDT
  *           (ver `PioneerBonus`).
  *
  * @dev PRESSUPOSTOS DE CONFIANÇA:
@@ -108,7 +108,7 @@ contract AferiToken is ERC20, AccessControlDefaultAdminRules, PioneerBonus {
     }
 
     /**
-     * @param maxSupply_ Teto de emissão (rodadas + desempenho + semente).
+     * @param maxSupply_ Teto de emissão (faixas + desempenho + semente).
      * @param registry_ `IdentityRegistry` (KYC).
      * @param usdt_ Moeda do bônus pioneiro.
      * @param admin_ Administrador inicial (Safe multisig na rede principal).

@@ -5,7 +5,7 @@ import type { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/signer
 import { DAY, USDT } from "../helpers";
 import type { MockUSDT } from "../../typechain-types";
 import {
-  AFERI, APPROVALS, NO_FEE, QUICK_DELIVERY, ROUNDS, SALE_RULES, SEED, WAD, deployProgram, mulDivUp, programFixture, quickFixture, type ProgramFixture,
+  AFERI, APPROVALS, NO_FEE, QUICK_DELIVERY, TIERS, SALE_RULES, SEED, WAD, deployProgram, mulDivUp, programFixture, quickFixture, type ProgramFixture,
 } from "./helpers";
 
 const REPORT = ethers.id("relatorio");
@@ -31,21 +31,21 @@ async function confirmedFixture() {
 }
 
 describe("AferiSale", () => {
-  describe("tabela de rodadas", () => {
-    it("é pública, fixa, e cada rodada custa mais que a anterior", async () => {
+  describe("tabela de faixas", () => {
+    it("é pública, fixa, e cada faixa custa mais que a anterior", async () => {
       const { sale } = await loadFixture(programFixture);
-      expect(await sale.roundCount()).to.equal(3);
-      for (let i = 0; i < ROUNDS.length; i++) {
-        const r = await sale.round(i);
-        expect([r.tokens, r.minSharePrice, r.premiumBps]).to.deep.equal([ROUNDS[i].tokens, ROUNDS[i].minSharePrice, ROUNDS[i].premiumBps]);
+      expect(await sale.tierCount()).to.equal(3);
+      for (let i = 0; i < TIERS.length; i++) {
+        const r = await sale.tier(i);
+        expect([r.tokens, r.minSharePrice, r.premiumBps]).to.deep.equal([TIERS[i].tokens, TIERS[i].minSharePrice, TIERS[i].premiumBps]);
       }
-      expect(await sale.targetOf(0)).to.equal(TARGET);
+      expect([await sale.targetOf(0n), await sale.minOfferBps()]).to.deep.equal([TARGET, 2_000n]);
     });
 
-    it("recusa tabela em que quem chega depois paga menos, ágio acima de 30 % e rodada vazia", async () => {
+    it("recusa tabela em que quem chega depois paga menos, ágio acima de 30 % e faixa vazia", async () => {
       const f = await loadFixture(programFixture);
-      const deploy = (rounds: typeof ROUNDS) => deployProgram({ rounds, seed: false });
-      const [a, b] = ROUNDS;
+      const deploy = (tiers: typeof TIERS) => deployProgram({ tiers, seed: false });
+      const [a, b] = TIERS;
       await expect(deploy([])).to.be.revertedWithCustomError(f.sale, "InvalidSchedule");
       await expect(deploy([a, { ...b, premiumBps: a.premiumBps - 1n }])).to.be.revertedWithCustomError(f.sale, "InvalidSchedule");
       await expect(deploy([a, { ...b, minSharePrice: a.minSharePrice - 1n }])).to.be.revertedWithCustomError(f.sale, "InvalidSchedule");
@@ -62,49 +62,49 @@ describe("AferiSale", () => {
         treasury: f.treasury.address, admin: f.admin.address, ...SALE_RULES,
       };
       for (const key of ["token", "vault", "usdt", "registry", "treasury"] as const) {
-        await expect(factory.deploy({ ...base, [key]: ethers.ZeroAddress }, ROUNDS)).to.be.revertedWithCustomError(f.sale, "ZeroAddress");
+        await expect(factory.deploy({ ...base, [key]: ethers.ZeroAddress }, TIERS)).to.be.revertedWithCustomError(f.sale, "ZeroAddress");
       }
       for (const bad of [
-        { minPurchase: 0n }, { maxWalletBps: 0n }, { maxWalletBps: 10_001n }, { minTargetBps: 0n }, { minTargetBps: 10_001n }, { maxRoundDuration: 0n },
+        { minPurchase: 0n }, { maxWalletBps: 0n }, { maxWalletBps: 10_001n }, { minTargetBps: 0n }, { minTargetBps: 10_001n }, { minOfferBps: 0n }, { minOfferBps: 10_001n }, { maxRoundDuration: 0n },
         { minRoundInterval: WINDOW }, // a rodada seguinte abriria com o resultado desta ainda em aberto
       ]) {
-        await expect(factory.deploy({ ...base, ...bad }, ROUNDS), Object.keys(bad)[0]).to.be.revertedWithCustomError(f.sale, "InvalidRules");
+        await expect(factory.deploy({ ...base, ...bad }, TIERS), Object.keys(bad)[0]).to.be.revertedWithCustomError(f.sale, "InvalidRules");
       }
-      await factory.deploy({ ...base, minTargetBps: 10_000n, maxWalletBps: 10_000n, minRoundInterval: WINDOW + 1n }, ROUNDS);
+      await factory.deploy({ ...base, minTargetBps: 10_000n, minOfferBps: 10_000n, maxWalletBps: 10_000n, minRoundInterval: WINDOW + 1n }, TIERS);
     });
 
     it("só abre com o cofre semeado, pelo gestor, e se tudo couber no teto de tokens", async () => {
       const f = await deployProgram({ seed: false });
-      expect([await f.sale.openingCount(), await f.sale.currentRound(), await f.sale.isOpen(), await f.sale.remaining()]).to.deep.equal([0n, 0n, false, 0n]);
+      expect([await f.sale.openingCount(), await f.sale.currentTier(), await f.sale.isOpen(), await f.sale.remaining()]).to.deep.equal([0n, 0n, false, 0n]);
       await expect(f.sale.quote(AFERI(1))).to.be.revertedWithCustomError(f.sale, "RoundNotOpen");
       await expect(f.sale.connect(f.manager).closeRound()).to.be.revertedWithCustomError(f.sale, "RoundNotOpen");
-      await expect(f.sale.connect(f.manager).openRound()).to.be.revertedWithCustomError(f.sale, "NotSeeded");
+      await expect(f.openAll()).to.be.revertedWithCustomError(f.sale, "NotSeeded");
       await f.vault.connect(f.admin).seed(SEED);
-      await expect(f.sale.connect(f.alice).openRound()).to.be.revertedWithCustomError(f.sale, "AccessControlUnauthorizedAccount");
-      const opening = f.sale.connect(f.manager).openRound();
+      await expect(f.sale.connect(f.alice).openRound(TIERS[0].tokens)).to.be.revertedWithCustomError(f.sale, "AccessControlUnauthorizedAccount");
+      const opening = f.openAll();
       await expect(opening).to.emit(f.sale, "RoundOpened");
       const closesAt = BigInt(await time.latest()) + 180n * DAY;
-      await expect(opening).to.emit(f.sale, "RoundOpened").withArgs(0n, 0n, USDT("1.05"), ROUNDS[0].tokens, TARGET, closesAt);
-      await expect(f.sale.connect(f.manager).openRound()).to.be.revertedWithCustomError(f.sale, "RoundAlreadyOpen");
-      // 170.000 das rodadas + 100.000 de desempenho + 1.000 de semente = 271.000
+      await expect(opening).to.emit(f.sale, "RoundOpened").withArgs(0n, 0n, USDT("1.05"), TIERS[0].tokens, TARGET, closesAt);
+      await expect(f.openAll()).to.be.revertedWithCustomError(f.sale, "RoundAlreadyOpen");
+      // 170.000 das faixas + 100.000 de desempenho + 1.000 de semente = 271.000
       const exact = await deployProgram({ maxSupply: AFERI(271_000) });
       expect(await exact.sale.isOpen()).to.equal(true);
       await expect(deployProgram({ maxSupply: AFERI(271_000) - 1n })).to.be.revertedWithCustomError(f.sale, "ScheduleExceedsCap");
     });
 
-    it("a rodada seguinte exige intervalo e que o VPT já tenha subido com energia", async () => {
+    it("a faixa seguinte exige intervalo e que o VPT já tenha subido com energia", async () => {
       const f = await loadFixture(confirmedFixture);
       await f.sale.settleMany([0n, 1n, 2n, 3n]);
-      await expect(f.sale.connect(f.manager).openRound()).to.be.revertedWithCustomError(f.sale, "RoundTooSoon");
+      await expect(f.openAll()).to.be.revertedWithCustomError(f.sale, "RoundTooSoon");
       await time.increase(120n * DAY);
-      await expect(f.sale.connect(f.manager).openRound()).to.be.revertedWithCustomError(f.sale, "SharePriceTooLow");
+      await expect(f.openAll()).to.be.revertedWithCustomError(f.sale, "SharePriceTooLow");
       await f.earn(USDT(8_100)); // 10 % dos 81.000 em circulação
       const price = await f.vault.sharePrice();
       expect(price).to.be.greaterThan(USDT("1.05"));
-      await f.sale.connect(f.manager).openRound();
-      expect(await f.sale.currentRound()).to.equal(1);
+      await f.openAll();
+      expect(await f.sale.currentTier()).to.equal(1);
       expect((await f.sale.opening(1n)).price).to.be.closeTo((price * 11n) / 10n, 10n ** 10n);
-      expect((await f.sale.opening(1n)).round).to.equal(1);
+      expect((await f.sale.opening(1n)).tier).to.equal(1);
     });
 
     it("fecha pelo gestor quando ele quiser, e por qualquer um depois do prazo", async () => {
@@ -130,13 +130,115 @@ describe("AferiSale", () => {
       await expect(f.sale.connect(f.bob).buy(AFERI(10), APPROVALS)).to.be.revertedWithCustomError(f.sale, "RoundNotOpen");
     });
 
-    it("acabou a última rodada, acabou a venda para sempre", async () => {
-      const f = await deployProgram({ rounds: [ROUNDS[0]] });
+    it("acabou a última faixa, acabou a venda para sempre", async () => {
+      const f = await deployProgram({ tiers: [TIERS[0]] });
       await sell80(f);
       await f.sale.connect(f.manager).closeRound();
       await time.increase(1_000n * DAY);
-      expect(await f.sale.currentRound()).to.equal(1);
-      await expect(f.sale.connect(f.manager).openRound()).to.be.revertedWithCustomError(f.sale, "SaleFinished");
+      expect(await f.sale.currentTier()).to.equal(1);
+      await expect(f.openAll()).to.be.revertedWithCustomError(f.sale, "SaleFinished");
+    });
+  });
+
+  describe("rodada do tamanho da procura", () => {
+    const open = (f: ProgramFixture, tokens: bigint) => f.sale.connect(f.manager).openRound(tokens);
+    const closed = () => deployProgram({ rules: NO_FEE, open: false });
+    /** Vende `each` a cada uma das quatro carteiras, fecha e deixa vencer todos os prazos de desistência. */
+    async function sellAndConfirm(f: ProgramFixture, each: bigint) {
+      for (const w of [f.alice, f.bob, f.carol, f.dave]) await f.sale.connect(w).buy(each, APPROVALS);
+      await f.sale.connect(f.manager).closeRound();
+      await time.increase(WINDOW + 1n);
+    }
+
+    it("oferece só um pedaço da faixa: meta, limite por carteira e tokens à venda são os do pedaço", async () => {
+      const f = await loadFixture(closed);
+      expect(await f.sale.tierLeft()).to.equal(TIERS[0].tokens);
+      const tx = await open(f, AFERI(40_000));
+      const closesAt = BigInt(await time.latest()) + 180n * DAY;
+      await expect(tx).to.emit(f.sale, "RoundOpened").withArgs(0n, 0n, USDT("1.05"), AFERI(40_000), AFERI(26_668), closesAt);
+      expect([await f.sale.remaining(), await f.sale.targetOf(0n), await f.sale.walletRoom(f.alice.address)]).to.deep.equal([AFERI(40_000), AFERI(26_668), AFERI(8_000)]);
+      await expect(f.sale.connect(f.alice).buy(AFERI(8_000) + 1n, APPROVALS)).to.be.revertedWithCustomError(f.sale, "WalletLimitExceeded");
+      const o = await f.sale.opening(0n);
+      expect([o.tier, o.tokens, o.sold]).to.deep.equal([0n, AFERI(40_000), 0n]);
+      for (const w of [f.alice, f.bob, f.carol]) await f.sale.connect(w).buy(AFERI(8_000), APPROVALS);
+      await f.sale.connect(f.dave).buy(AFERI(2_668), APPROVALS); // 2/3 do pedaço, e não da faixa inteira
+      await f.sale.connect(f.manager).closeRound();
+      expect(await f.sale.stateOf(0n)).to.equal(Round.Confirming);
+    });
+
+    it("a faixa só acaba quando foi toda oferecida; a segunda rodada dela também é de pioneiros, pelo VPT do dia", async () => {
+      const f = await loadFixture(closed);
+      await open(f, AFERI(40_000));
+      for (const w of [f.alice, f.bob, f.carol, f.dave]) await f.sale.connect(w).buy(AFERI(8_000), APPROVALS);
+      expect(await f.sale.tierLeft()).to.equal(AFERI(100_000)); // o resultado ainda não é definitivo
+      await f.sale.connect(f.manager).closeRound();
+      expect(await f.sale.tierLeft()).to.equal(AFERI(100_000));
+      await time.increase(WINDOW + 1n);
+      // vendeu 32.000 de 40.000: os 8.000 que sobraram são cancelados, não voltam para a faixa
+      expect([await f.sale.currentTier(), await f.sale.tierLeft()]).to.deep.equal([0n, AFERI(60_000)]);
+      await f.sale.settleMany([0n, 1n, 2n, 3n]);
+      await f.earn(USDT(3_300)); // 10 % dos 33.000 em circulação
+      const price = await f.vault.sharePrice();
+      await time.increase(120n * DAY);
+      await open(f, AFERI(60_000));
+      expect((await f.sale.opening(1n)).tier).to.equal(0n);
+      expect((await f.sale.opening(1n)).price).to.be.closeTo((price * 105n) / 100n, 10n ** 10n);
+      await sellAndConfirm(f, AFERI(12_000));
+      expect([await f.sale.currentTier(), await f.sale.tierLeft()]).to.deep.equal([1n, TIERS[1].tokens]);
+      await f.sale.settleMany([4n, 5n, 6n, 7n]);
+      expect(await f.token.pioneerPoints(f.alice.address)).to.equal(AFERI(20_000));
+      expect(await f.token.totalSupply()).to.equal(SEED + AFERI(80_000)); // 32.000 + 48.000: os 20.000 que sobraram nunca nascem
+    });
+
+    it("recusa pedaço pequeno demais, maior que o que resta, ou que deixe um resto que não dá outra rodada", async () => {
+      const f = await loadFixture(closed);
+      const [min, all] = [AFERI(20_000), AFERI(100_000)]; // 20 % da faixa
+      for (const bad of [0n, min - 1n, all - min + 1n, all - 1n, all + 1n, ethers.MaxUint256]) {
+        await expect(open(f, bad), String(bad)).to.be.revertedWithCustomError(f.sale, "InvalidOffer").withArgs(bad, min, all);
+      }
+      await open(f, all - min); // deixa exatamente o mínimo
+      await sellAndConfirm(f, AFERI(16_000));
+      await time.increase(120n * DAY);
+      await expect(open(f, min / 2n)).to.be.revertedWithCustomError(f.sale, "InvalidOffer").withArgs(min / 2n, min, min);
+      await open(f, min);
+      expect(await f.sale.remaining()).to.equal(min);
+    });
+
+    it("rodada que falhou devolve a quantidade à faixa, e a nova tentativa pode ser menor", async () => {
+      const f = await loadFixture(programFixture); // abriu com a faixa inteira
+      await f.sale.connect(f.alice).buy(AFERI(20_000), APPROVALS);
+      await f.sale.connect(f.manager).closeRound();
+      expect([await f.sale.stateOf(0n), await f.sale.currentTier(), await f.sale.tierLeft()]).to.deep.equal([Round.Failed, 0n, AFERI(100_000)]);
+      await time.increase(120n * DAY);
+      await open(f, AFERI(30_000));
+      await sellAndConfirm(f, AFERI(6_000));
+      expect([await f.sale.stateOf(1n), await f.sale.currentTier(), await f.sale.tierLeft()]).to.deep.equal([Round.Succeeded, 0n, AFERI(70_000)]);
+    });
+
+    it("abrir outra rodada da mesma faixa também fixa o resultado da anterior", async () => {
+      const f = await loadFixture(closed);
+      await open(f, AFERI(50_000));
+      await sellAndConfirm(f, AFERI(10_000));
+      await time.increase(120n * DAY);
+      await open(f, AFERI(50_000)); // ninguém entregou nada da primeira ainda
+      await f.sale.connect(f.bob).cancel(1n);
+      await f.sale.connect(f.carol).cancel(2n);
+      expect((await f.sale.opening(0n)).sold).to.be.lessThan(await f.sale.targetOf(0n));
+      expect(await f.sale.stateOf(0n)).to.equal(Round.Succeeded);
+      await sellAndConfirm(f, AFERI(10_000));
+      expect([await f.sale.currentTier(), await f.sale.tierLeft()]).to.deep.equal([1n, TIERS[1].tokens]); // 50.000 + 50.000
+    });
+
+    it("acabada a tabela, não resta nada a oferecer", async () => {
+      const f = await deployProgram({ rules: NO_FEE, tiers: [TIERS[0]], open: false });
+      await open(f, AFERI(80_000));
+      await sellAndConfirm(f, AFERI(16_000));
+      await time.increase(120n * DAY);
+      await open(f, AFERI(20_000));
+      await sellAndConfirm(f, AFERI(4_000));
+      await time.increase(120n * DAY);
+      expect([await f.sale.currentTier(), await f.sale.tierLeft()]).to.deep.equal([1n, 0n]);
+      await expect(open(f, 0n)).to.be.revertedWithCustomError(f.sale, "SaleFinished");
     });
   });
 
@@ -221,7 +323,7 @@ describe("AferiSale", () => {
       await expect(tx).to.changeTokenBalances(f.usdt, [f.sale, f.alice], [-USDT(1_050), USDT(1_050)]);
       await expect(tx).to.emit(f.sale, "PurchaseRefunded").withArgs(0n, f.alice.address, USDT(1_050), Status.Cancelled);
       expect(await f.sale.escrowed()).to.equal(0);
-      expect(await f.sale.remaining()).to.equal(ROUNDS[0].tokens);
+      expect(await f.sale.remaining()).to.equal(TIERS[0].tokens);
       expect((await f.sale.purchase(0n)).status).to.equal(Status.Cancelled);
       await expect(f.sale.connect(f.alice).cancel(0n)).to.be.revertedWithCustomError(f.sale, "NotPending");
       await expect(f.sale.settle(0n)).to.be.revertedWithCustomError(f.sale, "NotPending");
@@ -268,10 +370,10 @@ describe("AferiSale", () => {
       const { closedAt } = await f.sale.opening(0n);
       await time.setNextBlockTimestamp(closedAt + WINDOW);
       await expect(f.sale.settle(0n)).to.be.revertedWithCustomError(f.sale, "RoundNotConfirmed");
-      expect(await f.sale.currentRound()).to.equal(0);
+      expect(await f.sale.currentTier()).to.equal(0);
       await time.increase(1n);
       expect(await f.sale.stateOf(0n)).to.equal(Round.Succeeded);
-      expect(await f.sale.currentRound()).to.equal(1);
+      expect(await f.sale.currentTier()).to.equal(1);
       expect(await f.sale.settleable(0n, 10n)).to.deep.equal([0n, 1n, 2n, 3n]);
       await f.sale.connect(f.outsider).settleMany([0n, 1n, 2n, 3n]);
       for (const w of [f.alice, f.bob, f.carol, f.dave]) expect(await f.token.balanceOf(w.address)).to.equal(AFERI(20_000));
@@ -305,7 +407,7 @@ describe("AferiSale", () => {
       expect([await f.sale.stateOf(0n), await f.sale.isOpen()]).to.deep.equal([Round.Failed, false]);
       expect(await f.sale.settleable(0n, 10n)).to.deep.equal([0n, 1n]);
       await expect(f.sale.connect(f.outsider).settleMany([0n, 1n])).to.changeTokenBalances(f.usdt, [f.alice, f.bob], [USDT(21_000), USDT(21_000)]);
-      expect(await f.sale.currentRound()).to.equal(0);
+      expect(await f.sale.currentTier()).to.equal(0);
     });
 
     it("rodada vencida com a meta também entrega sem depender de alguém fechar, e a próxima só abre depois do fechamento", async () => {
@@ -315,10 +417,10 @@ describe("AferiSale", () => {
       await time.increaseTo(openedAt + 180n * DAY + WINDOW);
       expect(await f.sale.stateOf(0n)).to.equal(Round.Confirming);
       await time.increase(1n);
-      expect([await f.sale.stateOf(0n), await f.sale.currentRound()]).to.deep.equal([Round.Succeeded, 1n]);
+      expect([await f.sale.stateOf(0n), await f.sale.currentTier()]).to.deep.equal([Round.Succeeded, 1n]);
       await f.sale.connect(f.outsider).settleMany([0n, 1n, 2n, 3n]);
       expect(await f.token.balanceOf(f.dave.address)).to.equal(AFERI(20_000));
-      await expect(f.sale.connect(f.manager).openRound()).to.be.revertedWithCustomError(f.sale, "RoundAlreadyOpen");
+      await expect(f.openAll()).to.be.revertedWithCustomError(f.sale, "RoundAlreadyOpen");
       await f.sale.connect(f.outsider).closeRound();
       expect((await f.sale.opening(0n)).closedAt).to.equal(openedAt + 180n * DAY);
     });
@@ -344,13 +446,13 @@ describe("AferiSale", () => {
       const f = await loadFixture(programFixture);
       await f.sale.connect(f.alice).buy(AFERI(20_000), APPROVALS);
       await f.sale.connect(f.manager).closeRound();
-      expect(await f.sale.currentRound()).to.equal(0);
-      await expect(f.sale.connect(f.manager).openRound()).to.be.revertedWithCustomError(f.sale, "RoundTooSoon");
+      expect(await f.sale.currentTier()).to.equal(0);
+      await expect(f.openAll()).to.be.revertedWithCustomError(f.sale, "RoundTooSoon");
       await f.earn(USDT(100)); // semente de 1.000: VPT 1,10
       await time.increase(120n * DAY);
-      await expect(f.sale.connect(f.manager).openRound()).to.emit(f.sale, "RoundOpened");
+      await expect(f.openAll()).to.emit(f.sale, "RoundOpened");
       const o = await f.sale.opening(1n);
-      expect([o.round, o.sold]).to.deep.equal([0n, 0n]);
+      expect([o.tier, o.sold]).to.deep.equal([0n, 0n]);
       expect(o.price).to.be.closeTo(USDT("1.155"), USDT("0.001"));
       // a devolução antiga continua à disposição, sem se misturar com as compras novas
       await f.sale.connect(f.alice).buy(AFERI(20_000), APPROVALS);
@@ -360,8 +462,8 @@ describe("AferiSale", () => {
       await f.sale.connect(f.manager).closeRound();
       await time.increase(WINDOW + 1n);
       await f.sale.settleMany([1n, 2n, 3n, 4n]);
-      expect(await f.token.pioneerPoints(f.alice.address)).to.equal(AFERI(20_000)); // continua sendo a rodada dos pioneiros
-      expect(await f.sale.currentRound()).to.equal(1);
+      expect(await f.token.pioneerPoints(f.alice.address)).to.equal(AFERI(20_000)); // continua sendo a faixa dos pioneiros
+      expect(await f.sale.currentTier()).to.equal(1);
     });
 
     it("depois da primeira entrega a rodada vale para todos, mesmo que alguém recupere o dinheiro mais tarde", async () => {
@@ -374,19 +476,19 @@ describe("AferiSale", () => {
       expect(await f.sale.stateOf(0n)).to.equal(Round.Succeeded);
       await f.sale.settle(3n);
       expect(await f.token.balanceOf(f.dave.address)).to.equal(AFERI(20_000));
-      expect(await f.sale.currentRound()).to.equal(1);
+      expect(await f.sale.currentTier()).to.equal(1);
     });
 
     it("abrir a rodada seguinte também fixa o resultado da anterior", async () => {
-      const f = await deployProgram({ rounds: [ROUNDS[0], { ...ROUNDS[1], minSharePrice: USDT(1) }] });
+      const f = await deployProgram({ tiers: [TIERS[0], { ...TIERS[1], minSharePrice: USDT(1) }] });
       await sell80(f);
       await f.sale.connect(f.manager).closeRound();
       await time.increase(120n * DAY + 1n);
-      await f.sale.connect(f.manager).openRound(); // ninguém entregou nada da primeira ainda
+      await f.openAll(); // ninguém entregou nada da primeira ainda
       await f.sale.connect(f.bob).cancel(1n);
       await f.sale.connect(f.carol).cancel(2n);
       expect(await f.sale.stateOf(0n)).to.equal(Round.Succeeded);
-      expect(await f.sale.currentRound()).to.equal(1);
+      expect(await f.sale.currentTier()).to.equal(1);
       await f.sale.settle(0n);
       expect(await f.token.balanceOf(f.alice.address)).to.equal(AFERI(20_000));
     });
@@ -423,7 +525,7 @@ describe("AferiSale", () => {
       const p = await f.earn(USDT(100));
       await f.sale.connect(f.manager).closeRound(); // falha sem compradores; reabre com o VPT em 1,10
       await time.increase(120n * DAY);
-      await f.sale.connect(f.manager).openRound();
+      await f.openAll();
       await sell80(f);
       const { paid } = await f.sale.purchase(0n);
       // o que a usina valia (1 USDT) vai a zero: queda de 0,09 %
@@ -440,7 +542,7 @@ describe("AferiSale", () => {
     it("com o VPT igual ao da abertura não sobra troco de arredondamento", async () => {
       const f = await deployProgram({ rules: NO_FEE, sale: { ...QUICK_DELIVERY, minPurchase: 1n }, open: false });
       await f.earn(USDT("0.333333333333333333")); // VPT com dízima
-      await f.sale.connect(f.manager).openRound();
+      await f.openAll();
       await f.sale.connect(f.alice).buy(AFERI("1234.567890123456789"), APPROVALS);
       const { paid } = await f.sale.purchase(0n);
       await time.increase(WINDOW + 1n);
@@ -466,12 +568,12 @@ describe("AferiSale", () => {
       expect((await f.sale.opening(0n)).sold).to.equal(AFERI(60_000) + got);
     });
 
-    it("só a primeira rodada dá pontos de pioneiro", async () => {
-      const f = await deployProgram({ rounds: [ROUNDS[0], { ...ROUNDS[1], minSharePrice: USDT(1) }], sale: QUICK_DELIVERY });
+    it("só a primeira faixa dá pontos de pioneiro", async () => {
+      const f = await deployProgram({ tiers: [TIERS[0], { ...TIERS[1], minSharePrice: USDT(1) }], sale: QUICK_DELIVERY });
       await f.buyAndSettle(f.alice, AFERI(20_000));
       await f.sale.connect(f.manager).closeRound();
       await time.increase(120n * DAY);
-      await f.sale.connect(f.manager).openRound();
+      await f.openAll();
       await f.buyAndSettle(f.bob, AFERI(1_000));
       expect(await f.token.balanceOf(f.bob.address)).to.equal(AFERI(1_000));
       expect(await f.token.pioneerPoints(f.bob.address)).to.equal(0);
@@ -502,10 +604,10 @@ describe("AferiSale", () => {
       await f.sale.connect(f.dave).cancel(3n);
       await f.sale.settle(0n);
       expect(await f.sale.isOpen()).to.equal(true);
-      expect(await f.sale.currentRound()).to.equal(0);
+      expect(await f.sale.currentTier()).to.equal(0);
       await f.sale.connect(f.manager).closeRound();
       await f.sale.settle(2n);
-      expect(await f.sale.currentRound()).to.equal(1);
+      expect(await f.sale.currentTier()).to.equal(1);
     });
 
     it("sem a meta, fechar devolve tudo do mesmo jeito", async () => {
@@ -533,10 +635,10 @@ describe("AferiSale", () => {
       const f = await loadFixture(programFixture);
       const other = await ethers.deployContract("AferiSale", [
         { token: await f.token.getAddress(), vault: f.vaultAddress, usdt: await f.usdt.getAddress(), registry: await f.registry.getAddress(), treasury: f.treasury.address, admin: f.admin.address, ...SALE_RULES },
-        ROUNDS,
+        TIERS,
       ]);
       await other.connect(f.admin).grantRole(ethers.id("MANAGER_ROLE"), f.manager.address);
-      await expect(other.connect(f.manager).openRound()).to.be.revertedWithCustomError(f.sale, "NotTheProgramSale");
+      await expect(other.connect(f.manager).openRound(TIERS[0].tokens)).to.be.revertedWithCustomError(f.sale, "NotTheProgramSale");
     });
   });
 

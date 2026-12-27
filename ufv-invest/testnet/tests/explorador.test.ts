@@ -104,8 +104,8 @@ describe("páginas", () => {
       [new RegExp(`^${usina} aprovada para o cofre da Aferi$`), new RegExp(`^${usina} approved for the Aferi vault$`)],
       [/^Permissão de distribuição de rendimentos em Cotas da U.+ retirada de operador da rede$/, /^Permission for income distribution on U.+ shares removed from network operator$/],
       [/^Resgate do AFERI aberto$/, /^AFERI redemptions opened$/],
-      [/^Rodada 1 do AFERI aberta: 1\.000\.000 AFERI a 1,05 tUSDT cada$/, /^AFERI round 1 opened: 1,000,000 AFERI at 1\.05 tUSDT each$/],
-      [/^Compra de 20\.000 AFERI por 21\.000 tUSDT$/, /^Purchase of 20,000 AFERI for 21,000 tUSDT$/],
+      [/^Rodada 1 do AFERI aberta, na faixa 1: 300\.000 AFERI a 1,025 tUSDT cada$/, /^AFERI round 1 opened, in tier 1: 300,000 AFERI at 1\.025 tUSDT each$/],
+      [/^Compra de 6\.000 AFERI por 6\.150 tUSDT$/, /^Purchase of 6,000 AFERI for 6,150 tUSDT$/],
       [/^Entrega de \d+ compras de AFERI$/, /^\d+ AFERI purchases delivered$/],
       [/^O cofre da Aferi comprou [\d.]+ cotas da U.+ por [\d.,]+ tUSDT$/, /^The Aferi vault bought [\d,]+ shares of U.+ for [\d.,]+ tUSDT$/],
       [/^Energia da UFV Petrolina I: [\d.,]+ tUSDT aos cotistas$/, /^Energy from UFV Petrolina I: [\d.,]+ tUSDT to shareholders$/],
@@ -160,7 +160,7 @@ describe("páginas", () => {
       const b = venda.find((x) => x.recibo!.logs.some((l) => leitor.evento(l)?.nome === evento))!;
       return texto(`/tx/${b.tx!.hash}`);
     };
-    expect(await pagina("RoundOpened")).toMatch(/RoundOpened opening 0 round 0 price 1,05 tUSDT tokens 1\.000\.000 AFERI target 666\.\d{3}(,\d+)? AFERI closesAt \d\d\/\d\d\/20\d\d/);
+    expect(await pagina("RoundOpened")).toMatch(/RoundOpened opening 0 tier 0 price 1,025 tUSDT tokens 300\.000 AFERI target 200\.010 AFERI closesAt \d\d\/\d\d\/20\d\d/);
     expect(await pagina("Purchased")).toMatch(/tokens [\d.]+ AFERI paid [\d.]+ tUSDT/);
     expect(await pagina("PurchaseSettled")).toMatch(/toVault [\d.,]+ tUSDT premium [\d.,]+ tUSDT refunded [\d.,]+ tUSDT/);
     const repasse = r.cadeia.registro.blocosDe(aferi.router.toLowerCase() as Hex, Number.MAX_SAFE_INTEGER, 1)[0];
@@ -169,8 +169,8 @@ describe("páginas", () => {
 
   it("compra de AFERI recusada: o motivo em linguagem simples", async () => {
     expect(await texto(`/tx/${feitas.pouco}`)).toContain("Motivo menos do que a compra mínima (BelowMinimum: 0,000000000000000001 AFERI, 10 AFERI)");
-    expect(await texto(`/tx/${feitas.caro}`)).toContain("Motivo o preço passou do limite que a carteira aceitou (SlippageExceeded: 105 tUSDT, 1 tUSDT)");
-    expect(await texto(`/tx/${feitas.caro}?lang=en`)).toContain("Reason the price went past the limit the wallet accepted (SlippageExceeded: 105 tUSDT, 1 tUSDT)");
+    expect(await texto(`/tx/${feitas.caro}`)).toContain("Motivo o preço passou do limite que a carteira aceitou (SlippageExceeded: 102,5 tUSDT, 1 tUSDT)");
+    expect(await texto(`/tx/${feitas.caro}?lang=en`)).toContain("Reason the price went past the limit the wallet accepted (SlippageExceeded: 102.5 tUSDT, 1 tUSDT)");
   });
 
   it("reversão: diz o motivo em linguagem simples, com o nome técnico", async () => {

@@ -102,7 +102,8 @@ rede e só age se faltar algo; o resultado aparece em `/saude`. Um dia de vida g
 O relógio do programa AFERI anda acelerado: **1 dia vale 1 mês**. Compras e aportes podem ser desfeitos por 10 minutos,
 em vez de 5 dias. Quarenta investidores simulados fazem o que gente faria, e o explorador mostra quem é simulado:
 
-- compram AFERI até a rodada atingir a meta e deixam o resto para quem visita;
+- compram AFERI até a rodada atingir a meta e deixam o resto para quem visita (cada faixa de preço sai em duas
+  rodadas, e a primeira faixa é a dos pioneiros);
 - completam uma oferta de usina por vez, com um aporte por hora; quando ela fecha, o robô entrega as cotas;
 - resgatam um pouco por dia, pago com a energia que o cofre recebeu.
 
@@ -112,8 +113,10 @@ Aferi e o bônus dos pioneiros. O cofre recebe a dele, e a próxima rodada abre 
 | Dia | O que se vê |
 |---|---|
 | 1,5 (no ar) | rodada 1 com a meta atingida e 32 % à venda, 4 usinas no cofre, uma pagando receita |
-| 6 a 9 | a rodada 1 fecha, cada AFERI passa de 1,05 e a rodada 2 abre mais cara |
-| 18 a 20 | terceira rodada |
+| 5 a 6 | a rodada 1 fecha e a 2 abre com a outra metade da faixa dos pioneiros, pelo valor do cofre naquele dia |
+| 11 a 12 | rodada 3: começa a segunda faixa, com ágio de 10 % |
+| 17 a 18 | rodada 4: a outra metade da segunda faixa |
+| 24 a 25 | cada AFERI passa de 1,15 e a terceira faixa abre |
 | 21 a 28 | a publicação semanal recomeça a rede |
 
 ## Limites

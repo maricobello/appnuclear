@@ -9082,6 +9082,11 @@ export const aferiSaleAbi = [
             "type": "uint16"
           },
           {
+            "internalType": "uint16",
+            "name": "minOfferBps",
+            "type": "uint16"
+          },
+          {
             "internalType": "uint64",
             "name": "withdrawalWindow",
             "type": "uint64"
@@ -9124,8 +9129,8 @@ export const aferiSaleAbi = [
             "type": "uint16"
           }
         ],
-        "internalType": "struct AferiSale.Round[]",
-        "name": "rounds_",
+        "internalType": "struct AferiSale.Tier[]",
+        "name": "tiers_",
         "type": "tuple[]"
       }
     ],
@@ -9236,6 +9241,27 @@ export const aferiSaleAbi = [
       }
     ],
     "name": "InsufficientSurplus",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "tokens",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "minimum",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "left",
+        "type": "uint256"
+      }
+    ],
+    "name": "InvalidOffer",
     "type": "error"
   },
   {
@@ -9779,7 +9805,7 @@ export const aferiSaleAbi = [
       {
         "indexed": true,
         "internalType": "uint256",
-        "name": "round",
+        "name": "tier",
         "type": "uint256"
       },
       {
@@ -9915,7 +9941,7 @@ export const aferiSaleAbi = [
   },
   {
     "inputs": [],
-    "name": "MAX_ROUNDS",
+    "name": "MAX_TIERS",
     "outputs": [
       {
         "internalType": "uint256",
@@ -10038,11 +10064,11 @@ export const aferiSaleAbi = [
   },
   {
     "inputs": [],
-    "name": "currentRound",
+    "name": "currentTier",
     "outputs": [
       {
         "internalType": "uint256",
-        "name": "",
+        "name": "index",
         "type": "uint256"
       }
     ],
@@ -10235,6 +10261,19 @@ export const aferiSaleAbi = [
   },
   {
     "inputs": [],
+    "name": "minOfferBps",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
     "name": "minPurchase",
     "outputs": [
       {
@@ -10273,7 +10312,13 @@ export const aferiSaleAbi = [
     "type": "function"
   },
   {
-    "inputs": [],
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "tokens",
+        "type": "uint256"
+      }
+    ],
     "name": "openRound",
     "outputs": [
       {
@@ -10299,7 +10344,7 @@ export const aferiSaleAbi = [
         "components": [
           {
             "internalType": "uint8",
-            "name": "round",
+            "name": "tier",
             "type": "uint8"
           },
           {
@@ -10325,6 +10370,16 @@ export const aferiSaleAbi = [
           {
             "internalType": "uint128",
             "name": "sold",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "tokens",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "offeredBefore",
             "type": "uint128"
           }
         ],
@@ -10634,55 +10689,6 @@ export const aferiSaleAbi = [
     "inputs": [
       {
         "internalType": "uint256",
-        "name": "index",
-        "type": "uint256"
-      }
-    ],
-    "name": "round",
-    "outputs": [
-      {
-        "components": [
-          {
-            "internalType": "uint128",
-            "name": "tokens",
-            "type": "uint128"
-          },
-          {
-            "internalType": "uint112",
-            "name": "minSharePrice",
-            "type": "uint112"
-          },
-          {
-            "internalType": "uint16",
-            "name": "premiumBps",
-            "type": "uint16"
-          }
-        ],
-        "internalType": "struct AferiSale.Round",
-        "name": "",
-        "type": "tuple"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "roundCount",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
         "name": "id",
         "type": "uint256"
       }
@@ -10771,11 +10777,73 @@ export const aferiSaleAbi = [
     "inputs": [
       {
         "internalType": "uint256",
-        "name": "index",
+        "name": "id",
         "type": "uint256"
       }
     ],
     "name": "targetOf",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "index",
+        "type": "uint256"
+      }
+    ],
+    "name": "tier",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "uint128",
+            "name": "tokens",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint112",
+            "name": "minSharePrice",
+            "type": "uint112"
+          },
+          {
+            "internalType": "uint16",
+            "name": "premiumBps",
+            "type": "uint16"
+          }
+        ],
+        "internalType": "struct AferiSale.Tier",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "tierCount",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "tierLeft",
     "outputs": [
       {
         "internalType": "uint256",

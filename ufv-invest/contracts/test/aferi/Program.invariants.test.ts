@@ -12,8 +12,8 @@
  *   - META: na mesma abertura todos pagam o mesmo preço; só há entrega em rodada que valeu e só há
  *     devolução em rodada que falhou. Tudo que o contrato diz estar pronto sai no mesmo lote, e no fim
  *     toda compra tem saída sem que a Aferi faça nada.
- *   - ESCASSEZ: emitido ≤ teto; em circulação = emitido − queimado; vendido ≤ tabela de cada rodada,
- *     somando todas as tentativas.
+ *   - ESCASSEZ: emitido ≤ teto; em circulação = emitido − queimado; vendido ≤ o que cada rodada ofereceu,
+ *     e oferecido em rodadas que valeram ≤ o que cada faixa da tabela tem.
  *   - PIONEIROS: pontos ≤ saldo; soma dos pontos = total; sacado + a sacar ≤ depositado.
  *   - VPT: o patrimônio do contrato é igual ao recalculado fora da rede, posição por posição.
  *
@@ -39,13 +39,14 @@ const { performanceFeeBps: FEE_BPS, hurdleBps: HURDLE_BPS } = VAULT_RULES;
 
 /** `quick`: entrega assim que a meta é atingida (rede de teste); senão, só depois de fechar a rodada. */
 async function setup(quick: boolean) {
-  const rounds = [
+  const tiers = [
     { tokens: AFERI(100_000), minSharePrice: USDT(1), premiumBps: 500n },
     { tokens: AFERI(50_000), minSharePrice: USDT(1), premiumBps: 1_000n },
     { tokens: AFERI(20_000), minSharePrice: USDT(1), premiumBps: 2_500n },
   ];
   const f = await deployProgram({
-    rounds,
+    tiers,
+    open: false,
     sale: {
       maxWalletBps: 5_000n, minTargetBps: 3_000n, withdrawalWindow: 2n * DAY, maxRoundDuration: 60n * DAY, minRoundInterval: 2n * DAY + 1n,
       deliverOnTarget: quick,
@@ -56,6 +57,7 @@ async function setup(quick: boolean) {
       performancePeriod: 10n * DAY, performanceCap: AFERI(20_000), maxPlantBps: 4_000n,
     },
   });
+  await f.sale.connect(f.manager).openRound(AFERI(60_000)); // a faixa dos pioneiros sai em mais de uma rodada
   await kycForever(f, [f.donor.address]);
   const plants: Plant[] = [];
   for (const [symbol, softCap] of [["BOA", 1n], ["RUIM", 1_000_000n], ["OUTRA", 1n]] as const) {
@@ -72,7 +74,7 @@ async function setup(quick: boolean) {
   for (const p of plants) await p.plant.connect(f.admin).grantRole(ROLES.DISTRIBUTOR, await router.getAddress());
   await f.usdt.connect(f.distributor).approve(await router.getAddress(), APPROVALS);
   const people = [f.alice, f.bob, f.carol, f.dave];
-  return { ...f, plants, router, rounds, people };
+  return { ...f, plants, router, tiers, people };
 }
 type Fx = Awaited<ReturnType<typeof setup>>;
 const quickSetup = () => setup(true);
@@ -97,7 +99,7 @@ const action = fc.oneof(
   { weight: 1, arbitrary: fc.record({ k: fc.constant("appraise" as const), plant: which, bps: fc.constantFrom(0, 3_333, 8_000, 10_000, 10_000, 10_000) }) },
   { weight: 2, arbitrary: fc.record({ k: fc.constant("performance" as const) }) },
   { weight: 1, arbitrary: fc.record({ k: fc.constant("donate" as const), amount: fc.integer({ min: 1, max: 5_000 }) }) },
-  { weight: 2, arbitrary: fc.record({ k: fc.constant("round" as const) }) },
+  { weight: 2, arbitrary: fc.record({ k: fc.constant("round" as const), fifths: fc.integer({ min: 1, max: 5 }) }) },
   { weight: 1, arbitrary: fc.record({ k: fc.constant("openRedemptions" as const) }) },
   { weight: 1, arbitrary: fc.record({ k: fc.constant("releaseIdle" as const) }) },
   { weight: 1, arbitrary: fc.record({ k: fc.constant("recover" as const), who, to: who }) },
@@ -108,7 +110,7 @@ type Action = typeof action extends fc.Arbitrary<infer T> ? T : never;
 /** Começo comum: gente dentro do cofre e dinheiro nas três ofertas, para o acaso cair em estados ricos. */
 const PROLOGUE: Action[] = [
   { k: "buy", who: 0, tokens: 20_000 }, { k: "buy", who: 1, tokens: 15_000 }, { k: "wait", hours: 49 }, { k: "settle" },
-  { k: "round" }, { k: "wait", hours: 49 }, { k: "settle" }, { k: "round" },
+  { k: "round", fifths: 5 }, { k: "wait", hours: 49 }, { k: "settle" }, { k: "round", fifths: 5 },
   { k: "invest", plant: 0, pct: 90 }, { k: "invest", plant: 1, pct: 50 }, { k: "invest", plant: 2, pct: 50 },
 ];
 
@@ -168,7 +170,11 @@ async function execute(f: Fx, a: Action): Promise<ContractTransactionResponse | 
     case "round": {
       const n = await f.sale.openingCount();
       const running = n > 0n && (await f.sale.opening(n - 1n)).closedAt === 0n;
-      return running ? f.sale.connect(f.manager).closeRound(GAS) : f.sale.connect(f.manager).openRound(GAS);
+      if (running) return f.sale.connect(f.manager).closeRound(GAS);
+      // pedaços de 1/5 da faixa: qualquer combinação deles deixa um resto que ainda pode ser oferecido
+      const [index, left] = [Number(await f.sale.currentTier()), await f.sale.tierLeft()];
+      const part = index < f.tiers.length ? (f.tiers[index].tokens * BigInt(a.fifths)) / 5n : 0n;
+      return f.sale.connect(f.manager).openRound(part < left ? part : left, GAS);
     }
     case "openRedemptions": return f.vault.connect(f.admin).openRedemptions(REPORT, GAS);
     case "releaseIdle": {
@@ -266,12 +272,12 @@ async function check(f: Fx, b: Books, supplyOfUsdt: bigint, treasuryStart: bigin
   expect(await f.usdt.balanceOf(await f.router.getAddress()), "repasse não guarda nada").to.equal(0n);
   expect(assets, "patrimônio recalculado").to.equal(await recomputeAssets(f));
 
-  // custódia e tabela das rodadas
+  // custódia, rodadas e tabela de faixas
   let pending = 0n;
   const openings = await Promise.all(Array.from({ length: Number(await f.sale.openingCount()) }, (_, i) => f.sale.opening(i)));
   const states = await Promise.all(openings.map((_, i) => f.sale.stateOf(i)));
   const sold = openings.map(() => 0n);
-  const delivered = f.rounds.map(() => 0n);
+  const delivered = f.tiers.map(() => 0n);
   for (let id = 0n; id < (await f.sale.purchaseCount()); id++) {
     const p = await f.sale.purchase(id);
     const o = Number(p.opening);
@@ -282,16 +288,33 @@ async function check(f: Fx, b: Books, supplyOfUsdt: bigint, treasuryStart: bigin
     if (p.status === PENDING || p.status === SETTLED) sold[o] += p.tokens;
     if (p.status === SETTLED) {
       expect(states[o], "entrega só em rodada que valeu").to.equal(SUCCEEDED);
-      delivered[Number(openings[o].round)] += p.tokens;
+      delivered[Number(openings[o].tier)] += p.tokens;
     }
     if (p.status === REFUNDED && !b.droppedRefunds.has(id)) expect(states[o], "devolução só em rodada que falhou").to.equal(FAILED);
   }
   expect(await f.sale.escrowed(), "custódia").to.equal(pending);
   expect(await f.usdt.balanceOf(f.saleAddress), "USDT da venda").to.equal(pending);
-  for (const [i, o] of openings.entries()) expect(o.sold, `vendido na abertura ${i}`).to.equal(sold[i]);
+  for (const [i, o] of openings.entries()) {
+    expect(o.sold, `vendido na rodada ${i}`).to.equal(sold[i]);
+    expect(o.sold, `vendido ≤ oferecido na rodada ${i}`).to.be.at.most(o.tokens);
+  }
   const running = states.lastIndexOf(OPEN);
   if (running >= 0) expect([running, await f.sale.isOpen()], "só a última abertura, e dentro do prazo, está aberta").to.deep.equal([openings.length - 1, true]);
-  for (const [i, d] of delivered.entries()) expect(d, `entregue da rodada ${i}`).to.be.at.most(f.rounds[i].tokens);
+  // a tabela anda só com rodada encerrada que valeu, e nenhuma faixa oferece mais do que tem
+  const now = BigInt(await time.latest());
+  const offered = f.tiers.map(() => 0n);
+  for (const [i, o] of openings.entries()) {
+    const ended = o.closedAt !== 0n || now > o.openedAt + (await f.sale.maxRoundDuration());
+    if (ended && states[i] === SUCCEEDED) offered[Number(o.tier)] += o.tokens;
+    if (offered[Number(o.tier)] === f.tiers[Number(o.tier)].tokens) count("faixa esgotada");
+  }
+  for (const [i, x] of offered.entries()) {
+    expect(x, `oferecido da faixa ${i}`).to.be.at.most(f.tiers[i].tokens);
+    expect(delivered[i], `entregue da faixa ${i}`).to.be.at.most(f.tiers[i].tokens);
+  }
+  const position = offered.findIndex((x, i) => x < f.tiers[i].tokens);
+  expect(await f.sale.currentTier(), "faixa atual").to.equal(position < 0 ? f.tiers.length : position);
+  expect(await f.sale.tierLeft(), "resto da faixa atual").to.equal(position < 0 ? 0n : f.tiers[position].tokens - offered[position]);
 
   // escassez
   expect(minted).to.be.at.most(await f.token.maxSupply());

@@ -15,18 +15,18 @@ const OPERATOR = ethers.id("OPERATOR_ROLE");
 const quiet = () => {};
 
 describe("Regras do programa AFERI (config/aferi.json)", () => {
-  it("as rodadas, a semente e os tokens do fundador somam exatamente o teto de emissão", () => {
+  it("as faixas, a semente e os tokens do fundador somam exatamente o teto de emissão", () => {
     const c = loadAferiConfig("mainnet", 18);
-    const sold = c.rounds.reduce((s, r) => s + r.tokens, 0n);
+    const sold = c.tiers.reduce((s, r) => s + r.tokens, 0n);
     expect(sold + c.seed + c.vault.performanceCap).to.equal(c.maxSupply);
   });
 
   it("quem chega depois paga sempre mais: ágio e valor exigido do cofre só sobem", () => {
-    const { rounds } = loadAferiConfig("mainnet", 18);
-    for (const [i, r] of rounds.entries()) {
+    const { tiers } = loadAferiConfig("mainnet", 18);
+    for (const [i, t] of tiers.entries()) {
       if (i === 0) continue;
-      expect(r.premiumBps).to.be.greaterThan(rounds[i - 1].premiumBps);
-      expect(r.minSharePrice).to.be.greaterThan(rounds[i - 1].minSharePrice);
+      expect(t.premiumBps).to.be.greaterThan(tiers[i - 1].premiumBps);
+      expect(t.minSharePrice).to.be.greaterThan(tiers[i - 1].minSharePrice);
     }
   });
 
@@ -106,13 +106,14 @@ describe("Deploy do programa AFERI (scripts/lib/deploy-aferi-core)", () => {
     for (const c of [sale, router]) expect(await c.treasury()).to.equal(f.treasury.address);
 
     // regras do arquivo, conferidas nos contratos
-    expect(await token.maxSupply()).to.equal(AFERI(8_000_000));
+    expect(await token.maxSupply()).to.equal(AFERI(10_000_000));
     expect([await vault.yearLength(), await vault.approvalDelay(), await vault.exitFeeBps(), await vault.hurdleBps(), await vault.performanceCap()])
-      .to.deep.equal([365n * DAY, 2n * DAY, 300n, 750n, AFERI(799_000)]);
-    expect([await sale.roundCount(), await sale.withdrawalWindow(), await sale.maxWalletBps(), await sale.minTargetBps(), await sale.minPurchase(), await sale.deliverOnTarget()])
-      .to.deep.equal([5n, 5n * DAY, 200n, 6_667n, AFERI(10), false]);
-    expect(await sale.round(4)).to.deep.equal([AFERI(1_200_000), USDT("1.5"), 2_000n]);
-    expect([await router.feeBps(), await router.pioneerBps()]).to.deep.equal([800n, 50n]);
+      .to.deep.equal([365n * DAY, 2n * DAY, 300n, 750n, AFERI(899_000)]);
+    expect([await vault.minCashBps(), await vault.maxPlantBps(), await vault.maxOfferingBps()]).to.deep.equal([500n, 3_000n, 5_000n]);
+    expect([await sale.tierCount(), await sale.withdrawalWindow(), await sale.maxWalletBps(), await sale.minTargetBps(), await sale.minOfferBps(), await sale.minPurchase(), await sale.deliverOnTarget()])
+      .to.deep.equal([7n, 5n * DAY, 200n, 6_667n, 2_000n, AFERI(10), false]);
+    expect(await sale.tier(4)).to.deep.equal([AFERI(1_200_000), USDT("1.5"), 2_000n]);
+    expect([await router.feeBps(), await router.pioneerBps()]).to.deep.equal([800n, 35n]);
     expect([await lock.token(), await lock.beneficiary(), await lock.cliff(), await lock.duration()]).to.deep.equal([web.aferi.token, f.founder.address, 365n * DAY, 1_460n * DAY]);
     expect(await router.pioneerEnd()).to.be.closeTo(BigInt(await time.latest()) + 3_650n * DAY, 120n);
 
@@ -148,7 +149,7 @@ describe("Deploy do programa AFERI (scripts/lib/deploy-aferi-core)", () => {
     await time.increase(2n * DAY + 1n);
     for (const c of [token, vault, sale, router]) await c.connect(f.safe).acceptDefaultAdminTransfer();
     const closesAt = (await time.latest()) + 1 + 180 * 86_400;
-    await expect(sale.connect(f.manager).openRound()).to.emit(sale, "RoundOpened").withArgs(0n, 0n, USDT("1.05"), AFERI(1_000_000), AFERI(666_700), closesAt);
+    await expect(sale.connect(f.manager).openRound(AFERI(300_000))).to.emit(sale, "RoundOpened").withArgs(0n, 0n, USDT("1.025"), AFERI(300_000), AFERI(200_010), closesAt);
   });
 
   it("a receita das usinas só entra pelo repasse, inclusive na usina publicada depois do programa", async () => {
@@ -198,7 +199,7 @@ describe("Deploy do programa AFERI (scripts/lib/deploy-aferi-core)", () => {
     const nonce = await ethers.provider.getTransactionCount(f.deployer.address);
     const changed: [string, typeof config, AferiRoles][] = [
       ["AferiVault", { ...config, vault: { ...config.vault, exitFeeBps: 200n } }, f.roles],
-      ["AferiSale", { ...config, rounds: config.rounds.map((r, i) => (i === 4 ? { ...r, premiumBps: 1_900n } : r)) }, f.roles],
+      ["AferiSale", { ...config, tiers: config.tiers.map((t, i) => (i === 4 ? { ...t, premiumBps: 1_900n } : t)) }, f.roles],
       ["AferiRevenueRouter", { ...config, router: { ...config.router, pioneerBps: 40n } }, f.roles],
       ["AferiFounderLock", config, { ...f.roles, founder: f.operator.address }],
       ["AferiToken", { ...config, maxSupply: AFERI(9_000_000) }, f.roles],

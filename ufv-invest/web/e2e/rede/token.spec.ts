@@ -47,20 +47,20 @@ test("comprar, ver para onde o dinheiro vai e desistir com tudo de volta", async
   await fundTestWallet(page);
   await page.getByRole("spinbutton", { name: "Quantidade de AFERI" }).fill("100");
   const line = (label: string) => page.getByText(label, { exact: true }).locator("..");
-  await expect(line("Você paga")).toContainText("105,00 USDT");
+  await expect(line("Você paga")).toContainText("102,50 USDT");
   // as duas partes somam o preço, e a do cofre é o valor de 100 tokens hoje
   const cents = async (label: string) => Number((await line(label).innerText()).replace(/\D/g, ""));
-  expect((await cents("Vai para o cofre")) + (await cents("Fica com a Aferi"))).toBe(10_500);
+  expect((await cents("Vai para o cofre")) + (await cents("Fica com a Aferi"))).toBe(10_250);
   expect(await cents("Vai para o cofre")).toBeGreaterThan(10_000);
   await buy(page, 100);
 
   const row = purchases(page).getByRole("listitem").first();
   await expect(row).toContainText("Dá para desistir até");
-  await expect(position(page)).toContainText("9.895,00 USDT");
+  await expect(position(page)).toContainText("9.897,50 USDT");
   await row.getByRole("button", { name: "Desistir" }).click();
   await expect(row).toContainText("não compra de novo nesta rodada");
   await row.getByRole("button", { name: "Confirmar desistência" }).click();
-  await expect(row).toContainText("Você desistiu e recebeu 105,00 USDT de volta");
+  await expect(row).toContainText("Você desistiu e recebeu 102,50 USDT de volta");
   await expect(position(page)).toContainText("10.000,00 USDT");
   await expect(page.getByText("Esta carteira desistiu de uma compra nesta rodada")).toBeVisible();
 });
@@ -77,7 +77,7 @@ test("receber os tokens, o bônus pago pela energia e resgatar uma parte", async
   await expect(row).toContainText("Entregue");
   await expect(position(page)).toContainText("1.000 AFERI");
 
-  // um dia aqui é um mês de energia vendida: entra receita, e com ela o bônus de quem veio na primeira rodada
+  // um dia aqui é um mês de energia vendida: entra receita, e com ela o bônus de quem veio na primeira faixa
   await later(page, DAY);
   await position(page).getByRole("button", { name: "Receber bônus" }).click();
   await expect(position(page)).toContainText("Nada a receber agora");
@@ -89,7 +89,7 @@ test("receber os tokens, o bônus pago pela energia e resgatar uma parte", async
 
 test("a página não promete ganho nem tem cara de oferta", async ({ page }) => {
   await enter(page);
-  await expect(page.getByRole("table", { name: /Rodadas/ })).toBeVisible();
+  await expect(page.getByRole("table", { name: /Faixas de preço/ })).toBeVisible();
   await expect(page.getByText("Este token não está à venda")).toBeVisible();
   const text = await page.getByRole("main").innerText();
   expect(text).not.toMatch(/garantid|renda passiva|\bCDI\b|poupança|lucro certo|sem risco|lista de espera|reserve|avise-me|últim[ao]s (unidades|vagas)|não perca|\bcorra\b|quem (chega|entra) primeiro/i);
@@ -99,7 +99,7 @@ for (const [name, width] of [["computador", 1280], ["celular", 360]] as const) {
   test(`a página do token é acessível e cabe na tela (${name})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await enter(page);
-    await expect(page.getByRole("table", { name: /Rodadas/ })).toBeVisible();
+    await expect(page.getByRole("table", { name: /Faixas de preço/ })).toBeVisible();
     await expectAccessible(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   });

@@ -23,7 +23,7 @@ const OFERTA = parseAbi([
 ]);
 const VENDA = parseAbi([
   "function isOpen() view returns (bool)",
-  "function currentRound() view returns (uint256)",
+  "function openingCount() view returns (uint256)",
   "function minPurchase() view returns (uint256)",
   "function remaining() view returns (uint256)",
   "function quote(uint256 tokens) view returns (uint256 total, uint256 toVault)",
@@ -93,16 +93,16 @@ export async function usarRede(url: string): Promise<Resultado> {
     const venda = { address: achar("AferiSale")[0], abi: VENDA };
     if (!(await cliente.readContract({ ...venda, functionName: "isOpen" }))) return void avisos.push("AFERI: nenhuma rodada aberta agora");
     const [rodada, minimo, restam] = await Promise.all([
-      cliente.readContract({ ...venda, functionName: "currentRound" }),
+      cliente.readContract({ ...venda, functionName: "openingCount" }),
       cliente.readContract({ ...venda, functionName: "minPurchase" }),
       cliente.readContract({ ...venda, functionName: "remaining" }),
     ]);
     const tokens = minimo < restam ? minimo : restam;
     const [custo, noCofre] = await cliente.readContract({ ...venda, functionName: "quote", args: [tokens] });
     // o cofre já vale mais que o preço da rodada: o contrato recusa compras até ela fechar
-    if (noCofre > custo) return void avisos.push(`AFERI: a rodada ${rodada + 1n} está para fechar`);
+    if (noCofre > custo) return void avisos.push(`AFERI: a rodada ${rodada} está para fechar`);
     await pagar(venda.address, custo, VENDA, "buy", [tokens, custo]);
-    passos.push(`AFERI: ${formatEther(tokens)} na rodada ${rodada + 1n} por ${dinheiro(custo)}`);
+    passos.push(`AFERI: ${formatEther(tokens)} na rodada ${rodada} por ${dinheiro(custo)}`);
   });
 
   return { carteira: conta.address, passos, avisos };

@@ -23,7 +23,7 @@ const ENCERRADA = 4;
  * completar; as outras ficam para quem visita.
  */
 const OFERTAS: Record<string, bigint> = {
-  "ufv-petrolina-1": 6_768n, // 80 %: o resto é do cofre da Aferi e dos aportes seguintes
+  "ufv-petrolina-1": 7_800n, // 92 %: o resto é do cofre da Aferi e dos aportes seguintes, ainda no primeiro dia
   "ufv-vale-verde": 6_336n,
   "ufv-janauba-1": 4_810n,
   "ufv-horizonte-azul": 2_800n,
@@ -79,7 +79,10 @@ const abrirPrograma: Tarefa = {
   },
 };
 
-/** Abre, leva até a meta e fecha as rodadas do AFERI. */
+/**
+ * Abre, leva até a meta e fecha as rodadas do AFERI. Cada faixa sai em duas rodadas: a dos pioneiros fica
+ * mais tempo aberta para quem visita, e dá para ver que uma faixa não precisa ser vendida de uma vez.
+ */
 const rodadas: Tarefa = {
   nome: "rodadas",
   async executar(c) {
@@ -87,7 +90,8 @@ const rodadas: Tarefa = {
     const venda = c.dados.implantacao!.aferi.sale;
     const abertas = await contratos.ler(ABI.venda, venda, "openingCount", []);
     if (abertas > 0n) {
-      const { round, closedAt, sold, price } = await contratos.ler(ABI.venda, venda, "opening", [abertas - 1n]);
+      const rodada = abertas - 1n;
+      const { tokens, closedAt, sold, price } = await contratos.ler(ABI.venda, venda, "opening", [rodada]);
       if (!closedAt) {
         // zero também quando o prazo venceu
         const restam = await contratos.ler(ABI.venda, venda, "remaining", []);
@@ -96,23 +100,25 @@ const rodadas: Tarefa = {
           await contratos.agir(OPERADOR, ABI.venda, venda, "closeRound", []);
           return restam ? "rodada fechada: o cofre já vale mais que o preço dela" : "rodada fechada";
         }
-        if (sold >= (await contratos.ler(ABI.venda, venda, "targetOf", [BigInt(round)]))) return "rodada aberta, com a meta atingida";
-        return comprarNaRodada(c, round, restam);
+        if (sold >= (await contratos.ler(ABI.venda, venda, "targetOf", [rodada]))) return "rodada aberta, com a meta atingida";
+        return comprarNaRodada(c, Number(rodada), tokens, restam);
       }
     }
-    if ((await contratos.ler(ABI.venda, venda, "currentRound", [])) === (await contratos.ler(ABI.venda, venda, "roundCount", []))) return "todas as rodadas já foram vendidas";
-    const recusa = await contratos.recusa(OPERADOR, ABI.venda, venda, "openRound", []);
+    const resta = await contratos.ler(ABI.venda, venda, "tierLeft", []);
+    if (!resta) return "todas as faixas já foram vendidas";
+    const { tokens: faixa } = await contratos.ler(ABI.venda, venda, "tier", [await contratos.ler(ABI.venda, venda, "currentTier", [])]);
+    const oferta = [resta === faixa ? faixa / 2n : resta] as const;
+    const recusa = await contratos.recusa(OPERADOR, ABI.venda, venda, "openRound", oferta);
     if (recusa) return `a próxima rodada espera: ${recusa}`;
-    await contratos.agir(OPERADOR, ABI.venda, venda, "openRound", []);
+    await contratos.agir(OPERADOR, ABI.venda, venda, "openRound", oferta);
     return "rodada aberta";
   },
 };
 
 /** Cada simulado compra uma vez por rodada, de 70 % a 100 % do limite por carteira. */
-async function comprarNaRodada(c: ContextoDoRobo, rodada: number, restam: bigint): Promise<string> {
+async function comprarNaRodada(c: ContextoDoRobo, rodada: number, tokens: bigint, restam: bigint): Promise<string> {
   const { contratos } = c;
   const venda = c.dados.implantacao!.aferi.sale;
-  const { tokens } = await contratos.ler(ABI.venda, venda, "round", [BigInt(rodada)]);
   const limite = (tokens * (await contratos.ler(ABI.venda, venda, "maxWalletBps", []))) / BPS;
   for (let i = 0; i < SIMULADOS; i++) {
     const quem = simulado(i + rodada * 13);

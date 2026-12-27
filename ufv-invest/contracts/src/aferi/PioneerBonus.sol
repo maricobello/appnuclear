@@ -6,8 +6,8 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /**
- * @title PioneerBonus — bônus em USDT de quem comprou na rodada pioneira e continua com os tokens
- * @notice Cada token comprado na rodada pioneira vale um ponto. Todo depósito de bônus é dividido na
+ * @title PioneerBonus — bônus em USDT de quem comprou na faixa pioneira e continua com os tokens
+ * @notice Cada token comprado na faixa pioneira vale um ponto. Todo depósito de bônus é dividido na
  *         proporção dos pontos daquele momento, e cada pioneiro saca o seu quando quiser.
  *
  *         - Ponto só nasce na compra pioneira: não se compra ponto de outra pessoa.

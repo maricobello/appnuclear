@@ -3,7 +3,7 @@ import { ethers } from "hardhat";
 import { loadFixture, time } from "@nomicfoundation/hardhat-network-helpers";
 import { DAY, USDT } from "../helpers";
 import {
-  AFERI, APPROVALS, QUICK_DELIVERY, ROUNDS, SALE_RULES, SEED, VAULT_RULES, WAD, YEAR, deployPlant, deployProgram, deployVault, mulDivUp, vaultFixture,
+  AFERI, APPROVALS, QUICK_DELIVERY, TIERS, SALE_RULES, SEED, VAULT_RULES, WAD, YEAR, deployPlant, deployProgram, deployVault, mulDivUp, vaultFixture,
   type ProgramFixture, type VaultFixture,
 } from "./helpers";
 
@@ -99,7 +99,7 @@ describe("Auditoria: entrega com o valor do cofre caído", () => {
 
   it("uma compra parada pela queda não esconde as que estão prontas depois dela", async () => {
     const f = await deployProgram({
-      rounds: ROUNDS.slice(0, 2).map((r) => ({ ...r, minSharePrice: USDT("0.5") })), sale: { ...QUICK_DELIVERY, minRoundInterval: WINDOW + 1n },
+      tiers: TIERS.slice(0, 2).map((r) => ({ ...r, minSharePrice: USDT("0.5") })), sale: { ...QUICK_DELIVERY, minRoundInterval: WINDOW + 1n },
     });
     await f.buyAndSettle(f.alice, AFERI(20_000));
     const plant = await deployPlant(f, { symbol: "BAIXA", price: USDT(1), maxSupply: 20_000n });
@@ -110,7 +110,7 @@ describe("Auditoria: entrega com o valor do cofre caído", () => {
     await f.sale.connect(f.manager).closeRound();
     await appraise({ ...f, plant }, 0n);
     await time.increase(WINDOW + 1n);
-    await f.sale.connect(f.manager).openRound(); // já pelo valor menor: esta não está parada
+    await f.openAll(); // já pelo valor menor: esta não está parada
     await f.sale.connect(f.carol).buy(AFERI(1_000), APPROVALS);
     await time.increase(WINDOW + 1n);
     expect([await f.sale.deliveryPaused(0n), await f.sale.deliveryPaused(1n)]).to.deep.equal([true, false]);
@@ -249,12 +249,12 @@ describe("Auditoria: dinheiro parado", () => {
   });
 
   it("programa parado antes da primeira rodada não emite token do fundador, e a rodada ainda abre", async () => {
-    // a tabela de rodadas soma o teto exato: um só token do fundador antes da hora impediria a venda para sempre
+    // a tabela de faixas soma o teto exato: um só token do fundador antes da hora impediria a venda para sempre
     const f = await deployProgram({ open: false });
     await time.increase(2n * YEAR);
     await f.usdt.connect(f.donor).transfer(await f.vault.getAddress(), USDT(50_000));
     await expect(f.vault.crystallize()).to.be.revertedWithCustomError(f.vault, "HurdleNotReached");
-    await expect(f.sale.connect(f.manager).openRound()).to.emit(f.sale, "RoundOpened");
+    await expect(f.openAll()).to.emit(f.sale, "RoundOpened");
   });
 });
 

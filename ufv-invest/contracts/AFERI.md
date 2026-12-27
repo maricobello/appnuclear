@@ -18,9 +18,9 @@ VPT = (USDT em caixa + cotas de usinas a custo amortizado + receita creditada)
 | Contrato | O que faz |
 |---|---|
 | `AferiToken` | O token. Teto fixo de emissão, contado sobre tudo que já foi emitido (o queimado não volta). Só circula entre carteiras com cadastro (KYC). |
-| `PioneerBonus` | Parte do token: pontos de quem comprou na primeira rodada e o bônus em USDT que eles recebem. |
+| `PioneerBonus` | Parte do token: pontos de quem comprou na primeira faixa de preço e o bônus em USDT que eles recebem. |
 | `AferiVault` | O cofre: caixas, usinas, VPT, resgate e taxa de desempenho. |
-| `AferiSale` | As rodadas: preço, meta mínima, desistência, entrega ou devolução. |
+| `AferiSale` | A venda: tabela de faixas, tamanho e preço de cada rodada, meta mínima, desistência, entrega ou devolução. |
 | `AferiRevenueRouter` | Reparte a receita de cada usina: donos das cotas, taxa da Aferi e, de dentro da taxa, o bônus pioneiro. |
 | `AferiFounderLock` | Trava dos tokens de desempenho do fundador: cada emissão é um lote com prazo próprio. |
 
@@ -48,18 +48,26 @@ O que o contrato **não** consegue garantir sozinho:
 - Que a receita depositada veio mesmo de energia vendida. O contrato vê o depósito, não o medidor. Por isso
   a auditoria independente das usinas.
 
-## Rodadas
+## Faixas e rodadas
 
-- O preço é o VPT do dia da abertura mais o ágio da rodada, igual para todos do começo ao fim. O ágio é
-  receita da Aferi. Se o VPT sobe durante a rodada, a diferença sai do ágio.
+**Faixa** é uma linha da tabela de preços: quantidade de tokens, ágio e o VPT que o cofre precisa ter
+alcançado. A tabela é gravada na publicação e vendida na ordem. **Rodada** é cada oferta feita ao público, com
+tokens da faixa atual.
+
+- A rodada oferece a faixa inteira ou um pedaço, no tamanho da procura. Nem o pedaço nem o que fica na faixa
+  podem ser menores que `minOfferBps` dela. O contrato não muda depois de publicado: se cada faixa tivesse de
+  ser vendida de uma vez, a primeira maior que a procura nunca bateria a meta e travaria a tabela.
+- O preço é o VPT do dia da abertura mais o ágio da faixa, igual para todos do começo ao fim da rodada. O ágio
+  é receita da Aferi. Se o VPT sobe durante a rodada, a diferença sai do ágio.
 - O dinheiro fica retido no contrato. Cada compra tem o seu prazo de desistência, com devolução integral.
-- A rodada tem meta mínima. Fechada abaixo dela, tudo é devolvido; a mesma rodada pode ser oferecida de
-  novo depois do intervalo. Fechada com a meta, os tokens são entregues depois do último prazo de
-  desistência.
+- A rodada tem meta mínima, contada sobre o que ela oferece. Fechada abaixo da meta, tudo é devolvido e a
+  quantidade volta para a faixa: pode ser oferecida de novo depois do intervalo. Fechada com a meta, os tokens
+  são entregues depois do último prazo de desistência, e o que sobrou é cancelado para sempre.
+- O limite por carteira também é contado sobre o que a rodada oferece.
 - Passado o prazo máximo, a rodada está encerrada mesmo que ninguém a feche: entrega ou devolução não
   dependem da Aferi.
-- Cada rodada só abre se o cofre já alcançou o VPT que ela exige. Quem chega depois paga mais porque o
-  cofre vale mais e porque o ágio é maior, não para remunerar quem chegou antes.
+- Uma faixa só abre se o cofre já alcançou o VPT que ela exige. Quem chega depois paga mais porque o cofre
+  vale mais e porque o ágio é maior, não para remunerar quem chegou antes.
 - Se o VPT cair mais de 3 % depois da abertura, a entrega para e quem comprou pode desistir na hora. Se ele
   não voltar até 30 dias depois do último prazo de desistência, o dinheiro é devolvido. Queda menor que
   isso é descontada do preço, com a diferença devolvida.
@@ -69,8 +77,8 @@ O que o contrato **não** consegue garantir sozinho:
 
 ## Bônus pioneiro
 
-Quem compra na primeira rodada ganha 1 ponto por token. Por um prazo fixo, uma parte da taxa da Aferi
-sobre a receita das usinas é repartida entre os pontos. O bônus sai da Aferi, nunca do cofre. Quem vende
+Quem compra na primeira faixa, em qualquer rodada dela, ganha 1 ponto por token. Por um prazo fixo, uma parte
+da taxa da Aferi sobre a receita das usinas é repartida entre os pontos. O bônus sai da Aferi, nunca do cofre. Quem vende
 ou resgata perde os pontos correspondentes; quem compra de um pioneiro não os recebe.
 
 ## Resgate
@@ -96,7 +104,7 @@ semente e as cotas que o cofre guarda ficam fora do alcance.
 | Papel | Pode | Não pode |
 |---|---|---|
 | Administrador (timelock da Safe) | Aprovar ofertas (com atraso público), abrir o resgate, distribuir papéis, recuperar carteira perdida (com aviso e segunda chave) | Mudar regras, mexer nos caixas, alcançar a trava, impedir desistência ou devolução |
-| Gestor | Abrir e fechar rodadas na ordem, pausar compras novas, comprar cotas de ofertas já aprovadas, dentro dos limites | Mudar preço, quantidade ou meta |
+| Gestor | Abrir e fechar rodadas na ordem da tabela, escolher quanto da faixa cada uma oferece, pausar compras novas, comprar cotas de ofertas já aprovadas, dentro dos limites | Mudar preço, meta, ordem ou o total de uma faixa |
 | Auditor (terceiro) | Reduzir o valor de uma usina com relatório, retirar a aprovação de uma oferta, pausar o resgate e as compras novas | Aumentar valor acima do custo |
 | Operador | Repassar a receita das usinas, sempre pelo repasse | Mudar a repartição |
 
@@ -105,12 +113,17 @@ No pior caso, com a chave na mão errada:
 - **Administrador:** aprovar uma oferta falsa. O dinheiro só sai depois do atraso público, em que o auditor
   pode retirar a aprovação, e no máximo até o limite por usina. Várias ofertas falsas aprovadas juntas
   levariam o caixa inteiro. É o maior risco do programa.
-- **Gestor:** comprar menos ou nada (o dinheiro parado sai em um ano) ou pausar as compras novas.
+- **Gestor:** comprar menos ou nada (o dinheiro parado sai em um ano), pausar as compras novas ou abrir rodadas
+  de tamanho errado. A grande demais falha e devolve tudo; a pequena demais só atrasa a venda.
 - **Auditor:** baixar uma usina sem motivo. Entregas param e resgates pagam menos até a avaliação voltar.
 - **Operador:** declarar uma receita bruta menor que a real, ou atrasar o repasse.
 
 ## Regras de operação
 
+- Abrir a primeira rodada só com usinas prontas e aprovadas no cofre. Sem elas, o dinheiro dos pioneiros espera
+  a obra parado, e nem eles nem a Aferi ganham.
+- Oferecer em cada rodada o que a procura cobre com folga. O que sobra de uma rodada que valeu é cancelado: uma
+  rodada grande demais joga fora tokens da faixa ou falha.
 - Fechar a rodada só quando o que já passou do prazo de desistência alcançar a meta sozinho: quem comprou
   há poucos dias ainda pode desistir e derrubar a rodada para todos.
 - Repassar a receita vencida antes do último prazo de desistência e concluir as entregas logo depois. Não
@@ -131,6 +144,7 @@ No pior caso, com a chave na mão errada:
   VPT, menos do que pediu. Nesse caso não há ágio.
 - Rodada esgotada só fecha quando o gestor quer, ou no prazo máximo.
 - O prazo do bônus pioneiro conta da publicação do repasse, não da primeira rodada.
+- `tierLeft` só desconta uma rodada depois que o resultado dela é definitivo.
 - O USDT da BNB Chain é emitido por um terceiro, que controla aquele contrato. Os testes incluem um emissor
   que bloqueia a tesouraria, o cofre ou o comprador, mas nada aqui protege contra o USDT perder valor.
 

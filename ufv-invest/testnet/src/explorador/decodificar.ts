@@ -82,6 +82,7 @@ const ERROS: Record<string, Record<Idioma, string>> = {
   RoundNotConfirmed: { pt: "a rodada ainda não atingiu a meta", en: "the round has not reached its target yet" },
   RoundStillRunning: { pt: "a rodada ainda está no prazo", en: "the round is still running" },
   RoundTooSoon: { pt: "ainda não passou o intervalo entre rodadas", en: "the interval between rounds is not over" },
+  InvalidOffer: { pt: "a rodada não pode oferecer essa quantidade da faixa", en: "the round cannot offer that amount of the tier" },
   SharePriceTooLow: { pt: "o token ainda não vale o mínimo da próxima rodada", en: "the token is not worth the next round's minimum yet" },
   PriceOutdated: { pt: "o cofre já vale mais que o preço desta rodada", en: "the vault is already worth more than this round's price" },
   CancelledThisRound: { pt: "quem desistiu não compra de novo na mesma rodada", en: "after cancelling, the wallet cannot buy again in the same round" },
@@ -272,7 +273,7 @@ function unidadeDe(nome: string, { contrato, nome: item, args }: Decodificado): 
   if (!contrato.startsWith("Aferi")) return ["amount", "totalPaid", "expected", "received"].includes(nome) ? "usdt" : undefined;
   if (contrato === "AferiFounderLock" || item === "RedemptionCapExceeded") return nome === "batch" ? undefined : "aferi";
   // limite de um erro: na mesma unidade do que passou dele
-  const campo = /^(available|maximum|minimum)$/.test(nome) ? args[0].nome : nome;
+  const campo = /^(available|maximum|minimum|left)$/.test(nome) ? args[0].nome : nome;
   if (/^(tokens|sold|target|points)$/.test(campo)) return "aferi";
   return /^(amount|price|sharePrice|paid|premium|refunded|cost|maxCost|minUsdt|fee|assets|hurdle|gross|net|needed|requested|expected|received|(to|from)(Vault|Energy|Pioneers))$/.test(campo) ? "usdt" : undefined;
 }
@@ -324,8 +325,8 @@ export class Leitor {
   abertura = (e: Record<string, any> | undefined): string => {
     const pt = this.idioma === "pt";
     if (!e) return pt ? "Rodada do AFERI aberta" : "AFERI round opened";
-    const [numeroDela, quantos, preco] = [e.round + 1n, this.aferi(e.tokens), this.usdt(e.price)];
-    return pt ? `Rodada ${numeroDela} do AFERI aberta: ${quantos} a ${preco} cada` : `AFERI round ${numeroDela} opened: ${quantos} at ${preco} each`;
+    const [rodada, faixa, quantos, preco] = [e.opening + 1n, e.tier + 1n, this.aferi(e.tokens), this.usdt(e.price)];
+    return pt ? `Rodada ${rodada} do AFERI aberta, na faixa ${faixa}: ${quantos} a ${preco} cada` : `AFERI round ${rodada} opened, in tier ${faixa}: ${quantos} at ${preco} each`;
   };
   conclusao = (compras: number, devolvidas: boolean): string => {
     const uma = compras === 1;

@@ -28,13 +28,16 @@ export interface AferiConfig {
     minPurchase: bigint;
     maxWalletBps: bigint;
     minTargetBps: bigint;
+    /** menor pedaço de uma faixa que uma rodada pode oferecer */
+    minOfferBps: bigint;
     withdrawalWindow: bigint;
     maxRoundDuration: bigint;
     minRoundInterval: bigint;
     /** só na rede de teste: entrega durante a rodada, assim que a meta é atingida */
     deliverOnTarget: boolean;
   };
-  rounds: { tokens: bigint; minSharePrice: bigint; premiumBps: bigint }[];
+  /** faixas de preço, na ordem em que são vendidas */
+  tiers: { tokens: bigint; minSharePrice: bigint; premiumBps: bigint }[];
   router: { feeBps: bigint; pioneerBps: bigint; pioneerYears: bigint };
   /** cada lote de tokens do fundador: carência e prazo total, contados do dia em que nasce */
   founder: { batchYears: bigint; cliffYears: bigint };

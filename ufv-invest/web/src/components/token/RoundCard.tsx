@@ -28,7 +28,7 @@ export function RoundCard() {
       <Card>
         <CardHeader
           id="token-round"
-          title={p && rules ? `Rodada ${Math.min((o?.isOpen ? o.round : p.currentRound) + 1, rules.rounds.length)} de ${rules.rounds.length}` : "Rodada"}
+          title={p && rules ? heading(p, rules) : "Rodada"}
           subtitle="Exemplo de configuração, com dinheiro de teste"
           right={p && <Badge tone={selling ? "good" : "default"}>{selling ? "Aberta" : o?.isOpen ? "Esgotada" : "Fechada"}</Badge>}
         />
@@ -38,12 +38,18 @@ export function RoundCard() {
   );
 }
 
+function heading({ opening: o, currentTier }: Program, { tiers }: Rules) {
+  const at = (tier: number) => `na faixa ${tier + 1} de ${tiers.length}`;
+  if (o && (o.isOpen || o.state === OPENING.confirming)) return `Rodada ${o.id + 1}, ${at(o.tier)}`;
+  return currentTier < tiers.length ? `Próxima rodada, ${at(currentTier)}` : "Venda encerrada";
+}
+
 function Body({ p, rules }: { p: Program; rules: Rules }) {
   const { f } = useT();
   const o = p.opening;
   if (!o?.isOpen) return <Closed p={p} rules={rules} />;
 
-  const total = units(rules.rounds[o.round].tokens);
+  const total = units(o.tokens);
   const sold = units(o.sold);
   const target = (total * rules.minTargetPct) / 100;
   const pct = (sold / total) * 100;
@@ -86,19 +92,18 @@ function Closed({ p, rules }: { p: Program; rules: Rules }) {
 
   const last = () => {
     if (!o) return "Nenhuma rodada abriu ainda.";
-    const name = `A rodada ${o.round + 1}`;
-    if (o.state === OPENING.failed) return `${name} não chegou à meta. Quem comprou recebe tudo de volta, e ela pode ser oferecida de novo.`;
+    const name = `A rodada ${o.id + 1}`;
+    if (o.state === OPENING.failed) return `${name} não chegou à meta. Quem comprou recebe tudo de volta, e os tokens podem ser oferecidos de novo.`;
     if (o.state === OPENING.confirming) return `${name} chegou à meta. As entregas começam quando acabar o prazo de desistência de todos.`;
     return `${name} valeu. O que sobrou dela foi cancelado para sempre.`;
   };
   const coming = () => {
-    const next = rules.rounds[p.currentRound];
-    if (!next) return "Todas as rodadas terminaram. Não haverá outras.";
-    const name = `A rodada ${p.currentRound + 1}`;
-    if (p.sharePrice < next.minSharePrice) return `${name} só abre quando o cofre valer ${f.usdt(units(next.minSharePrice))} por token. Hoje vale ${f.usdt(units(p.sharePrice), 4)}.`;
+    const next = rules.tiers[p.currentTier];
+    if (!next) return "Todas as faixas foram vendidas. Não haverá outras rodadas.";
+    if (p.sharePrice < next.minSharePrice) return `A faixa ${p.currentTier + 1} só abre quando o cofre valer ${f.usdt(units(next.minSharePrice))} por token. Hoje vale ${f.usdt(units(p.sharePrice), 4)}.`;
     // rodada que passou do prazo está encerrada mesmo que ninguém a tenha fechado
     const opensAt = o ? (o.closedAt || o.openedAt + rules.maxRoundDuration) + rules.roundInterval : 0;
-    return p.now < opensAt ? `${name} pode abrir a partir de ${f.date(opensAt * 1000, true)}.` : `${name} já pode abrir.`;
+    return p.now < opensAt ? `A próxima rodada pode abrir a partir de ${f.date(opensAt * 1000, true)}.` : "A próxima rodada já pode abrir.";
   };
 
   return (

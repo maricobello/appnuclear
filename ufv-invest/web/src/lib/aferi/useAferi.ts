@@ -43,7 +43,7 @@ function open() {
 async function readRules() {
   const { sale, vault, token, router } = open();
   const [count, minPurchase, maxWalletBps, minTargetBps, withdrawalWindow, maxRoundDuration, roundInterval, cap, exitFeeBps, redemptionCapBps, hurdleBps, performanceFeeBps, feeBps, pioneerBps] = await Promise.all([
-    sale.roundCount(),
+    sale.tierCount(),
     sale.minPurchase(),
     sale.maxWalletBps(),
     sale.minTargetBps(),
@@ -58,9 +58,9 @@ async function readRules() {
     router.feeBps(),
     router.pioneerBps(),
   ]);
-  const rounds = await Promise.all(Array.from({ length: Number(count) }, (_, i) => sale.round([BigInt(i)])));
+  const tiers = await Promise.all(Array.from({ length: Number(count) }, (_, i) => sale.tier([BigInt(i)])));
   return {
-    rounds,
+    tiers,
     minPurchase,
     maxWalletPct: Number(maxWalletBps) / 100,
     minTargetPct: Number(minTargetBps) / 100,
@@ -93,7 +93,7 @@ async function readProgram() {
     vault.redemptionsPausedUntil(),
     token.totalMinted(),
     sale.openingCount(),
-    sale.currentRound(),
+    sale.currentTier(),
     sale.isOpen(),
     sale.remaining(),
     sale.paused(),
@@ -111,10 +111,10 @@ async function readProgram() {
     plants: positions,
     redemption: { opened: redemptionsOpenedAt > 0n, pausedUntil: Number(redemptionsPausedUntil), available: redeemable },
     minted,
-    /** linha da tabela em venda ou a próxima; igual ao total de rodadas quando todas terminaram */
-    currentRound: Number(current),
+    /** faixa de preço em venda ou a próxima; igual ao total de faixas quando todas terminaram */
+    currentTier: Number(current),
     paused,
-    opening: opening && { id: Number(last), round: opening.round, price: opening.price, sold: opening.sold, openedAt: Number(opening.openedAt), closedAt: Number(opening.closedAt), state: Number(state), isOpen, remaining },
+    opening: opening && { id: Number(last), tier: opening.tier, tokens: opening.tokens, price: opening.price, sold: opening.sold, openedAt: Number(opening.openedAt), closedAt: Number(opening.closedAt), state: Number(state), isOpen, remaining },
   };
 }
 
@@ -139,8 +139,8 @@ async function readHolding(account: Address) {
     await Promise.all(
       openings.map(async (o) => {
         const id = BigInt(o);
-        const [opening, state, stopped] = await Promise.all([sale.opening([id]), sale.stateOf([id]), sale.deliveryPaused([id])]);
-        return [o, { round: opening.round, state: Number(state), stopped }] as const;
+        const [state, stopped] = await Promise.all([sale.stateOf([id]), sale.deliveryPaused([id])]);
+        return [o, { state: Number(state), stopped }] as const;
       }),
     ),
   );
