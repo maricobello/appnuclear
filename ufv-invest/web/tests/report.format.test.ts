@@ -1,9 +1,8 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
+import { loadFontBytes } from "@/lib/report";
 import { niceScale } from "@/lib/report/charts";
+import { embedFonts } from "@/lib/report/fonts";
 import {
   compactDate,
   displayUrl,
@@ -124,16 +123,7 @@ describe("leituras derivadas", () => {
 describe("motor de layout", () => {
   it("quebra de linha nunca excede a largura e mantém valores unidos", async () => {
     const pdf = await PDFDocument.create();
-    pdf.registerFontkit(fontkit);
-    const dir = path.join(process.cwd(), "src/lib/report/fonts");
-    const load = async (f: string) => pdf.embedFont(await readFile(path.join(dir, f)), { subset: true });
-    const fonts = {
-      regular: await load("Geist-Regular.ttf"),
-      semibold: await load("Geist-SemiBold.ttf"),
-      bold: await load("Geist-Bold.ttf"),
-      mono: await load("GeistMono-Regular.ttf"),
-    };
-    const l = new Layout(pdf, fonts);
+    const l = new Layout(pdf, await embedFonts(pdf, await loadFontBytes()));
     const text =
       "A TIR nominal de 17,6 % a.a. supera o CDI; VPL de R$ 6,15 mi e geração de 5.702 MWh/ano. " +
       "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=ALLSKY_SFC_SW_DWN,T2M&latitude=-15.8350";

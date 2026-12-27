@@ -63,10 +63,3 @@ test("as respostas das fontes vão junto, com data, para a publicação seguinte
     expect(r.body, fonte).toBeTruthy();
   }
 });
-
-test("a carteira de demonstração e o relatório dela também saem sem serviço externo", async () => {
-  const r = await pedir("/api/usinas/carteira/relatorio?modo=demo");
-  expect(r.status).toBe(200);
-  expect(r.headers.get("content-type")).toBe("application/pdf");
-  expect(externos).toEqual([]);
-});

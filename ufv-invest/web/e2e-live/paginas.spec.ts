@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import type { Locator, Page } from "@playwright/test";
 import { pt } from "../src/i18n/dict/pt";
 import { alvo } from "./support/alvo";
@@ -90,6 +91,20 @@ test("simulador: total e renda acompanham a quantidade de cotas", async ({ page,
   await expect(page).toHaveURL(new RegExp(`[?&]cotas=8(&|$)`));
   await expect(page.getByRole("img", { name: pt.sim.chartAria })).toBeVisible();
   await semRolagemHorizontal(page);
+  expect(consoleErrors, "erros de console / exceções").toEqual([]);
+});
+
+test("relatório da carteira: a demonstração baixa em PDF, feito no navegador", async ({ page, consoleErrors }) => {
+  await abrir(page, "/portfolio/relatorio");
+  await page.getByRole("button", { name: pt.pf.seeDemo }).click();
+  await semRolagemHorizontal(page);
+  const espera = page.waitForEvent("download");
+  await page.getByRole("button", { name: pt.rel.download }).click();
+  const arquivo = await espera;
+  expect(arquivo.suggestedFilename()).toMatch(/^RC-DEMO-\d{8}-[A-F0-9]{6}\.pdf$/);
+  const pdf = await readFile(await arquivo.path());
+  expect(pdf.subarray(0, 5).toString("latin1"), "assinatura %PDF-").toBe("%PDF-");
+  expect(pdf.subarray(-1024).toString("latin1"), "PDF completo (marcador %%EOF)").toContain("%%EOF");
   expect(consoleErrors, "erros de console / exceções").toEqual([]);
 });
 

@@ -936,6 +936,10 @@ export const es: Dict = {
     "empty": "Aún no tienes participaciones",
     "loading": "Leyendo tus datos en la blockchain…",
     "emptyText": "Cuando inviertas en una planta, tus participaciones, distribuciones y documentos aparecerán aquí.",
+    "unread": {
+      "t": "No pudimos leer tu billetera ahora",
+      "d": "La blockchain no respondió. Tus participaciones y tus rendimientos siguen registrados en ella."
+    },
     "explore": "Explorar plantas",
     "demo": "Ver demostración",
     "kpi": {
@@ -1140,11 +1144,8 @@ export const es: Dict = {
     "download": "Descargar informe en PDF",
     "downloading": "Generando el PDF…",
     "downloaded": "Informe descargado.",
-    "signIn": "Confirmar sesión y descargar PDF",
-    "signInHint": "Por seguridad, el PDF de la cartera solo se genera tras firmar el mensaje de inicio de sesión (SIWE), sin costo de gas.",
+    "local": "El PDF se arma en tu dispositivo, sin firma y sin costo.",
     "demoPdf": "El PDF de la demostración usa datos ficticios y está marcado como tal en todas las páginas.",
-    "errAuth": "Sesión expirada. Confirma la sesión con tu billetera e inténtalo de nuevo.",
-    "errRate": "Demasiadas solicitudes. Espera un minuto.",
     "errGeneric": "No se pudo generar el PDF ahora. Inténtalo de nuevo en unos instantes.",
     "loading": "Leyendo tu billetera…"
   },

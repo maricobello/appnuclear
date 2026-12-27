@@ -17,15 +17,16 @@ import {
 } from "@/lib/advisor";
 import { fmtBRL, fmtDate, fmtNum, fmtPct, fmtPp } from "@/lib/report/format";
 import { track } from "@/lib/analytics";
-import { useSiwe } from "@/components/wallet/useSiwe";
+import { siteUrl } from "@/lib/web3/chains";
 import { Badge, buttonClass, Card, CardHeader, cx, Notice, StatusChip } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { usePortfolio } from "./data";
-import { RequireWallet } from "./Shell";
+import { ReadingWallet, RequireWallet, UnreadWallet } from "./Shell";
 
 /**
- * Relatório Consultivo de Performance (página do portfólio). O cálculo é o mesmo do PDF
- * (lib/advisor, função pura); a página é exibida em português (com aviso nos demais idiomas).
+ * Relatório Consultivo de Performance (página do portfólio), exibido em português (com aviso nos demais
+ * idiomas). O PDF sai deste mesmo relatório, feito no navegador: não pede assinatura e a posição da
+ * carteira não vai para o servidor.
  */
 
 const BAND_TONE: Record<PerformanceBand, "good" | "warning" | "critical" | "default"> = {
@@ -71,47 +72,39 @@ function Bar({ label, sub, value, max, display, accent }: { label: string; sub?:
   );
 }
 
-function DownloadButton({ demo }: { demo: boolean }) {
+function DownloadButton({ report }: { report: PortfolioReport }) {
   const { d } = useT();
-  const siwe = useSiwe();
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
-  const [msg, setMsg] = useState<string | null>(null);
-  const needsSiwe = !demo && !siwe.isSignedIn;
 
   async function run() {
-    setMsg(null);
-    if (needsSiwe && !(await siwe.signIn())) return;
     setState("busy");
     try {
-      const r = await fetch(`/api/usinas/carteira/relatorio${demo ? "?modo=demo" : ""}`, { credentials: "same-origin" });
-      if (!r.ok) throw new Error(r.status === 401 ? d.rel.errAuth : r.status === 429 ? d.rel.errRate : d.rel.errGeneric);
-      const blob = await r.blob();
-      const name = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? "relatorio-carteira.pdf";
-      const url = URL.createObjectURL(blob);
+      // o gerador e as fontes só são baixados quando alguém pede o PDF
+      const [{ renderPortfolioReport }, { downloadFonts }] = await Promise.all([import("@/lib/report/portfolio"), import("@/lib/report/fonts")]);
+      const { bytes, reportId } = await renderPortfolioReport(report, { siteUrl, fonts: await downloadFonts() });
+      const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "application/pdf" }));
       const a = document.createElement("a");
       a.href = url;
-      a.download = name;
+      a.download = `${reportId}.pdf`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
       setState("done");
-      setMsg(d.rel.downloaded);
-      track("report_download", { mode: demo ? "demo" : "onchain" });
-    } catch (e) {
+      track("report_download", { mode: report.mode });
+    } catch {
       setState("error");
-      setMsg(e instanceof Error ? e.message : d.rel.errGeneric);
     }
   }
 
   return (
     <div className="flex flex-col items-stretch gap-1.5 sm:items-end">
-      <button className={cx(buttonClass.primary, "py-3")} onClick={run} disabled={state === "busy" || siwe.status === "signing"} aria-busy={state === "busy"}>
-        {state === "busy" || siwe.status === "signing" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Download className="size-4" aria-hidden />}
-        {state === "busy" ? d.rel.downloading : needsSiwe ? d.rel.signIn : d.rel.download}
+      <button className={cx(buttonClass.primary, "py-3")} onClick={run} disabled={state === "busy"} aria-busy={state === "busy"}>
+        {state === "busy" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Download className="size-4" aria-hidden />}
+        {state === "busy" ? d.rel.downloading : d.rel.download}
       </button>
       <p className={cx("max-w-sm text-[12px] sm:text-right", state === "error" ? "text-critical" : "text-muted")} role={state === "error" ? "alert" : "status"}>
-        {msg ?? (demo ? d.rel.demoPdf : needsSiwe ? d.rel.signInHint : "")}
+        {state === "error" ? d.rel.errGeneric : state === "done" ? d.rel.downloaded : report.mode === "demo" ? d.rel.demoPdf : d.rel.local}
       </p>
     </div>
   );
@@ -379,15 +372,9 @@ function Inner({ plants, market }: { plants: AdvisorPlant[]; market: AdvisorMark
           <h1 className="font-display text-[28px] leading-tight text-ink">{d.rel.title}</h1>
           <p className="text-[13px] text-muted">{d.rel.sub}</p>
         </div>
-        <DownloadButton demo={data.mode === "demo"} />
+        {!data.unread && !data.loading && <DownloadButton report={report} />}
       </div>
-      {data.loading && report.plants.length === 0 ? (
-        <div className="glass flex items-center gap-2 rounded-[var(--radius)] p-6 text-[14px] text-muted" role="status">
-          <Loader2 className="size-4 animate-spin" aria-hidden /> {d.rel.loading}
-        </div>
-      ) : (
-        <Body r={report} />
-      )}
+      {data.unread ? <UnreadWallet onRetry={data.refetch} /> : data.loading && report.plants.length === 0 ? <ReadingWallet text={d.rel.loading} /> : <Body r={report} />}
     </>
   );
 }

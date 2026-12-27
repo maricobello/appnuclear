@@ -59,6 +59,8 @@ export type PortfolioData = {
   /** instante de referência dos dados (ISO) */
   asOf: string;
   loading: boolean;
+  /** a rede não respondeu e nada foi lido ainda: as posições são desconhecidas, não zero */
+  unread: boolean;
   logsNote: "note1" | "note2" | null;
   refetch: () => void;
 };
@@ -120,7 +122,7 @@ function buildSeries(positions: Position[], txs: Tx[], now: Date, months = 12) {
   return out;
 }
 
-function demoData(items: PlantSummary[], asOf: Date): Omit<PortfolioData, "loading" | "refetch" | "logsNote" | "asOf"> {
+function demoData(items: PlantSummary[], asOf: Date): Omit<PortfolioData, "loading" | "unread" | "refetch" | "logsNote" | "asOf"> {
   // mesma carteira fictícia do PDF de demonstração (lib/advisor), ancorada no dia corrente
   const demo = demoPortfolio(items, asOf);
   const txs: Tx[] = demo.txs.map((t) => ({ at: t.at, kind: t.kind, slug: t.slug, plant: t.plant, cotas: t.cotas, amountBRL: t.amountBRL }));
@@ -172,14 +174,16 @@ export function usePortfolio(): PortfolioData {
   const asOf = new Date(Math.floor((nowSec || 0) / 60) * 60_000).toISOString();
   const dec = net.paymentTokenDecimals;
 
+  // tudo ou nada: uma leitura que falhou não pode virar saldo zero. Se a rede cai depois da primeira
+  // leitura, ficam na tela os últimos valores lidos
   const reads = useReadContracts({
-    allowFailure: true,
+    allowFailure: false,
     query: { enabled: isConnected && deployed.length > 0 && !demo, refetchInterval: 30_000 },
     contracts: deployed.flatMap(({ c }) => [
       { address: c!.token, abi: plantTokenAbi, functionName: "balanceOf", args: [me], chainId: TARGET_CHAIN_ID } as const,
       { address: c!.token, abi: plantTokenAbi, functionName: "claimable", args: [me], chainId: TARGET_CHAIN_ID } as const,
       { address: c!.token, abi: plantTokenAbi, functionName: "claimed", args: [me], chainId: TARGET_CHAIN_ID } as const,
-      { address: c!.offering ?? ZERO, abi: offeringAbi, functionName: "commitmentOf", args: [me], chainId: TARGET_CHAIN_ID } as const,
+      ...(c!.offering ? [{ address: c!.offering, abi: offeringAbi, functionName: "commitmentOf", args: [me], chainId: TARGET_CHAIN_ID } as const] : []),
     ]),
   });
 
@@ -235,25 +239,22 @@ export function usePortfolio(): PortfolioData {
   }, [demo, isConnected, address, client, deployed, dec]);
 
   return useMemo<PortfolioData>(() => {
-    if (demo) return { ...demoData(items, new Date(demoDay)), asOf: demoDay, loading: false, logsNote: null, refetch: () => {} };
-    const d = reads.data ?? [];
+    if (demo) return { ...demoData(items, new Date(demoDay)), asOf: demoDay, loading: false, unread: false, logsNote: null, refetch: () => {} };
+    const values = [...(reads.data ?? [])];
     const positions: Position[] = [];
-    deployed.forEach(({ p, c }, k) => {
-      const v = <T,>(j: number) => (d[k * 4 + j]?.status === "success" ? (d[k * 4 + j].result as T) : undefined);
-      const bal = Number(v<bigint>(0) ?? 0n);
-      const claimable = v<bigint>(1) ?? 0n;
-      const claimed = v<bigint>(2) ?? 0n;
-      const cm = v<readonly [bigint, bigint, bigint, boolean, boolean]>(3);
+    (reads.data ? deployed : []).forEach(({ p, c }) => {
+      const [bal, claimable, claimed] = values.splice(0, 3).map((v) => v as bigint);
+      const cm = c!.offering ? (values.shift() as readonly [bigint, bigint, bigint, boolean, boolean]) : undefined;
       const pending = cm && !cm[3] && !cm[4] ? Number(cm[0]) : 0;
-      if (bal + pending === 0 && claimed === 0n) return;
-      const cotas = bal + pending;
+      const cotas = Number(bal) + pending;
+      if (cotas === 0 && claimed === 0n) return;
       positions.push({
         slug: p.slug,
         name: p.name,
         municipio: p.municipio,
         uf: p.uf,
         status: p.status,
-        cotas: bal,
+        cotas: Number(bal),
         pendingCotas: pending,
         investedBRL: cotas * p.cotaPriceBRL,
         receivedBRL: Number(formatUnits(claimed, dec)) * usdtBrl,
@@ -279,6 +280,7 @@ export function usePortfolio(): PortfolioData {
         claimable: positions.reduce((s, p) => s + p.claimableBRL, 0),
       },
       loading: reads.isLoading || logs.loading,
+      unread: reads.isError && !reads.data,
       logsNote: logs.note,
       refetch: () => void reads.refetch(),
     };

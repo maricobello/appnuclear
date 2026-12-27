@@ -63,6 +63,4 @@ next-env.d.ts
 /.open-next
 /.wrangler
 .dev.vars*
-# fontes dos PDFs copiadas no cf:build (a fonte de verdade é src/lib/report/fonts)
-/public/report-fonts
 !.dev.vars.example

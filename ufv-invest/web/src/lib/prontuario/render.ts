@@ -4,11 +4,13 @@
  * Usa o mesmo motor de layout, fontes e paleta do relatório de auditoria das usinas.
  */
 import { AFRelationship, PDFDocument, type RGB } from "pdf-lib";
-import { embedReportFonts } from "@/lib/report";
+import { loadFontBytes } from "@/lib/report";
 import { canonicalJson } from "@/lib/report/canonical";
 import { barChart, niceScale } from "@/lib/report/charts";
+import { embedFonts } from "@/lib/report/fonts";
 import { fmtBRL, fmtBRLCompact, fmtDateTime, fmtNum, fmtPct, fmtYears, groupHex, shortHash } from "@/lib/report/format";
 import { Layout, type Cell, type Run } from "@/lib/report/layout";
+import { drawLogo } from "@/lib/report/logo";
 import { C, PAGE } from "@/lib/report/theme";
 import type { ExamRow, ProntuarioData, Situacao } from "./dados";
 
@@ -32,7 +34,7 @@ const ONCHAIN_LABEL: Record<string, string> = { pending: "Agendada", active: "Ab
 export async function renderProntuario(d: ProntuarioData): Promise<Uint8Array> {
   const now = new Date(d.issuedAt);
   const pdf = await PDFDocument.create();
-  const fonts = await embedReportFonts(pdf);
+  const fonts = await embedFonts(pdf, await loadFontBytes());
   pdf.setTitle(`${PRONTUARIO_TITLE} — Aferi Capital (${d.id})`, { showInWindowTitleBar: true });
   pdf.setSubject("Modelo econômico da plataforma, levantamento das usinas, remuneração, DRE projetada, auditoria e revisão técnica. Documento confidencial.");
   pdf.setAuthor("Aferi Capital");
@@ -797,14 +799,4 @@ function chrome(l: Layout, d: ProntuarioData): void {
     l.text(pageLabel, PAGE.width - PAGE.marginX - pw, fy + 12, { font: "semibold", size: 7.2, color: C.navy });
     l.chip("CONFIDENCIAL", PAGE.width - PAGE.marginX - pw - 8, fy + 5.2, C.redStrong, C.redSoft, 5.8, "right", 0);
   });
-}
-
-function drawLogo(l: Layout, x: number, cy: number): void {
-  const h = 10;
-  l.line(x + 1, cy + h / 2, x + 5.5, cy - h / 2, { color: C.white, width: 2.2, round: true });
-  l.line(x + 5.5, cy - h / 2, x + 10, cy + h / 2, { color: C.white, width: 2.2, round: true });
-  l.circle(x + 9.5, cy + 1.2, 2.6, { fill: C.green });
-  l.text("Aferi", x + 15, cy + 3.4, { font: "bold", size: 9.6, color: C.white });
-  const w = l.textWidth("Aferi", "bold", 9.6);
-  l.text(" Capital", x + 15 + w, cy + 3.4, { font: "semibold", size: 9.6, color: C.green });
 }

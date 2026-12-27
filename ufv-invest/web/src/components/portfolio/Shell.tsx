@@ -4,12 +4,12 @@ import Link from "@/components/Link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useConnection, useDisconnect } from "wagmi";
-import { ArrowLeftRight, ClipboardCheck, FileText, Headset, LayoutDashboard, LogOut, PlayCircle, User, Wallet } from "lucide-react";
+import { ArrowLeftRight, ClipboardCheck, FileText, Headset, LayoutDashboard, Loader2, LogOut, PlayCircle, User, Wallet } from "lucide-react";
 import { useSiwe } from "@/components/wallet/useSiwe";
 import { useProfile } from "@/components/wallet/useProfile";
 import { ConnectButton } from "@/components/wallet/ConnectButton";
 import { LogoMark } from "@/components/Logo";
-import { buttonClass, cx } from "@/components/ui";
+import { buttonClass, cx, Notice } from "@/components/ui";
 import { useMounted } from "@/lib/useNow";
 import { setDemo, useDemo } from "./data";
 import { useT } from "@/i18n/client";
@@ -44,6 +44,27 @@ export function RequireWallet({ children, allowDemo = true }: { children: ReactN
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+/** A rede não respondeu: a carteira é desconhecida, não vazia. */
+export function UnreadWallet({ onRetry }: { onRetry: () => void }) {
+  const { d } = useT();
+  return (
+    <Notice tone="warning" title={d.pf.unread.t}>
+      <p>{d.pf.unread.d}</p>
+      <button className={cx(buttonClass.secondary, "mt-3")} onClick={onRetry}>
+        {d.err.retry}
+      </button>
+    </Notice>
+  );
+}
+
+export function ReadingWallet({ text }: { text: string }) {
+  return (
+    <div className="glass flex items-center gap-2 rounded-[var(--radius)] p-6 text-[14px] text-muted" role="status">
+      <Loader2 className="size-4 animate-spin" aria-hidden /> {text}
     </div>
   );
 }

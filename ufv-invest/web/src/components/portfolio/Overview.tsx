@@ -11,7 +11,7 @@ import { useTx } from "@/lib/web3/useTx";
 import { TxStatus } from "@/components/plant/InvestPanel";
 import { buttonClass, Card, cx, StatusChip } from "@/components/ui";
 import { setDemo, usePortfolio } from "./data";
-import { RequireWallet } from "./Shell";
+import { ReadingWallet, RequireWallet, UnreadWallet } from "./Shell";
 
 const PIE = CATEGORICAL;
 
@@ -59,13 +59,13 @@ function Inner() {
     [d.series, brl, f, pf.equity],
   );
 
+  if (d.unread) return <UnreadWallet onRetry={d.refetch} />;
+  if (d.positions.length === 0 && d.loading) return <ReadingWallet text={pf.loading} />;
   if (d.positions.length === 0) {
     return (
       <div className="glass rounded-[var(--radius)] p-8 text-center">
         <h2 className="text-[20px] font-semibold text-ink">{pf.empty}</h2>
-        <p className="mx-auto mt-2 max-w-md text-[14px] text-ink-2">
-          {d.loading ? pf.loading : pf.emptyText}
-        </p>
+        <p className="mx-auto mt-2 max-w-md text-[14px] text-ink-2">{pf.emptyText}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link href="/usinas" className={buttonClass.primary}>
             {pf.explore} <ArrowRight className="size-4" />

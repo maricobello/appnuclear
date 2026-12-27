@@ -123,13 +123,12 @@ no `package.json` e o workflow `.github/workflows/cloudflare.yml`.
 
 ### Limitações conhecidas (e solução proposta)
 
-1. **PDFs no Worker — resolvido.** Os relatórios das usinas e o da carteira de demonstração já vão
-   prontos no pacote (`.open-next/assets/analises/`, ver
-   [Análise publicada](qualidade.md#análise-publicada)): a rota só entrega o arquivo. Os que dependem do
-   momento (carteira de quem está conectado, usina com contrato na BSC, análise vencida) são
-   feitos na hora, com ~600–850 ms de CPU: **esses precisam do Workers Paid**. No Worker não há
-   sistema de arquivos, então o `npm run cf:build` copia as fontes Geist para `public/report-fonts/`
-   (`scripts/cloudflare/copiar-fontes.mjs`) e o gerador as lê pelo binding `ASSETS`. Na Vercel nada muda.
+1. **PDFs no Worker — resolvido.** Os relatórios das usinas já vão prontos no pacote
+   (`.open-next/assets/analises/`, ver [Análise publicada](qualidade.md#análise-publicada)): a rota só
+   entrega o arquivo. O da carteira é feito no navegador de quem pede, com os dados que já estão na tela. Só
+   o que depende do momento (usina com contrato na BSC, análise vencida, prontuário da administração) é feito
+   na hora, com ~600–850 ms de CPU: **esses precisam do Workers Paid**. As fontes ficam em
+   `public/report-fonts/`: o Worker não tem sistema de arquivos e as lê pelo binding `ASSETS`.
 2. **`proxy.ts` (middleware em Node)**: o OpenNext avisa que o suporte a middleware Node na Cloudflare
    é experimental. Funcionou no teste local (CSP/nonce corretos); acompanhe os avisos a cada atualização.
 3. **Estado em memória por isolate** (rate limit, nonce usado, revogação de sessão, KYC de
@@ -182,7 +181,7 @@ Domains & Routes → *Add Custom Domain* (o domínio precisa estar na Cloudflare
   `aferi-testnet` e verifica no ar, inclusive se o robô rodou; o site só começa se ele terminar bem. A rede no
   ar continua a mesma enquanto tiver menos de 21 dias e a gênese não mudar; para recomeçá-la à mão, marque
   *Recomeçar a rede de teste do zero*. No modo `preview` ela só é testada. Guia: [testnet/README.md](../../testnet/README.md).
-- Usa `npm run cf:build`: copia as fontes dos PDFs para os assets, faz o build OpenNext e calcula a
+- Usa `npm run cf:build`: faz o build OpenNext e calcula a
   [análise publicada](qualidade.md#análise-publicada) com os PDFs prontos.
 - **Logs sem dados de visitante** (`observability` no `wrangler.jsonc`): o registro por acesso fica
   desligado (guardaria IP, cidade, navegador e cookies) e a query das URLs é removida (os links de

@@ -1,7 +1,4 @@
-import type { PlantAnalysis } from "@/lib/types";
-import { advisorMarketFrom, advisorPlantFromAnalysis } from "./plant";
-import { buildPortfolioReport } from "./report";
-import type { AdvisorPosition, AdvisorTx, PlantStatus, PortfolioReport } from "./types";
+import type { AdvisorPosition, AdvisorTx, PlantStatus } from "./types";
 
 /**
  * Carteira de DEMONSTRAÇÃO (dados fictícios, sempre sinalizados na interface e no PDF).
@@ -56,14 +53,6 @@ export function demoPortfolio<P extends DemoPlant>(plants: readonly P[], asOf: D
 export function demoAsOf(d: Date = new Date()): Date {
   const brt = new Date(d.getTime() - 3 * 3_600_000);
   return new Date(Date.UTC(brt.getUTCFullYear(), brt.getUTCMonth(), brt.getUTCDate(), 15));
-}
-
-/** Relatório da carteira de demonstração, igual para todos os visitantes. */
-export function demoReport(analyses: PlantAnalysis[]): PortfolioReport {
-  const plants = analyses.map(advisorPlantFromAnalysis);
-  const asOf = demoAsOf(new Date(analyses[0].generatedAt));
-  const { positions, txs } = demoPortfolio(plants, asOf);
-  return buildPortfolioReport({ mode: "demo", asOf: asOf.toISOString(), holder: null, positions, txs, plants, market: advisorMarketFrom(analyses[0]) });
 }
 
 function round2(v: number) {

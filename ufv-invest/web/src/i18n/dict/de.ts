@@ -936,6 +936,10 @@ export const de: Dict = {
     "empty": "Sie haben noch keine Anteile",
     "loading": "Ihre Daten werden aus der Blockchain gelesen…",
     "emptyText": "Sobald Sie in einen Park investieren, erscheinen hier Ihre Anteile, Ausschüttungen und Dokumente.",
+    "unread": {
+      "t": "Ihre Wallet konnte gerade nicht gelesen werden",
+      "d": "Die Blockchain hat nicht geantwortet. Ihre Anteile und Erträge sind dort weiterhin gespeichert."
+    },
     "explore": "Parks entdecken",
     "demo": "Demo ansehen",
     "kpi": {
@@ -1140,11 +1144,8 @@ export const de: Dict = {
     "download": "PDF-Bericht herunterladen",
     "downloading": "PDF wird erstellt…",
     "downloaded": "Bericht heruntergeladen.",
-    "signIn": "Sitzung bestätigen und PDF laden",
-    "signInHint": "Aus Sicherheitsgründen wird das Portfolio-PDF erst nach Signatur der Login-Nachricht (SIWE) erstellt – ohne Gasgebühr.",
+    "local": "Das PDF entsteht auf Ihrem Gerät, ohne Signatur und ohne Kosten.",
     "demoPdf": "Das Demo-PDF nutzt Beispieldaten und ist auf jeder Seite so gekennzeichnet.",
-    "errAuth": "Sitzung abgelaufen. Bestätigen Sie die Sitzung mit Ihrer Wallet und versuchen Sie es erneut.",
-    "errRate": "Zu viele Anfragen. Bitte eine Minute warten.",
     "errGeneric": "Das PDF konnte gerade nicht erstellt werden. Bitte gleich erneut versuchen.",
     "loading": "Wallet wird gelesen…"
   },

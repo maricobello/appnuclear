@@ -934,6 +934,10 @@ export const pt = {
     "empty": "Você ainda não tem cotas",
     "loading": "Lendo seus dados na blockchain…",
     "emptyText": "Quando você investir em uma usina, suas cotas, distribuições e documentos aparecem aqui.",
+    "unread": {
+      "t": "Não conseguimos ler a sua carteira agora",
+      "d": "A blockchain não respondeu. Suas cotas e seus rendimentos continuam registrados nela."
+    },
     "explore": "Explorar usinas",
     "demo": "Ver demonstração",
     "kpi": {
@@ -1138,11 +1142,8 @@ export const pt = {
     "download": "Baixar relatório em PDF",
     "downloading": "Gerando o PDF…",
     "downloaded": "Relatório baixado.",
-    "signIn": "Confirmar sessão e baixar PDF",
-    "signInHint": "Por segurança, o PDF da carteira só é gerado após você assinar a mensagem de login (SIWE), sem custo de gás.",
+    "local": "O PDF é montado no seu aparelho, sem assinatura e sem custo.",
     "demoPdf": "O PDF da demonstração usa dados fictícios e é marcado como tal em todas as páginas.",
-    "errAuth": "Sessão expirada. Confirme a sessão com a carteira e tente de novo.",
-    "errRate": "Muitos pedidos seguidos. Aguarde um minuto.",
     "errGeneric": "Não foi possível gerar o PDF agora. Tente novamente em instantes.",
     "loading": "Lendo a sua carteira…"
   },

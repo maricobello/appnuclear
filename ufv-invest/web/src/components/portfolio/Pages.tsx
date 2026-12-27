@@ -14,7 +14,7 @@ import { KycForm } from "@/components/wallet/KycForm";
 import { InterestDialog } from "@/components/aferi/InterestDialog";
 import { Badge, buttonClass, Card, cx } from "@/components/ui";
 import { usePortfolio, type Tx } from "./data";
-import { RequireWallet } from "./Shell";
+import { ReadingWallet, RequireWallet, UnreadWallet } from "./Shell";
 
 const KIND: Record<Tx["kind"], { sign: 1 | -1 | 0; tone: string }> = {
   aporte: { sign: -1, tone: "text-ink" },
@@ -52,7 +52,7 @@ export function TransactionsPage() {
           ))}
         </div>
         {rows.length === 0 ? (
-          <p className="px-5 py-10 text-center text-[14px] text-muted">{d.loading ? x.loading : x.none}</p>
+          <p className="px-5 py-10 text-center text-[14px] text-muted">{d.loading ? x.loading : d.logsNote === "note2" ? L.pf.unread.t : x.none}</p>
         ) : (
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={x.title}>
             <table className="w-full min-w-[640px] text-[13px]">
@@ -104,7 +104,11 @@ export function DocumentsPage() {
   return (
     <RequireWallet>
       <Title title={x.title} sub={x.sub} />
-      {d.positions.length === 0 ? (
+      {d.unread ? (
+        <UnreadWallet onRetry={d.refetch} />
+      ) : d.positions.length === 0 && d.loading ? (
+        <ReadingWallet text={L.pf.loading} />
+      ) : d.positions.length === 0 ? (
         <Card className="p-8 text-center text-[14px] text-muted">
           {x.empty}{" "}
           <Link href="/usinas" className="font-semibold text-good hover:underline">

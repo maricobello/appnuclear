@@ -159,19 +159,4 @@ describe("PDFs prontos", () => {
     packaged({ [DATA]: JSON.stringify(ANALYSES), [`analises/${await nameOf("resumo")}`]: "PDF resumo" });
     expect(await (await getPdf()).text()).toBe("PDF resumo");
   });
-
-  it("carteira de demonstração também sai do pacote", async () => {
-    const { demoReport } = await import("@/lib/advisor");
-    const { portfolioReportHash, portfolioReportId } = await import("@/lib/report/portfolio");
-    const { getAllAnalyses } = await import("@/lib/analysis");
-    const report = demoReport(await getAllAnalyses());
-    const { hash } = portfolioReportHash(report);
-    const id = portfolioReportId(report, hash);
-    packaged({ [DATA]: JSON.stringify(ANALYSES), [`analises/${id}.pdf`]: "PDF da demonstração" });
-    const { GET } = await import("@/app/api/usinas/carteira/relatorio/route");
-    const res = await GET(new NextRequest("http://localhost/api/usinas/carteira/relatorio?modo=demo"));
-    expect(await res.text()).toBe("PDF da demonstração");
-    expect(res.headers.get("X-Data-Hash")).toBe(hash);
-    expect(res.headers.get("Content-Disposition")).toBe(`attachment; filename="${id}.pdf"`);
-  });
 });

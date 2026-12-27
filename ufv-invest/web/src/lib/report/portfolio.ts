@@ -3,19 +3,20 @@
  * auditoria das usinas: fontes Geist, motor de layout, cabeçalho/rodapé e o JSON canônico anexado
  * com o SHA-256 nos metadados (verificável em /verificar).
  *
- * Determinístico: a data de emissão é `report.asOf`; mesma entrada → mesmos bytes.
+ * Determinístico: a data de emissão é `report.asOf`; mesma entrada → mesmos bytes. É feito no navegador
+ * (components/portfolio/Report.tsx), com os dados que já estão na tela: nada aqui pode depender do servidor.
  */
-import { createHash } from "node:crypto";
-import fontkit from "@pdf-lib/fontkit";
 import { AFRelationship, PDFDocument, type RGB } from "pdf-lib";
+import { sha256, stringToHex } from "viem";
 import { REALIZED_NOTE, RISK_LABEL, shortAddress } from "@/lib/advisor/report";
 import type { Advice, PerformanceBand, PortfolioReport } from "@/lib/advisor/types";
 import { canonicalJson } from "./canonical";
 import { hbars } from "./charts";
 import { STATUS_LABEL } from "./context";
+import { embedFonts, type FontBytes } from "./fonts";
 import { compactDate, displayUrl, fmtBRL, fmtDate, fmtDateTime, fmtNum, fmtPct, fmtPp, shortHash } from "./format";
-import { drawLogo, loadFontBytes } from "./index";
-import { Layout, type Cell, type Fonts, type Run } from "./layout";
+import { Layout, type Cell, type Run } from "./layout";
+import { drawLogo } from "./logo";
 import { C, PAGE } from "./theme";
 
 export const PORTFOLIO_REPORT_TITLE = "Relatório Consultivo de Performance";
@@ -24,12 +25,13 @@ export const PORTFOLIO_ATTACHMENT_NAME = "dados-relatorio-carteira.json";
 export interface RenderPortfolioOptions {
   /** URL pública do site, sem barra final */
   siteUrl: string;
+  fonts: FontBytes;
 }
 
 /** JSON canônico do relatório (o que vai anexado) e o seu SHA-256. */
 export function portfolioReportHash(report: PortfolioReport): { json: string; hash: string } {
   const json = canonicalJson(report);
-  return { json, hash: createHash("sha256").update(json, "utf8").digest("hex") };
+  return { json, hash: sha256(stringToHex(json)).slice(2) };
 }
 
 export function portfolioReportId(report: PortfolioReport, hash: string): string {
@@ -66,14 +68,7 @@ export async function renderPortfolioReport(report: PortfolioReport, opts: Rende
   const demo = report.mode === "demo";
 
   const pdf = await PDFDocument.create();
-  pdf.registerFontkit(fontkit);
-  const fb = await loadFontBytes();
-  const fonts: Fonts = {
-    regular: await pdf.embedFont(fb.regular, { subset: true, features: { tnum: true } }),
-    semibold: await pdf.embedFont(fb.semibold, { subset: true, features: { tnum: true } }),
-    bold: await pdf.embedFont(fb.bold, { subset: true, features: { tnum: true } }),
-    mono: await pdf.embedFont(fb.mono, { subset: true }),
-  };
+  const fonts = await embedFonts(pdf, opts.fonts);
 
   pdf.setTitle(`${PORTFOLIO_REPORT_TITLE} — ${demo ? "carteira de demonstração" : `carteira ${shortAddress(report.holder)}`}`, { showInWindowTitleBar: true });
   pdf.setSubject(

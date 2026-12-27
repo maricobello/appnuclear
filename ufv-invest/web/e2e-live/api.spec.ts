@@ -7,9 +7,8 @@ import { expect, pularSeLimiteCpu, test } from "./support/fixtures";
 
 /**
  * Regressão ao vivo das respostas HTTP (sem navegador): cabeçalhos de segurança, saúde da
- * integração com a BNB Chain, a base de contatos, a impressão digital da análise e o PDF de
- * demonstração. Só GET; cada rota é pedida uma vez por execução (o PDF tem limite de 5 pedidos/min
- * por IP).
+ * integração com a BNB Chain, a base de contatos e a impressão digital da análise. Só GET; cada rota
+ * é pedida uma vez por execução.
  */
 
 const nonce = (csp: string) => /'nonce-([^']+)'/.exec(csp)?.[1] ?? null;
@@ -109,17 +108,4 @@ test("página, arquivo de dados e PDF da usina trazem a mesma impressão digital
   // a análise publicada vence em 30 dias (src/lib/publishedAnalysis.ts): avisa a tempo de republicar
   const dias = Math.floor((Date.now() - Date.parse(analise.generatedAt)) / 86_400_000);
   if (dias >= 15) test.info().annotations.push({ type: "aviso", description: `análise das usinas com ${dias} dias; publique o site de novo antes dos 30` });
-});
-
-test("PDF de demonstração da carteira", async ({ request }) => {
-  const res = await request.get("/api/usinas/carteira/relatorio?modo=demo", { timeout: 90_000 });
-  await pularSeLimiteCpu(res, "PDF de demonstração");
-  expect(res.status(), "HTTP do PDF").toBe(200);
-  expect(res.headers()["content-type"] ?? "").toContain("application/pdf");
-  expect(res.headers()["x-report-mode"], "modo do relatório").toBe("demo");
-  expect(res.headers()["cache-control"] ?? "").toContain("no-store");
-  const pdf = await res.body();
-  expect(pdf.subarray(0, 5).toString("latin1"), "assinatura %PDF-").toBe("%PDF-");
-  expect(pdf.length, "tamanho do PDF").toBeGreaterThan(20_000);
-  expect(pdf.subarray(-1024).toString("latin1"), "PDF completo (marcador %%EOF)").toContain("%%EOF");
 });

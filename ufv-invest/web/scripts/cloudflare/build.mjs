@@ -1,6 +1,6 @@
 /**
- * Monta o pacote da Cloudflare em .open-next/ (`npm run cf:build`): fontes dos PDFs, build do OpenNext e, por
- * último, a análise das usinas.
+ * Monta o pacote da Cloudflare em .open-next/ (`npm run cf:build`): build do OpenNext e, por último, a análise
+ * das usinas.
  *
  * A rede vem do wrangler.jsonc e vale para o build inteiro, mesmo que o ambiente diga outra. O navegador usa a
  * que entra no build, e o servidor, a do wrangler.jsonc: com duas fontes, um site poderia sair com cada metade
@@ -13,7 +13,6 @@ import { redePublicada } from "./rede.mjs";
 const rede = redePublicada();
 console.log(`rede do site: ${rede} (wrangler.jsonc)`);
 for (const [comando, ...args] of [
-  [process.execPath, "scripts/cloudflare/copiar-fontes.mjs"],
   ["npx", "opennextjs-cloudflare", "build"],
   [process.execPath, "scripts/analises/gerar.mjs"],
 ]) {

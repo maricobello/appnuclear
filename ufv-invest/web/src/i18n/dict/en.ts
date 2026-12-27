@@ -936,6 +936,10 @@ export const en: Dict = {
     "empty": "You don’t have any shares yet",
     "loading": "Reading your data on the blockchain…",
     "emptyText": "When you invest in a plant, your shares, distributions and documents will appear here.",
+    "unread": {
+      "t": "We couldn’t read your wallet right now",
+      "d": "The blockchain did not respond. Your shares and earnings are still recorded there."
+    },
     "explore": "Explore plants",
     "demo": "View demo",
     "kpi": {
@@ -1140,11 +1144,8 @@ export const en: Dict = {
     "download": "Download PDF report",
     "downloading": "Generating PDF…",
     "downloaded": "Report downloaded.",
-    "signIn": "Confirm session and download PDF",
-    "signInHint": "For security, the portfolio PDF is only generated after you sign the login message (SIWE), with no gas fee.",
+    "local": "The PDF is put together on your device, with no signature and no cost.",
     "demoPdf": "The demo PDF uses sample data and is marked as such on every page.",
-    "errAuth": "Session expired. Confirm the session with your wallet and try again.",
-    "errRate": "Too many requests. Please wait a minute.",
     "errGeneric": "Could not generate the PDF right now. Please try again shortly.",
     "loading": "Reading your wallet…"
   },

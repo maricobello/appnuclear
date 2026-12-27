@@ -16,16 +16,14 @@ import path from "node:path";
 import { createJiti } from "jiti";
 
 const root = path.resolve(import.meta.dirname, "../..");
-process.chdir(root); // as fontes do PDF são lidas a partir de process.cwd()
+process.chdir(root); // as fontes dos PDFs são lidas a partir de process.cwd()
 const jiti = createJiti(import.meta.url, {
   alias: { "@": path.join(root, "src"), "server-only": path.join(root, "scripts/stubs/server-only.mjs") },
 });
 const { plants } = await jiti.import("@/data/plants");
 const { computeAnalysis } = await jiti.import("@/lib/analysis");
-const { demoReport } = await jiti.import("@/lib/advisor");
 const { PUBLISHED_DATA, PUBLISHED_DIR, PUBLISHED_SOURCES, usableAnswers } = await jiti.import("@/lib/publishedAnalysis");
 const { defaultReportId, renderAuditReport } = await jiti.import("@/lib/report");
-const { renderPortfolioReport } = await jiti.import("@/lib/report/portfolio");
 const { getMarketRates } = await jiti.import("@/lib/sources");
 const { siteUrl } = await jiti.import("@/lib/web3/chains");
 
@@ -66,8 +64,6 @@ for (const a of analises) {
   for (const variant of ["resumo", "completo"]) gravar(`${reportId}-${variant}.pdf`, await renderAuditReport(a, { siteUrl, reportId, now, variant }));
   console.log(`  ${a.plant.slug.padEnd(24)} P50 ${Math.round(a.generation.annualP50MWh)} MWh · TIR ${a.finance.irrNominalPct.toFixed(1)}% · ${a.dataHash.slice(0, 12)}`);
 }
-const demo = await renderPortfolioReport(demoReport(analises), { siteUrl });
-gravar(`${demo.reportId}.pdf`, demo.bytes);
 
 /** Fontes que não responderam agora e o que entrou no lugar (o juro real é sempre a constante de defaults.ts) */
 const faltas = new Map();
@@ -84,4 +80,4 @@ if (faltas.size > 0) {
   const lista = [...faltas].map(([id, troca]) => `${id} (${troca})`).join(", ");
   console.log(`${process.env.GITHUB_ACTIONS ? "::warning title=análise publicada::" : "atenção: "}fontes sem resposta agora: ${lista}`);
 }
-console.log(`análise publicada: ${analises.length} usinas, ${analises.length * 2 + 1} PDFs e ${saved.size} respostas das fontes (${(bytes / 1e6).toFixed(1)} MB) em ${path.relative(root, dir)}`);
+console.log(`análise publicada: ${analises.length} usinas, ${analises.length * 2} PDFs e ${saved.size} respostas das fontes (${(bytes / 1e6).toFixed(1)} MB) em ${path.relative(root, dir)}`);

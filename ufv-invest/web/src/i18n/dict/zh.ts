@@ -936,6 +936,10 @@ export const zh: Dict = {
     "empty": "您还没有份额",
     "loading": "正在从区块链读取您的数据…",
     "emptyText": "投资电站后，您的份额、分配和文件将显示在这里。",
+    "unread": {
+      "t": "暂时无法读取您的钱包",
+      "d": "区块链没有响应。您的份额和收益仍记录在链上。"
+    },
     "explore": "浏览电站",
     "demo": "查看演示",
     "kpi": {
@@ -1140,11 +1144,8 @@ export const zh: Dict = {
     "download": "下载 PDF 报告",
     "downloading": "正在生成 PDF…",
     "downloaded": "报告已下载。",
-    "signIn": "确认会话并下载 PDF",
-    "signInHint": "为了安全，只有在您签署登录消息（SIWE）后才会生成投资组合 PDF，无需 Gas 费用。",
+    "local": "PDF 在您的设备上生成，无需签名，也不收费。",
     "demoPdf": "演示 PDF 使用示例数据，并在每一页上标注。",
-    "errAuth": "会话已过期。请用钱包确认会话后重试。",
-    "errRate": "请求过多，请稍候一分钟。",
     "errGeneric": "暂时无法生成 PDF，请稍后再试。",
     "loading": "正在读取您的钱包…"
   },

@@ -936,6 +936,10 @@ export const fr: Dict = {
     "empty": "Vous n’avez pas encore de parts",
     "loading": "Lecture de vos données sur la blockchain…",
     "emptyText": "Lorsque vous investirez dans une centrale, vos parts, distributions et documents apparaîtront ici.",
+    "unread": {
+      "t": "Nous n’avons pas pu lire votre portefeuille",
+      "d": "La blockchain n’a pas répondu. Vos parts et vos revenus y restent enregistrés."
+    },
     "explore": "Explorer les centrales",
     "demo": "Voir la démo",
     "kpi": {
@@ -1140,11 +1144,8 @@ export const fr: Dict = {
     "download": "Télécharger le rapport PDF",
     "downloading": "Génération du PDF…",
     "downloaded": "Rapport téléchargé.",
-    "signIn": "Confirmer la session et télécharger le PDF",
-    "signInHint": "Par sécurité, le PDF du portefeuille n’est généré qu’après la signature du message de connexion (SIWE), sans frais de gaz.",
+    "local": "Le PDF est créé sur votre appareil, sans signature et sans frais.",
     "demoPdf": "Le PDF de démonstration utilise des données fictives, signalées sur chaque page.",
-    "errAuth": "Session expirée. Confirmez la session avec votre portefeuille et réessayez.",
-    "errRate": "Trop de demandes. Patientez une minute.",
     "errGeneric": "Impossible de générer le PDF pour le moment. Réessayez dans un instant.",
     "loading": "Lecture de votre portefeuille…"
   },

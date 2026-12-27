@@ -1,12 +1,10 @@
 /**
  * Relatório de Auditoria Técnica e Econômica (PDF) de uma usina — uso no servidor.
  *
- * Fontes Geist (OFL) lidas de `src/lib/report/fonts` via `process.cwd()`; incluir esse diretório
- * no `outputFileTracingIncludes` do Next.js para o deploy na Vercel.
+ * As fontes estão em `./fonts`; aqui fica só a leitura delas no servidor.
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import fontkit from "@pdf-lib/fontkit";
 import { AFRelationship, PDFDocument } from "pdf-lib";
 import QRCode from "qrcode";
 import { packagedFile } from "@/lib/packagedFile";
@@ -14,8 +12,10 @@ import type { OnChainState, PlantAnalysis } from "@/lib/types";
 import { plantContracts } from "@/lib/web3/deployments";
 import { canonicalAnalysisJson } from "./canonical";
 import type { ReportContext, ReportVariant } from "./context";
+import { embedFonts, FONTS_DIR, readFonts, type FontBytes } from "./fonts";
 import { compactDate, fmtDateTime, shortHash } from "./format";
-import { Layout, type Fonts } from "./layout";
+import { Layout } from "./layout";
+import { drawLogo } from "./logo";
 import { renderCover } from "./sections/cover";
 import { renderLocation } from "./sections/location";
 import { renderResource } from "./sections/resource";
@@ -55,57 +55,30 @@ export function parseReportVariant(v: string | null | undefined): ReportVariant 
   return /^complet[ao]$/i.test((v ?? "").trim()) ? "completo" : "resumo";
 }
 
-// caminhos literais (escopo estático) para o rastreamento de arquivos do Next/Turbopack incluir
-// só a pasta de fontes no deploy — ver outputFileTracingIncludes em next.config.ts
-const FONT_FILES = {
-  regular: "Geist-Regular.ttf",
-  semibold: "Geist-SemiBold.ttf",
-  bold: "Geist-Bold.ttf",
-  mono: "GeistMono-Regular.ttf",
-} as const;
-
-type FontBytes = Record<keyof typeof FONT_FILES, Uint8Array>;
-let fontBytesPromise: Promise<FontBytes> | null = null;
+let fontBytes: Promise<FontBytes> | null = null;
 
 /**
- * Lê uma fonte do disco (Vercel/Node). Na Cloudflare Workers (OpenNext) não há sistema de arquivos:
- * as fontes são copiadas para public/report-fonts no `npm run cf:build` e vão no pacote.
+ * Lê uma fonte do disco (Vercel/Node). Na Cloudflare Workers (OpenNext) não há sistema de arquivos: ela vem
+ * do pacote. O caminho literal (escopo estático) faz o rastreamento do Next/Turbopack incluir só a pasta de
+ * fontes no deploy; ver outputFileTracingIncludes em next.config.ts.
  */
-async function readFont(dir: string, file: string): Promise<Uint8Array> {
+async function readFont(file: string): Promise<Uint8Array> {
+  const dir = path.join(process.cwd(), "public/report-fonts");
   try {
     return new Uint8Array(await readFile(path.join(/*turbopackIgnore: true*/ dir, file)));
   } catch (err) {
-    const res = await packagedFile(`report-fonts/${file}`);
+    const res = await packagedFile(`${FONTS_DIR}/${file}`);
     if (!res) throw err;
     return new Uint8Array(await res.arrayBuffer());
   }
 }
 
 export function loadFontBytes(): Promise<FontBytes> {
-  if (!fontBytesPromise) {
-    const dir = path.join(process.cwd(), "src/lib/report/fonts");
-    fontBytesPromise = Promise.all(
-      (Object.keys(FONT_FILES) as (keyof typeof FONT_FILES)[]).map(async (k) => [k, await readFont(dir, FONT_FILES[k])] as const),
-    )
-      .then((entries) => Object.fromEntries(entries) as FontBytes)
-      .catch((err) => {
-        fontBytesPromise = null;
-        throw err;
-      });
-  }
-  return fontBytesPromise;
-}
-
-/** Embute as fontes Geist do relatório num PDF (reutilizado pelo Prontuário Econômico-Financeiro). */
-export async function embedReportFonts(pdf: PDFDocument): Promise<Fonts> {
-  pdf.registerFontkit(fontkit);
-  const bytes = await loadFontBytes();
-  return {
-    regular: await pdf.embedFont(bytes.regular, { subset: true, features: { tnum: true } }),
-    semibold: await pdf.embedFont(bytes.semibold, { subset: true, features: { tnum: true } }),
-    bold: await pdf.embedFont(bytes.bold, { subset: true, features: { tnum: true } }),
-    mono: await pdf.embedFont(bytes.mono, { subset: true }),
-  };
+  fontBytes ??= readFonts(readFont).catch((err) => {
+    fontBytes = null;
+    throw err;
+  });
+  return fontBytes;
 }
 
 export function defaultReportId(analysis: PlantAnalysis, now: Date): string {
@@ -127,7 +100,7 @@ export async function renderAuditReport(
   const plantUrl = `${siteUrl}/usinas/${plant.slug}`;
 
   const pdf = await PDFDocument.create();
-  const fonts = await embedReportFonts(pdf);
+  const fonts = await embedFonts(pdf, await loadFontBytes());
 
   // ── metadados ──
   const title = `Relatório de Auditoria — ${plant.name}`;
@@ -253,16 +226,4 @@ function drawChrome(ctx: ReportContext): void {
       l.chip("PROJETO ILUSTRATIVO", PAGE.width - PAGE.marginX - pw - 8, fy + 5.2, C.amberDark, C.amberSoft, 5.8, "right", 0);
     }
   });
-}
-
-/** Marca "Aferi Capital" com um sol estilizado */
-export function drawLogo(l: Layout, x: number, cy: number): void {
-  // marca Aferi Capital: "A" geométrico (traços) com folha verde
-  const h = 10;
-  l.line(x + 1, cy + h / 2, x + 5.5, cy - h / 2, { color: C.white, width: 2.2, round: true });
-  l.line(x + 5.5, cy - h / 2, x + 10, cy + h / 2, { color: C.white, width: 2.2, round: true });
-  l.circle(x + 9.5, cy + 1.2, 2.6, { fill: C.green });
-  l.text("Aferi", x + 15, cy + 3.4, { font: "bold", size: 9.6, color: C.white });
-  const w = l.textWidth("Aferi", "bold", 9.6);
-  l.text(" Capital", x + 15 + w, cy + 3.4, { font: "semibold", size: 9.6, color: C.green });
 }

@@ -1,10 +1,10 @@
 /**
  * Relatório Consultivo de Performance da carteira (assessor automatizado).
- * Módulos puros, seguros para cliente e servidor; a leitura on-chain fica em `./onchain` (servidor).
+ * Módulos puros, seguros para cliente e servidor; a leitura on-chain é da página (components/portfolio/data).
  */
 export * from "./types";
 export { advisorMarketFrom, advisorPlantFromAnalysis, satelliteGenerationCheck } from "./plant";
-export { demoPortfolio, demoAsOf, demoReport, DEMO_PLAN } from "./demo";
+export { demoPortfolio, demoAsOf, DEMO_PLAN } from "./demo";
 export {
   BAND_LABEL,
   DEMO_DISCLAIMER,
