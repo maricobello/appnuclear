@@ -55,7 +55,7 @@ export function LangSwitcher() {
         )}
       >
         <Flag code={LOCALE_INFO[locale].flag} />
-        <ChevronDown className="size-3" aria-hidden />
+        <ChevronDown className="size-3 max-sm:hidden" aria-hidden />
       </button>
       {open && (
         <ul role="listbox" aria-label={d.common.language} className="absolute right-0 z-50 mt-2 w-44 rounded-xl border border-line-strong bg-surface p-1.5 shadow-pop">

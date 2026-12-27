@@ -64,8 +64,8 @@ export function AccountButton() {
             setModal(true);
           }}
         >
-          <Wallet className="size-4" /> <span className="hidden sm:inline">{w.connect}</span>
-          <span className="sm:hidden max-[399px]:sr-only">{w.connectShort}</span>
+          <Wallet className="size-4" /> <span className="max-sm:hidden lg:max-xl:hidden">{w.connect}</span>
+          <span className="max-[399px]:sr-only sm:max-lg:hidden xl:hidden">{w.connectShort}</span>
         </button>
         <WalletModal open={modal} onClose={() => setModal(false)} />
       </>
@@ -76,10 +76,12 @@ export function AccountButton() {
 
   return (
     <div className="relative" ref={ref}>
-      <button className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition hover:bg-surface-2" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-haspopup="menu">
-        <span className="flex size-8 items-center justify-center rounded-full bg-brand-soft text-[12px] font-semibold text-brand ring-1 ring-brand/25">{profile.initials || "?"}</span>
-        <span className="hidden max-w-[150px] truncate text-[13px] font-medium text-ink sm:block">{profile.label}</span>
-        {wrongChain ? <AlertTriangle className="size-4 text-warning" aria-label={w.wrongNet} /> : <ChevronDown className="size-4 text-muted" />}
+      <button className="flex items-center gap-2 rounded-full p-1 transition hover:bg-surface-2 sm:pr-2" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-haspopup="menu">
+        <span className={cx("flex size-8 items-center justify-center rounded-full text-[12px] font-semibold ring-1", wrongChain ? "bg-warning/10 text-warning ring-warning/40" : "bg-brand-soft text-brand ring-brand/25")}>
+          {wrongChain ? <AlertTriangle className="size-4" aria-label={w.wrongNet} /> : profile.initials || "?"}
+        </span>
+        <span className="max-w-[150px] truncate text-[13px] font-medium text-ink max-sm:sr-only lg:max-xl:sr-only">{profile.label}</span>
+        <ChevronDown className="size-4 text-muted max-sm:hidden" />
       </button>
       {menu && (
         <div role="menu" className="absolute right-0 z-50 mt-2 w-72 rounded-xl border border-line bg-surface p-2 shadow-pop">

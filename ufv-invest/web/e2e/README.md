@@ -95,6 +95,8 @@ o tempo com `evm_increaseTime`, para a interface calcular prazos como os contrat
 | `admin.spec.ts`       | (b) admin aceita a administração dos 13 contratos após o prazo de 2 dias, encerra a oferta que atingiu a meta, entrega as cotas (settle) e distribui rendimentos (aprovação + distribuição)                                                                  |
 | `rendimentos.spec.ts` | (c) investidor com cotas entregues e rendimento distribuído resgata pelo portfólio e recebe o USDT                                                                                                                                                         |
 | `publicas.spec.ts`    | (d) 12 páginas públicas em 360 px e 1280 px: HTTP < 400, sem erro de console/exceção/hidratação, sem rolagem horizontal; e regressão do vazamento de estado da carteira entre requisições no SSR                                                            |
+| `captacao.spec.ts`    | (e) o formulário de interesse: protocolo, confirmação, repetição e exclusão do contato                                                                                                                                                                        |
+| `relatorio.spec.ts`   | (f) o relatório da carteira em PDF, feito no navegador: com a posição lida da chain, na demonstração e com a rede caindo no meio; e a carteira que não pôde ser lida nunca aparece como vazia                                                                       |
 
 Os localizadores usam papel/rótulo acessível (`getByRole`, `getByLabel`) e os resultados são
 conferidos **também na chain** (`support/chain.ts`), não só na tela. As contas de investidor
@@ -115,8 +117,9 @@ uma carteira nova e eles rodam um de cada vez.
 
 | Arquivo | Cenário |
 | --- | --- |
-| `torneira.spec.ts` | (e) a carteira de teste criada no navegador, a torneira (gás, USDT de teste e cadastro numa ação só) e a compra de cotas de uma usina, do zero ao recibo |
-| `token.spec.ts` | (f) a página do token AFERI: fechada sem o link de acesso; comprar, ver para onde o dinheiro vai e desistir com tudo de volta; receber os tokens, o bônus pago pela energia e resgatar uma parte; nenhuma promessa de ganho no texto |
+| `torneira.spec.ts` | (g) a carteira de teste criada no navegador, a torneira (gás, USDT de teste e cadastro numa ação só) e a compra de cotas de uma usina, do zero ao recibo |
+| `token.spec.ts` | (h) a página do token AFERI: fechada sem o link de acesso; comprar, ver para onde o dinheiro vai e desistir com tudo de volta; receber os tokens, o bônus pago pela energia e resgatar uma parte; nenhuma promessa de ganho no texto |
+| `cabecalho.spec.ts` | (i) o cabeçalho cabe em qualquer tela, de 320 a 1280 px, nos 7 idiomas e com a carteira conectada; no celular, a busca fica dentro do menu |
 
 ## CI
 
