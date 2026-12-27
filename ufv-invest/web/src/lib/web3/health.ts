@@ -1,11 +1,11 @@
 import "server-only";
 import { createPublicClient, type Address, type PublicClient, type Transport } from "viem";
-import { bsc, bscTestnet } from "viem/chains";
 import { plants } from "@/data/plants";
 import pkg from "../../../package.json";
-import { MULTICALL3_ADDRESS, RPC_URLS, TARGET_CHAIN_ID, type SupportedChainId } from "./chains";
+import { chainName, IS_AFERI_TESTNET, MULTICALL3_ADDRESS, RPC_URLS, TARGET_CHAIN_ID, type SupportedChainId } from "./chains";
 import { allContracts, deploymentsSource, rawDeployments } from "./deployments";
 import { validateDeployments } from "./deploymentsSchema";
+import { targetChain } from "./network";
 import { RELAYER_LOW_BALANCE_WEI, relayerInfo, type RelayerInfo } from "./relayer";
 import { rpcHttp } from "./rpc";
 
@@ -54,8 +54,8 @@ export type HealthDeps = {
   deployments?: unknown;
 };
 
-/** atraso máximo aceitável do último bloco (BSC produz blocos a cada < 3 s) */
-export const MAX_BLOCK_LAG_S = 60;
+/** atraso máximo aceitável do último bloco (a BSC produz um a cada < 3 s; a rede da Aferi, só quando há transação) */
+export const MAX_BLOCK_LAG_S = IS_AFERI_TESTNET ? Infinity : 60;
 
 export function redactRpcUrl(u: string): string {
   try {
@@ -89,12 +89,11 @@ function shortError(e: unknown): string {
 
 export async function checkHealth(deps: HealthDeps = {}): Promise<HealthReport> {
   const chainId = TARGET_CHAIN_ID;
-  const chain = chainId === 56 ? bsc : bscTestnet;
   const urls = deps.urls ?? RPC_URLS[chainId];
   const timeoutMs = deps.timeoutMs ?? 3_000;
   const now = deps.now ?? (() => Date.now());
   const transportFor = deps.transportFor ?? ((u: string) => rpcHttp(u, { timeoutMs, batch: true }));
-  const clientFor = (u: string) => createPublicClient({ chain, transport: transportFor(u) }) as PublicClient;
+  const clientFor = (u: string) => createPublicClient({ chain: targetChain, transport: transportFor(u) }) as PublicClient;
   const problems: string[] = [];
 
   // ─── RPCs (em paralelo) ───────────────────────────────────────────────────────────────────
@@ -132,7 +131,7 @@ export async function checkHealth(deps: HealthDeps = {}): Promise<HealthReport> 
 
   // ─── deployments.json ─────────────────────────────────────────────────────────────────────
   const raw = deps.deployments ?? rawDeployments();
-  const validation = validateDeployments(raw, openOfferingSlugs());
+  const validation = validateDeployments(raw, openOfferingSlugs(), plants.map((p) => p.slug));
   if (!validation.ok) problems.push(...validation.issues.map((i) => `deployments.json: ${i}`));
   const contractsList = deps.contracts ?? allContracts(chainId);
   const deployed = contractsList.length > 0;
@@ -152,7 +151,7 @@ export async function checkHealth(deps: HealthDeps = {}): Promise<HealthReport> 
   const contracts: ContractCheck[] = contractsList.map((c, i) => ({ ...c, hasCode: codes[i] }));
   for (const c of contracts) if (c.hasCode === false) problems.push(`contrato sem bytecode: ${c.name} (${c.address})`);
 
-  // ─── relayer de KYC (só testnet) ──────────────────────────────────────────────────────────
+  // ─── relayer de KYC (só na BSC testnet) ────────────────────────────────────────────────────────
   let relayer: HealthReport["relayer"] = { enabled: false, applicable: false };
   if (chainId === 97) {
     try {
@@ -174,7 +173,7 @@ export async function checkHealth(deps: HealthDeps = {}): Promise<HealthReport> 
     problems,
     network: {
       chainId,
-      name: chain.name,
+      name: chainName,
       deployed,
       deploymentsSource,
       deploymentsValid: validation.ok,

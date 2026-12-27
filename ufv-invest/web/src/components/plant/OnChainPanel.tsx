@@ -116,7 +116,7 @@ export function OnChainPanel({ slug, dataHash }: { slug: string; dataHash: strin
           [oc.registry, c.identityRegistry],
         ].map(([k, a]) =>
           a ? (
-            <a key={k} href={explorerUrl("address", a, c.chainId)} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2 hover:border-line-strong">
+            <a key={k} href={explorerUrl("address", a)} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2 hover:border-line-strong">
               <span className="text-muted">{k}</span>
               <span className="inline-flex items-center gap-1 font-mono text-[12px] text-ink-2">
                 {shortAddr(a, 6)} <ExternalLink className="size-3" aria-hidden />

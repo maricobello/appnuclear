@@ -80,7 +80,7 @@ function cover(l: Layout, d: ProntuarioData): void {
   l.y += 14;
   l.text("Plataforma Aferi Capital", x, l.y + 22, { font: "bold", size: 22, color: C.navy });
   l.y += 30;
-  l.text("Cotas tokenizadas de usinas solares fotovoltaicas · liquidação na BNB Chain", x, l.y + 9, { size: 9.5, color: C.muted });
+  l.text("Cotas tokenizadas de usinas solares fotovoltaicas · liquidação em USDT", x, l.y + 9, { size: 9.5, color: C.muted });
   l.y += 20;
 
   // ficha de identificação

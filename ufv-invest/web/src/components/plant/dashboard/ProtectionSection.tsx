@@ -87,7 +87,7 @@ export async function ProtectionSection({ a, index, contracts }: { a: PlantAnaly
             <OnChainPanel slug={a.plant.slug} dataHash={a.dataHash} />
           </div>
           {contracts && (
-            <a href={explorerUrl("token", contracts.token, contracts.chainId)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-good hover:underline">
+            <a href={explorerUrl("token", contracts.token)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-good hover:underline">
               {x.explorer} <ExternalLink className="size-3.5" aria-hidden />
             </a>
           )}

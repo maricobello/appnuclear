@@ -1,6 +1,7 @@
 import type { PDFImage } from "pdf-lib";
 import type { OnChainState, PlantAnalysis, Provenance } from "@/lib/types";
 import type { Layout } from "./layout";
+import { chainName, TARGET_CHAIN_ID } from "@/lib/web3/chains";
 
 /** "resumo" = até 4 páginas para o investidor (padrão); "completo" = relatório técnico integral */
 export type ReportVariant = "resumo" | "completo";
@@ -46,22 +47,7 @@ export const OFFERING_STATE_LABEL: Record<string, string> = {
   cancelled: "Cancelada",
 };
 
-export function chainLabel(chainId: number): string {
-  if (chainId === 56) return "BNB Smart Chain — mainnet (chainId 56)";
-  if (chainId === 97) return "BNB Smart Chain — testnet (chainId 97)";
-  return `Rede chainId ${chainId}`;
-}
-
-export function explorerBase(chainId: number): string | null {
-  if (chainId === 56) return "https://bscscan.com";
-  if (chainId === 97) return "https://testnet.bscscan.com";
-  return null;
-}
-
-export function addressUrl(chainId: number, address: string): string | null {
-  const base = explorerBase(chainId);
-  return base ? `${base}/address/${address}` : null;
-}
+export const chainLabel = `${chainName} (chainId ${TARGET_CHAIN_ID})`;
 
 /** Todas as procedências da análise, sem duplicatas (por id + url), na ordem de aparição. */
 export function allProvenance(a: PlantAnalysis): Provenance[] {

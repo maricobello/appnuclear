@@ -6,6 +6,7 @@
  */
 import { createHash } from "node:crypto";
 import type { OnChainState, PlantAnalysis } from "@/lib/types";
+import { NETWORKS, type SupportedChainId } from "@/lib/web3/chains";
 import { canonicalJson } from "@/lib/report/canonical";
 import {
   aggressivenessLadder,
@@ -106,7 +107,7 @@ export interface ProntuarioData {
   issuedAt: string;
   modelVersion: string;
   siteUrl: string;
-  network: { chainId: number; name: string; deployed: boolean };
+  network: { chainId: SupportedChainId; name: string; deployed: boolean };
   market: { selicPct: number; cdiPct: number; cdiRefPct: number; ipcaLPPct: number; realPct: number; usdtBrl: number; discountRatePct: number };
   provenance: { live: number; total: number };
   limits: Limits;
@@ -137,7 +138,7 @@ export interface ProntuarioData {
 export interface BuildOptions {
   siteUrl: string;
   now?: Date;
-  chainId: number;
+  chainId: SupportedChainId;
   deployed: boolean;
   onChain?: Record<string, OnChainState | null>;
   review?: ReviewItem[];
@@ -413,7 +414,7 @@ export function buildProntuarioData(analyses: PlantAnalysis[], opts: BuildOption
     issuedAt: now.toISOString(),
     modelVersion: MODEL_VERSION,
     siteUrl: opts.siteUrl,
-    network: { chainId: opts.chainId, name: opts.chainId === 56 ? "BNB Smart Chain" : "BNB Smart Chain Testnet", deployed: opts.deployed },
+    network: { chainId: opts.chainId, name: NETWORKS[opts.chainId].name, deployed: opts.deployed },
     market: {
       selicPct: market.selicPct,
       cdiPct: market.cdiPct,

@@ -7,7 +7,7 @@ import { Menu, Search, X } from "lucide-react";
 import { Logo } from "./Logo";
 import { AccountButton } from "./wallet/AccountButton";
 import { buttonClass, cx, Container } from "./ui";
-import { TARGET_CHAIN_ID } from "@/lib/web3/chains";
+import { IS_AFERI_TESTNET, IS_TESTNET } from "@/lib/web3/chains";
 import { useT } from "@/i18n/client";
 import { LangSwitcher } from "./i18n/LangSwitcher";
 
@@ -55,7 +55,8 @@ function SearchBox({ onDone }: { onDone: () => void }) {
 export function Header() {
   const path = usePathname();
   const { d } = useT();
-  const nav = NAV.map(([href, k]) => ({ href, label: d.nav[k] }));
+  const nav: { href: string; label: string }[] = NAV.map(([href, k]) => ({ href, label: d.nav[k] }));
+  if (IS_AFERI_TESTNET) nav.push({ href: "/torneira", label: d.ix.s.faucet.t });
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState(false);
   const active = (href: string) => (href === "/" ? path === "/" : path?.startsWith(href));
@@ -67,7 +68,7 @@ export function Header() {
           <Link href="/" className="rounded-md">
             <Logo />
           </Link>
-          {TARGET_CHAIN_ID === 97 && (
+          {IS_TESTNET && (
             <span title={d.common.testnetTitle} className="hidden rounded-md border border-warning/30 bg-warning/[0.07] px-1.5 py-0.5 text-[11px] font-medium text-warning sm:inline">
               {d.common.testnet}
             </span>

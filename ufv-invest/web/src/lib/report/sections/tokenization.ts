@@ -1,5 +1,6 @@
 import type { ReportContext } from "../context";
-import { OFFERING_STATE_LABEL, addressUrl, chainLabel } from "../context";
+import { OFFERING_STATE_LABEL, chainLabel } from "../context";
+import { chainName, explorerUrl } from "@/lib/web3/chains";
 import { fmtBRL, fmtBRLCompact, fmtDate, fmtDateTime, fmtNum, fmtPct, truncateMiddle } from "../format";
 import type { Cell } from "../layout";
 import { Layout } from "../layout";
@@ -25,19 +26,18 @@ export function renderTokenization(ctx: ReportContext): void {
   const { l, a } = ctx;
   const t = a.plant.token;
   const oc = ctx.onChain;
-  const chainId = oc?.chainId ?? t.chainId;
   const tokenAddr = oc?.tokenAddress ?? t.tokenAddress;
   const offeringAddr = oc?.offeringAddress ?? t.offeringAddress;
   l.sectionTitle(7, "Tokenização e transparência on-chain", {
     minSpace: 220,
-    lead: "Cada cota é um token indivisível na BNB Smart Chain; oferta, emissão, distribuição de receita e documentos são verificáveis publicamente.",
+    lead: `Cada cota é um token indivisível na ${chainName}; oferta, emissão, distribuição de receita e documentos são verificáveis publicamente.`,
   });
 
   const fx = a.market.usdtBrl;
   l.definitionGrid(
     [
       { label: "Token", value: `${t.name} (${t.symbol})` },
-      { label: "Rede", value: chainLabel(chainId) },
+      { label: "Rede", value: chainLabel },
       { label: "Padrão", value: "ERC-20 (BEP-20), 0 casas decimais: 1 token = 1 cota" },
       { label: "Total de cotas", value: `${fmtNum(t.totalCotas, 0)} cotas` },
       { label: "Preço da cota", value: `${fmtBRL(t.cotaPriceBRL)} · ${fmtNum(t.cotaPriceUSDT, 2)} USDT` },
@@ -55,11 +55,10 @@ export function renderTokenization(ctx: ReportContext): void {
   // ── contratos ──
   l.subTitle("Contratos inteligentes", { minSpace: 80 });
   const contractRow = (label: string, addr: string | undefined, role: string): Cell[] => {
-    const url = addr ? addressUrl(chainId, addr) : null;
     return [
       { text: label, font: "semibold" },
       addr ? { text: addr, font: "mono", size: 7 } : { text: "A definir (contrato ainda não implantado)", color: C.muted },
-      url ? { text: "BscScan ↗", color: C.sky, link: url, font: "semibold" } : { text: "—", color: C.muted },
+      addr ? { text: "Explorador ↗", color: C.sky, link: explorerUrl("address", addr), font: "semibold" } : { text: "—", color: C.muted },
       { text: role, color: C.muted },
     ];
   };
@@ -137,7 +136,7 @@ export function renderTokenization(ctx: ReportContext): void {
     l.callout(
       [
         tokenAddr
-          ? "Estado on-chain não consultado nesta emissão. Consulte o contrato na BscScan pelos links acima ou a página da usina para os valores atualizados de cotas vendidas e captação."
+          ? "Estado on-chain não consultado nesta emissão. Consulte o contrato no explorador pelos links acima ou a página da usina para os valores atualizados de cotas vendidas e captação."
           : "Os contratos desta usina ainda não foram implantados. Após o deploy, o estado da oferta (cotas vendidas, captação, documentos registrados) passa a constar deste relatório.",
       ],
       { accent: C.subtle, size: 8, after: 8 },

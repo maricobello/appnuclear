@@ -38,7 +38,7 @@ export const en: Dict = {
       },
       "chain": {
         "t": "Rules in public contracts",
-        "d": "Fundraising, custody and distributions follow contracts on BNB Chain, with no private key on the server."
+        "d": "Fundraising, custody and distributions follow contracts on the blockchain, with no private key on the server."
       },
       "report": {
         "t": "Reports with SHA-256",
@@ -246,7 +246,7 @@ export const en: Dict = {
       "crm": "Organizes replies to contacts.",
       "kycName": "Verification provider",
       "kyc": "Checks your name and document.",
-      "chainName": "BNB Chain network",
+      "chainName": "Blockchain network",
       "chain": "The network’s public servers receive your IP and, with a wallet connected, its address."
     },
     "rights": {
@@ -261,6 +261,218 @@ export const en: Dict = {
       "dpo": "Data protection officer"
     }
   },
+  "rede": {
+    "title": "Test money",
+    "lead": "Get test gas and USDT to try the purchase from start to finish. Nothing here is worth real money.",
+    "how": {
+      "t": "How this network works",
+      "a": "It is Aferi’s own network, for testing only, with the same contracts planned for launch.",
+      "b": "Time runs faster: each day stands for about a month of plant operation.",
+      "c": "A robot simulates buyers and energy sales. Those movements are not from people.",
+      "d": "Every three or four weeks the network restarts and balances go back to the start.",
+      "e": "After a restart, MetaMask may reject transactions. To fix it: Settings, Advanced, Clear activity tab data."
+    },
+    "since": "This network has been running since {d}.",
+    "net": {
+      "t": "Network details",
+      "d": "Using MetaMask, Rabby or another wallet? When you connect, the site asks to add the network. To add it by hand:",
+      "name": "Network name",
+      "rpc": "RPC URL",
+      "id": "Chain ID",
+      "symbol": "Gas coin",
+      "explorer": "Explorer"
+    }
+  },
+  "fau": {
+    "get": "Get test money",
+    "getting": "Sending…",
+    "gives": "In one click, your wallet gets:",
+    "done": "Done. Your wallet received:",
+    "item": {
+      "gas": "{g} for network fees",
+      "tusdt": "10,000 test USDT",
+      "cadastro": "Wallet registration, with no personal data"
+    },
+    "balance": "Balance of this wallet",
+    "registered": "Wallet registered",
+    "notRegistered": "Wallet not registered yet",
+    "tx": "view transaction",
+    "err": {
+      "wallet": "This wallet already received test money. It can ask again on {d}.",
+      "ip": "Too many requests from your connection. Try again on {d}.",
+      "day": "Today’s test money has run out. It returns on {d}.",
+      "down": "The test network did not respond. Try again shortly."
+    },
+    "plants": "Choose a plant",
+    "explorer": "Open the network explorer",
+    "connect": "Connect a wallet to start. If you don’t have one, create a test wallet on the spot.",
+    "wallet": {
+      "t": "Test wallet",
+      "d": "Created on the spot in this browser, nothing to install.",
+      "warn": "The test wallet signs without asking for confirmation and only works on this network. Never send real money to it."
+    }
+  },
+  "ix": {
+    "s": {
+      "faucet": {
+        "t": "Test money",
+        "d": "Get test gas and USDT. The wallet registration comes with it.",
+        "why": "It replaces the identity check, which will be mandatory at launch. No one needs to send documents here."
+      },
+      "connect": {
+        "t": "Connect wallet",
+        "d": "Pick your wallet (Binance Wallet, MetaMask, Rabby…). The site only reads your public address.",
+        "why": "Your shares stay in your wallet: Aferi never has access to your keys."
+      },
+      "network": {
+        "t": "Wallet network",
+        "d": "Your wallet must be on {c}. We switch it in one click.",
+        "why": "The contracts only exist on this network: signing elsewhere would fail or send funds to the wrong place."
+      },
+      "siwe": {
+        "t": "Sign-in by signature",
+        "d": "Sign a text message (SIWE). It is not a transaction and moves no funds.",
+        "why": "It proves the wallet is yours before you send personal data."
+      },
+      "kyc": {
+        "t": "Identity check",
+        "d": "Name, ID and email. Once approved, your wallet joins the investor registry.",
+        "why": "Legal requirement (anti-money laundering): only verified wallets receive shares."
+      },
+      "amount": {
+        "t": "Investment amount",
+        "d": "Choose how many shares you want and see the projected return.",
+        "why": "You see the USDT total and the BRL equivalent before signing anything."
+      },
+      "approve": {
+        "t": "Authorize USDT",
+        "d": "Lets the offering contract use exactly the investment amount.",
+        "why": "The token standard (ERC-20) requires this authorization; we never ask for unlimited approval."
+      },
+      "commit": {
+        "t": "Confirm investment",
+        "d": "Sends the USDT into the contract’s custody and reserves your shares.",
+        "why": "The money stays in the contract until closing; you have 5 days to withdraw."
+      },
+      "receipt": {
+        "t": "Receipt",
+        "d": "On-chain proof and next steps.",
+        "why": "Every investment is publicly recorded and can be checked in the network explorer."
+      }
+    },
+    "cost": {
+      "free": "Free",
+      "noGas": "Free · no gas",
+      "platform": "Free · Aferi pays the gas",
+      "gas": "Gas ≈ {v}",
+      "testGas": "test {g}, no real value"
+    },
+    "progress": "Step {n} of {t}",
+    "progressAria": "Investment progress",
+    "allSteps": "See all steps and costs",
+    "stepsTitle": "How investing works",
+    "why": "Why?",
+    "doneAria": "done",
+    "demo": {
+      "badge": "Demo mode",
+      "title": "Offering being prepared on {c}",
+      "text": "This plant’s contracts are not published yet. You can already simulate your investment and be notified when the offering opens — no commitment, no cost.",
+      "cta": "Notify me when it opens",
+      "after": "At launch, investing follows these steps, straight from your wallet."
+    },
+    "amt": {
+      "quick": "Quick amounts",
+      "one": "1 share",
+      "many": "{n} shares",
+      "projTitle": "Projected return for this amount",
+      "monthly": "Projected monthly income",
+      "year": "Per year (projected average)",
+      "irr": "Projected yield",
+      "irrV": "{r} p.a.",
+      "cvm": "Projection from the plant’s generation model, before taxes. Not a promise or guarantee of returns.",
+      "issue": {
+        "zero": "Enter how many shares you want.",
+        "belowMin": "Minimum of {n} shares per investment.",
+        "aboveCap": "Limit of {n} shares per investor (all your investments combined).",
+        "soldOut": "{n} shares left in this offering.",
+        "balance": "Not enough USDT for this amount."
+      },
+      "gasFaucet": "No test BNB for gas? Get some at the official BNB Chain faucet"
+    },
+    "pv": {
+      "title1": "Transaction preview 1 of 2 · Authorization",
+      "title2": "Transaction preview 2 of 2 · Investment",
+      "contract": "Contract",
+      "action": "Action",
+      "approveAction": "Allow the offering to use exactly {v}",
+      "pay": "You pay",
+      "get": "You receive",
+      "getV": "{n} {s} shares when the offering closes",
+      "gas": "Network fee",
+      "verified": "verified",
+      "usdt": "USDT token",
+      "offering": "Plant offering",
+      "check": "Your wallet must show exactly this contract and this amount. If anything differs, reject it."
+    },
+    "sec": {
+      "title": "Your security",
+      "domain": "Official domain: {h}. Check your address bar.",
+      "domainBad": "Warning: this address ({h}) is not the official domain ({o}). Do not connect your wallet.",
+      "seed": "We never ask for your recovery phrase (seed) or private key.",
+      "sim": "Every transaction is simulated before your wallet opens, and approval is always for the exact amount.",
+      "contracts": "Contracts checked against the official list",
+      "checking": "Checking the contracts on-chain…",
+      "registry": "Investor registry (KYC)",
+      "more": "How we protect you",
+      "blockedTitle": "Blocked for your security",
+      "blockedText": "The offering contract on-chain does not match this platform’s official address list. No transaction will be requested. Contact the team before continuing."
+    },
+    "loadingKyc": "Checking your registration on-chain…",
+    "resume": "Welcome back: we picked up your {n} investment where you left off.",
+    "resumeReset": "Start over",
+    "proof": "{n} investors · {p}% raised",
+    "proof1": "1 investor · {p}% raised",
+    "siweBtn": "Sign in with signature (free)",
+    "siweNote": "Your wallet will show a text message from Aferi Capital. Signing authorizes no transaction and moves no funds.",
+    "connectNote": "No wallet yet? The connect window lists the recommended ones — install only from the official site.",
+    "rc": {
+      "title": "Investment confirmed",
+      "sub": "Your shares are reserved and the money is held in the contract.",
+      "cotas": "Shares reserved",
+      "paid": "Amount sent",
+      "tx": "Transaction",
+      "block": "Block",
+      "withdraw": "You can withdraw until",
+      "next": "Next steps",
+      "n1": "Follow the offering and your reservation in your portfolio.",
+      "n2": "When the offering closes, the shares arrive in your wallet and income is distributed in USDT.",
+      "portfolio": "View in my portfolio",
+      "report": "Download plant report (PDF)",
+      "more": "Invest more"
+    },
+    "err": {
+      "rejected": "You cancelled in your wallet. Nothing was sent and no funds left your account.",
+      "gas": "Not enough balance to pay the network gas. Add a little of the network’s coin to your wallet and try again.",
+      "balance": "Not enough USDT for this investment. Lower the amount or add USDT.",
+      "allowance": "The USDT authorization is below the investment. Authorize the exact amount and try again.",
+      "nonce": "Another transaction is pending in your wallet. Wait for it to confirm (or cancel it in the wallet) and try again.",
+      "wrongChain": "Your wallet is on another network. Switch networks and try again.",
+      "network": "Network connection failed. Check your internet and try again shortly.",
+      "guard": "Blocked: the contract or amount does not match the official list. Nothing was sent.",
+      "unknown": "The operation could not be completed. Try again; if it persists, contact the team."
+    },
+    "box": {
+      "year": "Per year (projected average)*",
+      "soon": "Contracts being published: simulate now and get notified at launch.",
+      "safe": "Paid straight from your wallet · exact-amount approval"
+    },
+    "mb": {
+      "from": "From {v}"
+    },
+    "banner": {
+      "seed": "We never ask for your seed or private key"
+    }
+  },
   "common": {
     "close": "Close",
     "send": "Send",
@@ -273,7 +485,7 @@ export const en: Dict = {
     "wallet": "wallet",
     "skip": "Skip to content",
     "testnet": "Testnet",
-    "testnetTitle": "Demo on BNB Smart Chain Testnet: illustrative projects, tokens with no real value",
+    "testnetTitle": "Demo on a test network: illustrative projects, tokens with no real value",
     "language": "Language",
     "loading": "Loading…",
     "ptOnly": "This page is currently available in Portuguese only."
@@ -308,7 +520,7 @@ export const en: Dict = {
   },
   "meta": {
     "default": "Aferi Capital — invest in solar plants",
-    "description": "Invest in solar plants simply, safely and transparently: digital shares on BNB Chain, P50/P90 analysis with open data, verifiable report and monthly revenue distribution."
+    "description": "Invest in solar plants simply, safely and transparently: digital shares on the blockchain, P50/P90 analysis with open data, verifiable report and monthly revenue distribution."
   },
   "vit": {
     "title": "Our solar plants",
@@ -471,7 +683,7 @@ export const en: Dict = {
     "via": "Connected via {w} · {c}",
     "copied": "Copied",
     "copy": "Copy address",
-    "bscscan": "View on BscScan",
+    "explorer": "View in explorer",
     "siweIn": "Sign in with signature (SIWE)",
     "session": "Session authenticated by signature",
     "sessionAria": "authenticated session",
@@ -562,7 +774,7 @@ export const en: Dict = {
     "closedText": "All shares in this plant have been sold. See the other",
     "closedLink": "available plants",
     "card": "Invest with your wallet",
-    "cardSub": "{s} · BNB Smart Chain · paid in USDT",
+    "cardSub": "{s} · {c} · paid in USDT",
     "talk": "Prefer to talk to our team first?",
     "talkSub": "Register your interest and ask questions with no commitment."
   },
@@ -632,12 +844,13 @@ export const en: Dict = {
     "switching": "Switching network in your wallet…",
     "simulating": "Simulating the transaction…",
     "signing": "Confirm in your wallet…",
-    "pending": "Waiting for confirmation on BNB Chain…",
+    "pending": "Waiting for network confirmation…",
+    "explorer": "explorer",
     "done": "Done",
     "cancelled": "You cancelled the signature in your wallet.",
     "reverted": "The transaction was reverted on the network.",
     "refused": "The contract rejected the operation ({n}).",
-    "gas": "Not enough BNB to pay for gas.",
+    "gas": "Not enough balance to pay the network gas.",
     "generic": "The operation could not be completed.",
     "e": {
       "NotVerified": "Wallet has no valid KYC in the investor registry.",
@@ -715,7 +928,7 @@ export const en: Dict = {
     "demoText": "sample data to explore the portfolio. Nothing here is a real position.",
     "demoExit": "Exit demo",
     "signInTitle": "Sign in with your wallet",
-    "signInText": "Your shares, distributions and documents are recorded on BNB Chain and appear here when you connect your wallet.",
+    "signInText": "Your shares, distributions and documents are recorded on the blockchain and appear here when you connect your wallet.",
     "seeDemo": "View a demo portfolio",
     "title": "My portfolio",
     "sub": "Track your investments and portfolio performance.",
@@ -752,8 +965,8 @@ export const en: Dict = {
     "claimBtn": "Claim {v}",
     "details": "View details →",
     "series": {
-      "note1": "Statement covers the last ~1.5 days of blocks; the full history is on BscScan.",
-      "note2": "Couldn’t read the on-chain statement right now (public RPC limit). Check the history on BscScan."
+      "note1": "Statement of the most recent blocks; the full history is in the explorer.",
+      "note2": "Couldn’t read the statement right now. Check the history in the explorer."
     }
   },
   "txp": {
@@ -807,7 +1020,7 @@ export const en: Dict = {
     "kycNoReg": "registry not deployed on this network",
     "kycOk": "verified",
     "kycPending": "pending",
-    "bscscan": "View wallet on BscScan",
+    "explorer": "View wallet in explorer",
     "safety": "We never ask for your recovery phrase. Every transaction is simulated first and you check the exact amount in your wallet.",
     "kycTitle": "Identity verification (KYC)",
     "kycSub": "Required to invest and receive shares."
@@ -945,8 +1158,8 @@ export const en: Dict = {
       "illustrative": "illustrative projects",
       "mwp": "{v} MWp of capacity",
       "open": "{n} open offerings",
-      "contracts": "Contracts verifiable on BNB Chain",
-      "contractsSoon": "Contracts on BNB Chain, addresses published at launch",
+      "contracts": "Contracts verifiable on the blockchain",
+      "contractsSoon": "Contracts on the blockchain, addresses published at launch",
       "audit": "Auditable report with SHA-256",
       "cvm": "Notices and rules under CVM Resolution 88"
     },
@@ -962,7 +1175,7 @@ export const en: Dict = {
     },
     "trust": {
       "title": "Transparency and security",
-      "contract": "Token contract verifiable on BscScan",
+      "contract": "Token contract verifiable in the explorer",
       "contractSoon": "Contract addresses published here at deployment",
       "report": "Audit report with SHA-256 hash",
       "verify": "Check authenticity on Verify",
@@ -1057,7 +1270,7 @@ export const en: Dict = {
       "onchain": "read from the contract",
       "demo": "illustrative figure",
       "target": "Target {v} ({t} shares) · minimum {n} shares",
-      "preLaunch": "Live funding, read from the contract, appears here once the offer is published on BNB Chain.",
+      "preLaunch": "Live funding, read from the contract, appears here once the offer is published on the blockchain.",
       "closedNoData": "Offer closed; final figures are in the plant report.",
       "of": "of a {v} target",
       "cotas": "{s} of {t} shares ({p}%)",
@@ -1290,8 +1503,8 @@ export const en: Dict = {
     },
     "prot": {
       "title": "How your money is protected",
-      "lead": "Rules written in public contracts on BNB Chain, explained in plain language. Protection is not a guarantee of returns.",
-      "planned": "This offer’s contracts are not yet published on BNB Chain. The protections below describe the rules of the code to be published at launch and apply only from then on.",
+      "lead": "Rules written in public contracts on the blockchain, explained in plain language. Protection is not a guarantee of returns.",
+      "planned": "This offer’s contracts are not yet published on the blockchain. The protections below describe the rules of the code to be published at launch and apply only from then on.",
       "flowTitle": "Where your money goes",
       "step": "Step {n}",
       "s1": {
@@ -1337,8 +1550,8 @@ export const en: Dict = {
         "d": "Each analysis has a SHA-256 fingerprint ({h}…) printed on the PDF and verifiable by anyone."
       },
       "onchainTitle": "On-chain transparency",
-      "onchainSub": "Contracts and documents recorded on BNB Chain.",
-      "explorer": "View the token contract on BscScan",
+      "onchainSub": "Contracts and documents recorded on the blockchain.",
+      "explorer": "View the token contract in the explorer",
       "auditTitle": "Contract audit",
       "auditD": "Internal audit no. 2 (Dec 2026) found no critical, high or medium issues; low findings were fixed or mitigated, with property-based tests and static analysis.",
       "auditNote": "An internal review does not replace an external audit, which is recommended before raising on mainnet.",
@@ -1355,165 +1568,9 @@ export const en: Dict = {
       "verify": "Verify a report’s authenticity →"
     }
   },
-  "ix": {
-    "s": {
-      "connect": {
-        "t": "Connect wallet",
-        "d": "Pick your wallet (Binance Wallet, MetaMask, Rabby…). The site only reads your public address.",
-        "why": "Your shares stay in your wallet: Aferi never has access to your keys."
-      },
-      "network": {
-        "t": "BNB Chain network",
-        "d": "Your wallet must be on {c}. We switch it in one click.",
-        "why": "The contracts only exist on this network: signing elsewhere would fail or send funds to the wrong place."
-      },
-      "siwe": {
-        "t": "Sign-in by signature",
-        "d": "Sign a text message (SIWE). It is not a transaction and moves no funds.",
-        "why": "It proves the wallet is yours before you send personal data."
-      },
-      "kyc": {
-        "t": "Identity check",
-        "d": "Name, ID and email. Once approved, your wallet joins the investor registry.",
-        "why": "Legal requirement (anti-money laundering): only verified wallets receive shares."
-      },
-      "amount": {
-        "t": "Investment amount",
-        "d": "Choose how many shares you want and see the projected return.",
-        "why": "You see the USDT total and the BRL equivalent before signing anything."
-      },
-      "approve": {
-        "t": "Authorize USDT",
-        "d": "Lets the offering contract use exactly the investment amount.",
-        "why": "The token standard (ERC-20) requires this authorization; we never ask for unlimited approval."
-      },
-      "commit": {
-        "t": "Confirm investment",
-        "d": "Sends the USDT into the contract’s custody and reserves your shares.",
-        "why": "The money stays in the contract until closing; you have 5 days to withdraw."
-      },
-      "receipt": {
-        "t": "Receipt",
-        "d": "On-chain proof and next steps.",
-        "why": "Every investment is publicly recorded and can be checked on BscScan."
-      }
-    },
-    "cost": {
-      "free": "Free",
-      "noGas": "Free · no gas",
-      "platform": "Free · Aferi pays the gas",
-      "gas": "Gas ≈ {v}",
-      "testBnb": "test BNB, no real value"
-    },
-    "progress": "Step {n} of {t}",
-    "progressAria": "Investment progress",
-    "allSteps": "See all steps and costs",
-    "stepsTitle": "How investing works",
-    "why": "Why?",
-    "doneAria": "done",
-    "demo": {
-      "badge": "Demo mode",
-      "title": "Offering being prepared on {c}",
-      "text": "This plant’s contracts are not published yet. You can already simulate your investment and be notified when the offering opens — no commitment, no cost.",
-      "cta": "Notify me when it opens",
-      "after": "At launch, investing follows these steps, straight from your wallet."
-    },
-    "amt": {
-      "quick": "Quick amounts",
-      "one": "1 share",
-      "many": "{n} shares",
-      "projTitle": "Projected return for this amount",
-      "monthly": "Projected monthly income",
-      "year": "Per year (projected average)",
-      "irr": "Projected yield",
-      "irrV": "{r} p.a.",
-      "cvm": "Projection from the plant’s generation model, before taxes. Not a promise or guarantee of returns.",
-      "issue": {
-        "zero": "Enter how many shares you want.",
-        "belowMin": "Minimum of {n} shares per investment.",
-        "aboveCap": "Limit of {n} shares per investor (all your investments combined).",
-        "soldOut": "{n} shares left in this offering.",
-        "balance": "Not enough USDT for this amount."
-      },
-      "gasFaucet": "No test BNB for gas? Get some at the official BNB Chain faucet"
-    },
-    "pv": {
-      "title1": "Transaction preview 1 of 2 · Authorization",
-      "title2": "Transaction preview 2 of 2 · Investment",
-      "contract": "Contract",
-      "action": "Action",
-      "approveAction": "Allow the offering to use exactly {v}",
-      "pay": "You pay",
-      "get": "You receive",
-      "getV": "{n} {s} shares when the offering closes",
-      "gas": "Network fee",
-      "verified": "verified",
-      "usdt": "USDT token",
-      "offering": "Plant offering",
-      "check": "Your wallet must show exactly this contract and this amount. If anything differs, reject it."
-    },
-    "sec": {
-      "title": "Your security",
-      "domain": "Official domain: {h}. Check your address bar.",
-      "domainBad": "Warning: this address ({h}) is not the official domain ({o}). Do not connect your wallet.",
-      "seed": "We never ask for your recovery phrase (seed) or private key.",
-      "sim": "Every transaction is simulated before your wallet opens, and approval is always for the exact amount.",
-      "contracts": "Contracts checked against the official list",
-      "checking": "Checking the contracts on-chain…",
-      "registry": "Investor registry (KYC)",
-      "more": "How we protect you",
-      "blockedTitle": "Blocked for your security",
-      "blockedText": "The offering contract on-chain does not match this platform’s official address list. No transaction will be requested. Contact the team before continuing."
-    },
-    "loadingKyc": "Checking your registration on-chain…",
-    "resume": "Welcome back: we picked up your {n} investment where you left off.",
-    "resumeReset": "Start over",
-    "proof": "{n} investors · {p}% raised",
-    "proof1": "1 investor · {p}% raised",
-    "siweBtn": "Sign in with signature (free)",
-    "siweNote": "Your wallet will show a text message from Aferi Capital. Signing authorizes no transaction and moves no funds.",
-    "connectNote": "No wallet yet? The connect window lists the recommended ones — install only from the official site.",
-    "rc": {
-      "title": "Investment confirmed",
-      "sub": "Your shares are reserved and the money is held in the contract.",
-      "cotas": "Shares reserved",
-      "paid": "Amount sent",
-      "tx": "Transaction",
-      "block": "Block",
-      "withdraw": "You can withdraw until",
-      "next": "Next steps",
-      "n1": "Follow the offering and your reservation in your portfolio.",
-      "n2": "When the offering closes, the shares arrive in your wallet and income is distributed in USDT.",
-      "portfolio": "View in my portfolio",
-      "report": "Download plant report (PDF)",
-      "more": "Invest more"
-    },
-    "err": {
-      "rejected": "You cancelled in your wallet. Nothing was sent and no funds left your account.",
-      "gas": "Not enough BNB to pay the network gas. Add a little BNB to your wallet and try again.",
-      "balance": "Not enough USDT for this investment. Lower the amount or add USDT.",
-      "allowance": "The USDT authorization is below the investment. Authorize the exact amount and try again.",
-      "nonce": "Another transaction is pending in your wallet. Wait for it to confirm (or cancel it in the wallet) and try again.",
-      "wrongChain": "Your wallet is on another network. Switch to BNB Chain and try again.",
-      "network": "Network connection failed. Check your internet and try again shortly.",
-      "guard": "Blocked: the contract or amount does not match the official list. Nothing was sent.",
-      "unknown": "The operation could not be completed. Try again; if it persists, contact the team."
-    },
-    "box": {
-      "year": "Per year (projected average)*",
-      "soon": "Contracts being published: simulate now and get notified at launch.",
-      "safe": "Paid straight from your wallet · exact-amount approval"
-    },
-    "mb": {
-      "from": "From {v}"
-    },
-    "banner": {
-      "seed": "We never ask for your seed or private key"
-    }
-  },
   "oc": {
     "notDeployed": "Contracts not yet deployed on {c}.",
-    "soon": "Addresses will be published here and can be checked on BscScan.",
+    "soon": "Addresses will be published here and can be checked in the network explorer.",
     "hash": "Fingerprint of this analysis (SHA-256):",
     "issued": "Shares issued",
     "issuedV": "{a} of {b}",

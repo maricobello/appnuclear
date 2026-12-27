@@ -1,5 +1,6 @@
 import type { ReportContext } from "../context";
-import { MODALIDADE_LABEL, STATUS_LABEL, addressUrl, allProvenance, chainLabel } from "../context";
+import { MODALIDADE_LABEL, STATUS_LABEL, allProvenance, chainLabel } from "../context";
+import { chainName, explorerUrl } from "@/lib/web3/chains";
 import { displayUrl, fmtBRL, fmtBRLCompact, fmtDateTime, fmtMultiple, fmtNum, fmtPct, fmtYears, groupHex, truncateMiddle } from "../format";
 import { verdictItems } from "../insights";
 import { Layout } from "../layout";
@@ -57,7 +58,7 @@ export function renderCover(ctx: ReportContext): void {
   let cx = x;
   cx += l.chip((STATUS_LABEL[p.status] ?? p.status).toUpperCase(), cx, y, C.navy, C.amber, 6.8) + 5;
   cx += l.chip((MODALIDADE_LABEL[p.tech.modalidade] ?? p.tech.modalidade).toUpperCase(), cx, y, C.white, C.navy2, 6.8) + 5;
-  l.chip(p.token.chainId === 56 ? "BNB SMART CHAIN" : "BNB SMART CHAIN TESTNET", cx, y, C.white, C.navy2, 6.8);
+  l.chip(chainName.toUpperCase(), cx, y, C.white, C.navy2, 6.8);
 
   l.text(
     `Data-base dos dados: ${fmtDateTime(a.generatedAt, true)}   ·   Relatório ${ctx.reportId}`,
@@ -134,21 +135,20 @@ export function renderIntegrityBox(ctx: ReportContext): void {
 
   // estado on-chain
   const oc = ctx.onChain;
-  const chainId = oc?.chainId ?? a.plant.token.chainId;
   const tokenAddr = oc?.tokenAddress ?? a.plant.token.tokenAddress;
   const match = oc?.documents.find((d) => d.hash.replace(/^0x/, "").toLowerCase() === hash);
   let chip: { text: string; fg: typeof C.green; bg: typeof C.green };
   let status: string;
   if (oc && match) {
     chip = { text: "HASH REGISTRADO ON-CHAIN", fg: C.green, bg: C.greenSoft };
-    status = `Registrado em ${fmtDateTime(match.timestamp * 1000, true)} no registro de documentos do contrato do token (${chainLabel(chainId)}), documento "${match.name}".`;
+    status = `Registrado em ${fmtDateTime(match.timestamp * 1000, true)} no registro de documentos do contrato do token (${chainLabel}), documento "${match.name}".`;
   } else if (oc) {
     chip = { text: "HASH AINDA NÃO REGISTRADO", fg: C.amberDark, bg: C.amberSoft };
-    status = `O registro de documentos do contrato do token (${chainLabel(chainId)}) não continha este hash na emissão; ${oc.documents.length} documento(s) registrado(s).`;
+    status = `O registro de documentos do contrato do token (${chainLabel}) não continha este hash na emissão; ${oc.documents.length} documento(s) registrado(s).`;
   } else {
     chip = { text: "ON-CHAIN NÃO CONSULTADO", fg: C.muted, bg: C.border };
     status = tokenAddr
-      ? `Confira o registro de documentos do contrato do token na ${chainLabel(chainId)} pelo explorador BscScan.`
+      ? `Confira o registro de documentos do contrato do token na ${chainLabel} pelo explorador da rede.`
       : "Contrato do token ainda não implantado; o hash será ancorado no registro de documentos do contrato após o deploy.";
   }
   const statusLines = l.wrapRuns([{ text: status }], size, rightW);
@@ -190,8 +190,7 @@ export function renderIntegrityBox(ctx: ReportContext): void {
   }
   if (addrLine && tokenAddr) {
     l.text(addrLine, rightX, Layout.baseline(ry, lh, size), { font: "mono", size: size - 0.6, color: C.navy });
-    const url = addressUrl(chainId, tokenAddr);
-    if (url) l.link(rightX, ry, rightW, lh, url);
+    l.link(rightX, ry, rightW, lh, explorerUrl("address", tokenAddr));
     ry += lh + 2;
   }
   l.text(`Verificação: ${displayUrl(verifyUrl)}`, rightX, Layout.baseline(ry, lh, size), {

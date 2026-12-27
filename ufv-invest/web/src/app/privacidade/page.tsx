@@ -4,7 +4,7 @@ import { ContactButton } from "@/components/aferi/ContactButton";
 import { buttonClass, Card, CardHeader, Container, cx, IconBubble } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { CONTROLLER, PRIVACY_NOTICE_DATE, privacyTerms, processors, type Processor } from "@/lib/privacy";
-import { TARGET_CHAIN_ID } from "@/lib/web3/chains";
+import { IS_AFERI_TESTNET, TARGET_CHAIN_ID } from "@/lib/web3/chains";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { d } = await getT();
@@ -35,13 +35,15 @@ export default async function Privacidade() {
   const uses = [
     { icon: FileText, ...p.forms, time: t(p.forms.time, { dias: terms.semConfirmarDias, anos: terms.confirmadoAnos }) },
     { icon: Wallet, ...p.wallet, time: t(p.wallet.time, { horas: terms.sessaoHoras }) },
-    { icon: Fingerprint, ...p.kyc, time: TARGET_CHAIN_ID === 97 ? `${p.kyc.timeDemo} ${p.kyc.time}` : p.kyc.time },
+    // na rede de teste da Aferi ninguém envia documento: a torneira cadastra só o endereço da carteira
+    ...(IS_AFERI_TESTNET ? [] : [{ icon: Fingerprint, ...p.kyc, time: TARGET_CHAIN_ID === 97 ? `${p.kyc.timeDemo} ${p.kyc.time}` : p.kyc.time }]),
     { icon: ShieldCheck, ...p.sec, time: t(p.sec.time, { horas: terms.ipHoras }) },
   ];
   const storage: [string, string][] = [
     [p.ck.lang, unit(terms.idiomaAnos, "year")],
     [p.ck.login, unit(terms.sessaoHoras, "hour")],
     [p.ck.wallet, p.ck.browser],
+    ...(IS_AFERI_TESTNET ? [[d.fau.wallet.t, p.ck.browser] as [string, string]] : []),
     [p.ck.flow, unit(terms.retomarDias, "day")],
     [p.ck.demo, p.ck.off],
     [p.ck.source, p.ck.tab],

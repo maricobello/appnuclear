@@ -16,7 +16,7 @@ wal.logout|Sair|Sign out|Salir|Se déconnecter|Abmelden|退出|ログアウト
 wal.via|Conectado via {w} · {c}|Connected via {w} · {c}|Conectado vía {w} · {c}|Connecté via {w} · {c}|Verbunden über {w} · {c}|已通过 {w} 连接 · {c}|{w} で接続中 · {c}
 wal.copied|Copiado|Copied|Copiado|Copié|Kopiert|已复制|コピーしました
 wal.copy|Copiar endereço|Copy address|Copiar dirección|Copier l’adresse|Adresse kopieren|复制地址|アドレスをコピー
-wal.bscscan|Ver no BscScan|View on BscScan|Ver en BscScan|Voir sur BscScan|Auf BscScan ansehen|在 BscScan 查看|BscScan で表示
+wal.explorer|Ver no explorador|View in explorer|Ver en el explorador|Voir dans l’explorateur|Im Explorer ansehen|在区块浏览器查看|エクスプローラーで表示
 wal.siweIn|Entrar com assinatura (SIWE)|Sign in with signature (SIWE)|Entrar con firma (SIWE)|Se connecter par signature (SIWE)|Mit Signatur anmelden (SIWE)|签名登录 (SIWE)|署名でログイン (SIWE)
 wal.session|Sessão autenticada por assinatura|Session authenticated by signature|Sesión autenticada por firma|Session authentifiée par signature|Sitzung per Signatur authentifiziert|会话已通过签名认证|署名で認証されたセッション
 wal.sessionAria|sessão autenticada|authenticated session|sesión autenticada|session authentifiée|authentifizierte Sitzung|已认证会话|認証済みセッション

@@ -1,6 +1,6 @@
 import { getAddress, isAddress, type Address } from "viem";
 import raw from "@/data/deployments.json";
-import { localRpcOnly, TARGET_CHAIN_ID } from "./chains";
+import { localRpcOnly, TARGET_CHAIN_ID, type SupportedChainId } from "./chains";
 
 /**
  * Endereços dos contratos implantados (gerado pelo script de deploy em contracts/).
@@ -13,7 +13,10 @@ export type NetworkDeployment = {
   paymentToken?: string;
   paymentTokenDecimals?: number;
   plants?: Record<string, { token?: string; offering?: string }>;
+  /** programa do token AFERI (só nas redes em que ele foi implantado) */
+  aferi?: Record<(typeof AFERI_CONTRACTS)[number], string>;
 };
+const AFERI_CONTRACTS = ["token", "vault", "sale", "router", "founderLock"] as const;
 
 /**
  * Ponto de injeção dos testes de ponta a ponta (web/e2e): NEXT_PUBLIC_E2E_DEPLOYMENTS (JSON no mesmo
@@ -53,7 +56,7 @@ function addr(a?: string): Address | undefined {
 }
 
 export interface PlantContracts {
-  chainId: 56 | 97;
+  chainId: SupportedChainId;
   token: Address;
   offering?: Address;
   identityRegistry?: Address;
@@ -61,7 +64,7 @@ export interface PlantContracts {
   paymentTokenDecimals: number;
 }
 
-export function networkDeployment(chainId: number = TARGET_CHAIN_ID) {
+export function networkDeployment(chainId: SupportedChainId = TARGET_CHAIN_ID) {
   const n = all[String(chainId)];
   return {
     identityRegistry: addr(n?.identityRegistry),
@@ -70,13 +73,13 @@ export function networkDeployment(chainId: number = TARGET_CHAIN_ID) {
   };
 }
 
-export function plantContracts(slug: string, chainId: number = TARGET_CHAIN_ID): PlantContracts | null {
+export function plantContracts(slug: string, chainId: SupportedChainId = TARGET_CHAIN_ID): PlantContracts | null {
   const n = all[String(chainId)];
   const p = n?.plants?.[slug];
   const token = addr(p?.token);
   if (!n || !token) return null;
   return {
-    chainId: chainId as 56 | 97,
+    chainId,
     token,
     offering: addr(p?.offering),
     identityRegistry: addr(n.identityRegistry),
@@ -85,14 +88,26 @@ export function plantContracts(slug: string, chainId: number = TARGET_CHAIN_ID):
   };
 }
 
-export function deployedSlugs(chainId: number = TARGET_CHAIN_ID): string[] {
+export type AferiContracts = { chainId: SupportedChainId; paymentToken: Address; identityRegistry: Address } & Record<(typeof AFERI_CONTRACTS)[number], Address>;
+
+/** Contratos do token AFERI; null onde o programa não foi implantado. */
+export function aferiContracts(chainId: SupportedChainId = TARGET_CHAIN_ID): AferiContracts | null {
+  const { identityRegistry, paymentToken } = networkDeployment(chainId);
+  const aferi = all[String(chainId)]?.aferi;
+  if (!aferi || !identityRegistry || !paymentToken) return null;
+  const [token, vault, sale, router, founderLock] = AFERI_CONTRACTS.map((k) => addr(aferi[k]));
+  if (!token || !vault || !sale || !router || !founderLock) return null;
+  return { chainId, paymentToken, identityRegistry, token, vault, sale, router, founderLock };
+}
+
+export function deployedSlugs(chainId: SupportedChainId = TARGET_CHAIN_ID): string[] {
   return Object.entries(all[String(chainId)]?.plants ?? {})
     .filter(([, v]) => addr(v.token))
     .map(([k]) => k);
 }
 
 /** Todos os contratos da rede (para a rota de saúde): rótulo → endereço. */
-export function allContracts(chainId: number = TARGET_CHAIN_ID): { name: string; address: Address }[] {
+export function allContracts(chainId: SupportedChainId = TARGET_CHAIN_ID): { name: string; address: Address }[] {
   const n = networkDeployment(chainId);
   const out: { name: string; address: Address }[] = [];
   if (n.identityRegistry) out.push({ name: "identityRegistry", address: n.identityRegistry });
@@ -102,5 +117,7 @@ export function allContracts(chainId: number = TARGET_CHAIN_ID): { name: string;
     out.push({ name: `${slug}.token`, address: c.token });
     if (c.offering) out.push({ name: `${slug}.offering`, address: c.offering });
   }
+  const aferi = aferiContracts(chainId);
+  if (aferi) for (const k of AFERI_CONTRACTS) out.push({ name: `aferi.${k}`, address: aferi[k] });
   return out;
 }

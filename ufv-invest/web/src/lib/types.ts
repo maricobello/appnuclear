@@ -140,7 +140,6 @@ export interface PlantToken {
   softCapCotas: number;
   /** custo de estruturação (jurídico, auditoria, plataforma) embutido na captação */
   structuringFeePct: number;
-  chainId: 56 | 97;
   tokenAddress?: Address;
   offeringAddress?: Address;
   offeringStart?: ISODate;
@@ -430,7 +429,6 @@ export interface PlantAnalysis {
 
 /** Estado on-chain lido do contrato (preenchido no cliente ou no servidor via RPC) */
 export interface OnChainState {
-  chainId: number;
   tokenAddress: Address;
   offeringAddress?: Address;
   totalSupply: bigint;

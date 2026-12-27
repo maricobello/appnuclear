@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { RPC_URLS, TARGET_CHAIN_ID } from "@/lib/web3/chains";
 
 /**
  * Content-Security-Policy com nonce por requisição (proteção contra XSS — num dApp, um script
@@ -19,16 +20,7 @@ export const CF_BEACON_REPORT_ORIGIN = "https://cloudflareinsights.com";
 export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDev = process.env.NODE_ENV === "development";
-  const rpc = [
-    "https://bsc-dataseed.bnbchain.org",
-    "https://bsc-rpc.publicnode.com",
-    "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
-    "https://bsc-testnet-rpc.publicnode.com",
-    process.env.NEXT_PUBLIC_BSC_RPC_URL,
-    process.env.NEXT_PUBLIC_BSC_TESTNET_RPC_URL,
-  ]
-    .filter(Boolean)
-    .map((u) => new URL(u as string).origin);
+  const rpc = RPC_URLS[TARGET_CHAIN_ID].map((u) => new URL(u).origin);
   const walletConnect = ["https://*.walletconnect.com", "https://*.walletconnect.org", "wss://*.walletconnect.com", "wss://*.walletconnect.org", "https://*.reown.com", "wss://*.reown.com"];
   // O modal QR do WalletConnect (Reown AppKit) injeta <style> SEM nonce no <head> (variáveis de
   // tema), busca config/ícones em api.web3modal.org e fontes em fonts.reown.com. Com um nonce na

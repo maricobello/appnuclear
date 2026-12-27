@@ -6,7 +6,7 @@
 import type { RGB } from "pdf-lib";
 import { barChart } from "../charts";
 import type { ReportContext } from "../context";
-import { MODALIDADE_LABEL, OFFERING_STATE_LABEL, STATUS_LABEL, addressUrl, allProvenance, chainLabel } from "../context";
+import { MODALIDADE_LABEL, OFFERING_STATE_LABEL, STATUS_LABEL, allProvenance, chainLabel } from "../context";
 import {
   displayUrl,
   fmtBRL,
@@ -20,6 +20,7 @@ import {
   fmtPctSigned,
   fmtYears,
 } from "../format";
+import { explorerUrl } from "@/lib/web3/chains";
 import { crossCheckDeviation, fioBRuleText, fioBShortText, statusSummary } from "../insights";
 import { buildInvestmentComparison, rateHeadline, topDrivers, type WealthKey } from "../investor";
 import { Layout, type Cell, type Run } from "../layout";
@@ -387,14 +388,13 @@ export function renderResumoToken(ctx: ReportContext): void {
   const { l, a } = ctx;
   const tk = a.plant.token;
   const oc = ctx.onChain;
-  const chainId = oc?.chainId ?? tk.chainId;
   l.addPage();
   l.sectionTitle(4, "Tokenização, fontes e avisos", { lead: "Como a cota funciona na blockchain, de onde vêm os dados e o que você precisa saber antes de investir." });
   l.gap(2);
   l.definitionGrid(
     [
       { label: "Token", value: `${tk.name} (${tk.symbol})` },
-      { label: "Rede", value: chainLabel(chainId) },
+      { label: "Rede", value: chainLabel },
       { label: "Preço da cota", value: `${fmtBRL(tk.cotaPriceBRL)} · ${fmtNum(tk.cotaPriceUSDT, 2)} USDT` },
       { label: "Total de cotas", value: `${fmtNum(tk.totalCotas, 0)} (${fmtBRLCompact(tk.totalCotas * tk.cotaPriceBRL)})` },
       { label: "Investimento mínimo", value: `${fmtNum(tk.minCotas, 0)} cotas (${fmtBRL(tk.minCotas * tk.cotaPriceBRL, 0)})` },
@@ -414,11 +414,10 @@ export function renderResumoToken(ctx: ReportContext): void {
     ["Contrato da oferta", offeringAddr],
   ] as [string, string | undefined][]) {
     if (!addr) continue;
-    const url = addressUrl(chainId, addr);
     addrRows.push([
       { text: label, font: "semibold" },
       { text: addr, font: "mono", size: 7 },
-      url ? { text: "Ver na BscScan ↗", color: C.sky, font: "semibold", link: url } : "—",
+      { text: "Ver no explorador ↗", color: C.sky, font: "semibold", link: explorerUrl("address", addr) },
     ]);
   }
   if (addrRows.length) {

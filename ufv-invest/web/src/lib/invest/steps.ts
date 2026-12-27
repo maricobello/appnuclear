@@ -1,3 +1,5 @@
+import { IS_AFERI_TESTNET } from "@/lib/web3/chains";
+
 /**
  * Etapas do fluxo de investimento (do clique em "Investir" à transação confirmada).
  *
@@ -7,8 +9,10 @@
  * Puro e sem dependências de React/wagmi: testado em tests/invest.steps.test.ts.
  */
 
-export const INVEST_STEPS = ["connect", "network", "siwe", "kyc", "amount", "approve", "commit", "receipt"] as const;
-export type InvestStep = (typeof INVEST_STEPS)[number];
+const ALL_STEPS = ["connect", "network", "siwe", "kyc", "faucet", "amount", "approve", "commit", "receipt"] as const;
+export type InvestStep = (typeof ALL_STEPS)[number];
+/** Na rede de teste da Aferi a torneira já cadastra a carteira: não há login nem formulário com documento. */
+export const INVEST_STEPS: readonly InvestStep[] = ALL_STEPS.filter((s) => (IS_AFERI_TESTNET ? s !== "siwe" && s !== "kyc" : s !== "faucet"));
 export type StepStatus = "done" | "current" | "todo";
 
 /** Etapas que custam gás pago pelo investidor (as demais são grátis ou pagas pela plataforma). */
@@ -16,7 +20,7 @@ export const GAS_STEPS: readonly InvestStep[] = ["approve", "commit"];
 
 export interface FlowInput {
   connected: boolean;
-  /** carteira conectada numa rede diferente da BNB Chain alvo */
+  /** carteira conectada numa rede diferente da do site */
   wrongNetwork: boolean;
   /** sessão SIWE válida para a conta conectada */
   signedIn: boolean;
@@ -35,7 +39,7 @@ export function currentStep(i: FlowInput): InvestStep {
   if (i.wrongNetwork) return "network";
   if (i.committed) return "receipt";
   // KYC on-chain já aprovado dispensa o login por assinatura (ele só serve para enviar os dados)
-  if (i.verified !== true) return i.signedIn ? "kyc" : "siwe";
+  if (i.verified !== true) return IS_AFERI_TESTNET ? "faucet" : i.signedIn ? "kyc" : "siwe";
   if (!i.amountOk) return "amount";
   if (!i.approved) return "approve";
   return "commit";

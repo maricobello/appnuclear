@@ -196,7 +196,6 @@ export function buildPlant(v, { ibgeCode, fotos = [] }) {
       minCotas: v.cota_minima ?? 1,
       softCapCotas: Math.round(total * ((v.meta_minima_pct ?? 70) / 100)),
       structuringFeePct: 4,
-      chainId: 97,
       ...(v.inicio_oferta ? { offeringStart: `${v.inicio_oferta}T12:00:00Z` } : {}),
       ...(v.fim_oferta ? { offeringEnd: `${v.fim_oferta}T23:59:59Z` } : {}),
       ...(v.cotas_vendidas !== undefined ? { demoSoldCotas: v.cotas_vendidas } : v.status === "encerrada" ? { demoSoldCotas: total } : {}),

@@ -1,10 +1,10 @@
 import "server-only";
 import { createPublicClient, fallback, getAddress, http, isAddress, type Address } from "viem";
-import { bsc, bscTestnet } from "viem/chains";
 import type { OnChainState } from "@/lib/types";
 import { identityRegistryAbi, roles } from "@/lib/web3/abi";
-import { RPC_URLS, TARGET_CHAIN_ID } from "@/lib/web3/chains";
+import { RPC_URLS, TARGET_CHAIN_ID, type SupportedChainId } from "@/lib/web3/chains";
 import { deployedSlugs, networkDeployment } from "@/lib/web3/deployments";
+import { targetChain } from "@/lib/web3/network";
 import { relayerInfo } from "@/lib/web3/relayer";
 import { readOnChainState } from "@/lib/web3/server";
 import { mailerEnabled } from "@/lib/leads/mailer";
@@ -17,7 +17,7 @@ import type { ReviewItem, Situacao } from "./dados";
  */
 
 const client = createPublicClient({
-  chain: TARGET_CHAIN_ID === 56 ? bsc : bscTestnet,
+  chain: targetChain,
   transport: fallback(RPC_URLS[TARGET_CHAIN_ID].map((u) => http(u, { timeout: 6000, retryCount: 1 }))),
 });
 
@@ -28,7 +28,7 @@ function withTimeout<T>(p: Promise<T>, ms: number, fallbackValue: T): Promise<T>
 const has = (k: string) => Boolean(process.env[k]?.trim());
 
 export interface Ambiente {
-  chainId: number;
+  chainId: SupportedChainId;
   deployed: boolean;
   onChain: Record<string, OnChainState | null>;
   review: ReviewItem[];

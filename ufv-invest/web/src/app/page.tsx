@@ -8,7 +8,7 @@ import { PlantCard } from "@/components/aferi/PlantCard";
 import { TrackLink } from "@/components/conversion/Track";
 import { HeroPhoto } from "@/components/landing/HeroPhoto";
 import { catalogStats } from "@/components/conversion/TrustStrip";
-import { TARGET_CHAIN_ID } from "@/lib/web3/chains";
+import { IS_TESTNET } from "@/lib/web3/chains";
 import { getT } from "@/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -188,8 +188,8 @@ export default async function Home() {
                 {d.footer.risks}
               </Link>
             </Notice>
-            <Notice tone="info" title={TARGET_CHAIN_ID === 97 ? d.common.testnet : undefined}>
-              {TARGET_CHAIN_ID === 97 ? `${d.common.testnetTitle}. ` : ""}
+            <Notice tone="info" title={IS_TESTNET ? d.common.testnet : undefined}>
+              {IS_TESTNET ? `${d.common.testnetTitle}. ` : ""}
               {d.lp.disclaimer}
             </Notice>
           </div>

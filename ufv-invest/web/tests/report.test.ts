@@ -184,7 +184,7 @@ describe("renderAuditReport — versão completa", () => {
   it("renderiza sem estado on-chain e com oferta em outros estados", async () => {
     const { doc } = await render(analysisFixture, null);
     expect(doc.getPageCount()).toBeGreaterThanOrEqual(6);
-    const failed: OnChainState = { ...onChainFixture, chainId: 56, offeringState: "failed", documents: [], cotasSold: BigInt(0), raisedUSDT: BigInt(0) };
+    const failed: OnChainState = { ...onChainFixture, offeringState: "failed", documents: [], cotasSold: BigInt(0), raisedUSDT: BigInt(0) };
     const r2 = await render(analysisFixture, failed);
     expect(r2.doc.getPageCount()).toBeGreaterThanOrEqual(6);
     // supply com 18 casas decimais (tolerado)

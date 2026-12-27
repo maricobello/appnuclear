@@ -6,7 +6,7 @@ import { formatUnits, type Address } from "viem";
 import { useBytecode, useConnection, useReadContracts, useSwitchChain } from "wagmi";
 import { ExternalLink, History, Loader2, Users } from "lucide-react";
 import { erc20Abi, identityRegistryAbi, mockUsdtAbi, offeringAbi, plantTokenAbi } from "@/lib/web3/abi";
-import { chainName, explorerUrl, TARGET_CHAIN_ID } from "@/lib/web3/chains";
+import { chainName, explorerUrl, IS_TESTNET, NETWORKS, TARGET_CHAIN_ID } from "@/lib/web3/chains";
 import { plantContracts } from "@/lib/web3/deployments";
 import { useWrongNetwork } from "@/lib/web3/useNetwork";
 import { useMounted, useNowSec } from "@/lib/useNow";
@@ -15,13 +15,14 @@ import { cotasBand, track } from "@/lib/analytics";
 import { useT } from "@/i18n/client";
 import { Badge, buttonClass, Card, CardHeader, cx, Notice } from "@/components/ui";
 import { ConnectButton } from "@/components/wallet/ConnectButton";
+import { FaucetPanel } from "@/components/wallet/FaucetPanel";
 import { KycForm } from "@/components/wallet/KycForm";
 import { useSiwe } from "@/components/wallet/useSiwe";
 import { InterestButton } from "@/components/aferi/InterestDialog";
 import { TxStatus } from "./TxStatus";
 import { amountIssue, parseCotas, suggestedCotas } from "@/lib/invest/amount";
 import { checkWiring, type ExpectedContracts } from "@/lib/invest/guard";
-import { fallbackGasPrice, gasCostWei, TYPICAL_GAS } from "@/lib/invest/gas";
+import { gasCostWei, TYPICAL_GAS } from "@/lib/invest/gas";
 import { clearFlow, loadFlow, saveFlow, worthResuming } from "@/lib/invest/persist";
 import { currentStep, type InvestStep } from "@/lib/invest/steps";
 import { useGasQuote, useSafeTx, useStepTracking, type SafeTxParams } from "@/lib/invest/hooks";
@@ -52,13 +53,13 @@ export interface InvestFlowProps {
 }
 
 const TYPICAL: GasQuotes = {
-  approve: gasCostWei(TYPICAL_GAS.approve, fallbackGasPrice(TARGET_CHAIN_ID)),
-  commit: gasCostWei(TYPICAL_GAS.commit, fallbackGasPrice(TARGET_CHAIN_ID)),
+  approve: gasCostWei(TYPICAL_GAS.approve, NETWORKS[TARGET_CHAIN_ID].gasPriceWei),
+  commit: gasCostWei(TYPICAL_GAS.commit, NETWORKS[TARGET_CHAIN_ID].gasPriceWei),
 };
 
 /**
  * Fluxo de investimento em etapas: conectar → rede → login (SIWE) → KYC → valor → aprovação exata
- * de USDT → aporte → recibo. Sem contratos publicados (deployments.json vazio para a rede alvo) vira
+ * de USDT → aporte → recibo. Na rede de teste da Aferi a torneira faz o papel do login e do KYC. Sem contratos publicados (deployments.json vazio para a rede alvo) vira
  * o modo demonstração: simulação do valor + captura de interesse.
  */
 export function InvestFlow(p: InvestFlowProps) {
@@ -144,7 +145,7 @@ function DemoFlow(p: InvestFlowProps) {
       <StepProgress current="amount" gas={TYPICAL} demo />
       {st.resumed && <ResumeNotice cotas={t(d.ix.amt.many, { n: f.num(st.resumed.cotas) })} onReset={st.reset} />}
       <Card>
-        <CardHeader title={d.inv.card} subtitle={t(d.inv.cardSub, { s: p.symbol })} right={<Badge tone="info">{d.ix.demo.badge}</Badge>} />
+        <CardHeader title={d.inv.card} subtitle={t(d.inv.cardSub, { s: p.symbol, c: chainName })} right={<Badge tone="info">{d.ix.demo.badge}</Badge>} />
         <div className="space-y-4 p-5 text-[14px]">
           <Notice tone="info" title={t(d.ix.demo.title, { c: chainName })}>
             {d.ix.demo.text}
@@ -366,14 +367,16 @@ function LiveFlow(p: InvestFlowProps & { expected: ExpectedContracts; decimals: 
         </div>
       </dl>
 
-      {TARGET_CHAIN_ID === 97 && balance !== undefined && cost !== undefined && balance < cost && (
+      {IS_TESTNET && balance !== undefined && cost !== undefined && balance < cost && (
         <div className="space-y-1">
           <button className={cx(buttonClass.secondary, "w-full")} disabled={tx.busy} onClick={async () => (await tx.run(ip.lbl.faucet, "faucet", { address: x.paymentToken, abi: mockUsdtAbi, functionName: "faucet" })) && after()}>
             {ip.faucet}
           </button>
-          <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] text-muted underline-offset-2 hover:text-ink hover:underline">
-            {L.ix.amt.gasFaucet} <ExternalLink className="size-3" aria-hidden />
-          </a>
+          {TARGET_CHAIN_ID === 97 && (
+            <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] text-muted underline-offset-2 hover:text-ink hover:underline">
+              {L.ix.amt.gasFaucet} <ExternalLink className="size-3" aria-hidden />
+            </a>
+          )}
         </div>
       )}
 
@@ -382,7 +385,6 @@ function LiveFlow(p: InvestFlowProps & { expected: ExpectedContracts; decimals: 
           title={L.ix.pv.title2}
           contractLabel={L.ix.pv.offering}
           contract={off}
-          chainId={x.chainId}
           verified={wiring.status === "ok"}
           action={L.ix.s.commit.d}
           pay={fmtU(cost)}
@@ -399,7 +401,6 @@ function LiveFlow(p: InvestFlowProps & { expected: ExpectedContracts; decimals: 
           title={L.ix.pv.title1}
           contractLabel={L.ix.pv.usdt}
           contract={x.paymentToken}
-          chainId={x.chainId}
           verified={wiring.status === "ok"}
           action={t(L.ix.pv.approveAction, { v: fmtU(cost) })}
           pay={undefined}
@@ -407,7 +408,7 @@ function LiveFlow(p: InvestFlowProps & { expected: ExpectedContracts; decimals: 
         >
           <p className="mt-2 text-[12px] text-muted">
             {t(ip.step1, { v: fmtU(cost) })}{" "}
-            <a className="font-mono underline-offset-2 hover:underline" href={explorerUrl("address", off, x.chainId)} target="_blank" rel="noopener noreferrer">
+            <a className="font-mono underline-offset-2 hover:underline" href={explorerUrl("address", off)} target="_blank" rel="noopener noreferrer">
               {shortAddr(off)}
             </a>
             {ip.noUnlimited}
@@ -472,6 +473,9 @@ function LiveFlow(p: InvestFlowProps & { expected: ExpectedContracts; decimals: 
             <KycForm verifiedOnChain={false} onApproved={after} />
           </div>
         );
+      case "faucet":
+        if (verified === undefined) return <Loading text={L.ix.loadingKyc} />;
+        return <FaucetPanel onReceived={after} />;
       case "receipt":
         return null;
       default:
@@ -483,7 +487,6 @@ function LiveFlow(p: InvestFlowProps & { expected: ExpectedContracts; decimals: 
     <Receipt
       slug={slug}
       data={receipt}
-      chainId={x.chainId}
       withdrawUntil={wDeadline > 0 ? dateBR(wDeadline * 1000, true) : undefined}
       onMore={() => {
         setReceipt(null);
@@ -540,7 +543,7 @@ function LiveFlow(p: InvestFlowProps & { expected: ExpectedContracts; decimals: 
       <Card>
         <CardHeader
           title={flowActive ? L.ix.s[step].t : L.inv.card}
-          subtitle={t(L.inv.cardSub, { s: p.symbol })}
+          subtitle={t(L.inv.cardSub, { s: p.symbol, c: chainName })}
           right={<Badge tone={state === 1 ? "brand" : state === 4 ? "good" : state === 3 || state === 5 ? "critical" : "default"}>{state !== undefined ? ip.state[String(state) as "0"] : ip.loading}</Badge>}
         />
         <div className="p-5 text-[14px]">
@@ -554,7 +557,7 @@ function LiveFlow(p: InvestFlowProps & { expected: ExpectedContracts; decimals: 
                     {t(investorCount === 1n ? L.ix.proof1 : L.ix.proof, { n: num(Number(investorCount)), p: num(progress, 1) })}
                   </span>
                 )}
-                <a href={explorerUrl("address", off, x.chainId)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-[12px] hover:text-ink">
+                <a href={explorerUrl("address", off)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-[12px] hover:text-ink">
                   {shortAddr(off)} <ExternalLink className="size-3" aria-hidden />
                 </a>
               </span>

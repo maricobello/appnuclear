@@ -6,9 +6,10 @@ import { useConnection, useReadContract } from "wagmi";
 import { ChevronDown, Download, ExternalLink, FileText, KeyRound, ShieldCheck } from "lucide-react";
 import { useT } from "@/i18n/client";
 import { identityRegistryAbi } from "@/lib/web3/abi";
-import { chainName, explorerUrl, TARGET_CHAIN_ID } from "@/lib/web3/chains";
+import { chainName, explorerUrl, IS_AFERI_TESTNET, TARGET_CHAIN_ID } from "@/lib/web3/chains";
 import { networkDeployment } from "@/lib/web3/deployments";
 import { useSiwe } from "@/components/wallet/useSiwe";
+import { FaucetPanel } from "@/components/wallet/FaucetPanel";
 import { KycForm } from "@/components/wallet/KycForm";
 import { InterestDialog } from "@/components/aferi/InterestDialog";
 import { Badge, buttonClass, Card, cx } from "@/components/ui";
@@ -78,7 +79,7 @@ export function TransactionsPage() {
                     <td className="px-5 py-3 text-right">
                       {t.hash ? (
                         <a href={explorerUrl("tx", t.hash)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-good hover:underline">
-                          BscScan <ExternalLink className="size-3" />
+                          {L.tx.explorer} <ExternalLink className="size-3" />
                         </a>
                       ) : (
                         <span className="text-muted">{d.mode === "demo" ? x.demo : "—"}</span>
@@ -200,7 +201,7 @@ export function ProfilePage() {
           </dl>
           {address && (
             <a href={explorerUrl("address", address)} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-1 text-[13px] font-semibold text-good hover:underline">
-              {x.bscscan} <ExternalLink className="size-3.5" />
+              {x.explorer} <ExternalLink className="size-3.5" />
             </a>
           )}
           <div className="mt-5 flex items-start gap-2 rounded-lg bg-surface-2 p-3 text-[12px] text-ink-2">
@@ -211,7 +212,11 @@ export function ProfilePage() {
         <Card className="p-5">
           <h2 className="text-[15px] font-semibold text-ink">{x.kycTitle}</h2>
           <p className="mb-4 text-[12px] text-muted">{x.kycSub}</p>
-          <KycForm verifiedOnChain={reg ? Boolean(kyc.data) : undefined} onApproved={() => void kyc.refetch()} />
+          {IS_AFERI_TESTNET && !kyc.data ? (
+            <FaucetPanel onReceived={() => void kyc.refetch()} />
+          ) : (
+            <KycForm verifiedOnChain={reg ? Boolean(kyc.data) : undefined} onApproved={() => void kyc.refetch()} />
+          )}
         </Card>
       </div>
     </RequireWallet>

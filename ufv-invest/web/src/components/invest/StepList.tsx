@@ -3,8 +3,8 @@
 import { Check, ChevronDown } from "lucide-react";
 import { cx } from "@/components/ui";
 import { useT } from "@/i18n/client";
-import { chainName, TARGET_CHAIN_ID } from "@/lib/web3/chains";
-import { formatBnb } from "@/lib/invest/gas";
+import { chainName, gasSymbol, IS_TESTNET } from "@/lib/web3/chains";
+import { formatGas } from "@/lib/invest/gas";
 import { INVEST_STEPS, stepProgress, stepStatus, type InvestStep } from "@/lib/invest/steps";
 
 export type GasQuotes = Partial<Record<"approve" | "commit", bigint>>;
@@ -22,7 +22,7 @@ function useCostLabel() {
       case "approve":
       case "commit": {
         const v = gas[s];
-        return v !== undefined ? t(c.gas, { v: formatBnb(v, f.tag) }) : c.free;
+        return v !== undefined ? t(c.gas, { v: formatGas(v, f.tag) }) : c.free;
       }
       default:
         return c.free;
@@ -31,7 +31,7 @@ function useCostLabel() {
 }
 
 /**
- * Linha do tempo vertical das 8 etapas: o que acontece, quanto custa de gás e por quê.
+ * Linha do tempo vertical das etapas: o que acontece, quanto custa de gás e por quê.
  * `current` = null mostra a lista como prévia (modo demonstração / oferta fora do período).
  */
 export function StepList({ current, gas = {}, className }: { current: InvestStep | null; gas?: GasQuotes; className?: string }) {
@@ -71,7 +71,7 @@ export function StepList({ current, gas = {}, className }: { current: InvestStep
           </li>
         );
       })}
-      {TARGET_CHAIN_ID === 97 && <li className="pl-10 pt-1 text-[11px] text-muted">* {d.ix.cost.testBnb}</li>}
+      {IS_TESTNET && <li className="pl-10 pt-1 text-[11px] text-muted">* {t(d.ix.cost.testGas, { g: gasSymbol })}</li>}
     </ol>
   );
 }

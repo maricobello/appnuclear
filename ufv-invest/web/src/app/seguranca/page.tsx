@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PtOnlyNote } from "@/components/i18n/PtOnlyNote";
 import { ExternalLink, KeyRound, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
 import { plants } from "@/data/plants";
-import { chainName, explorerUrl, TARGET_CHAIN_ID } from "@/lib/web3/chains";
+import { chainName, explorerUrl, IS_TESTNET, TARGET_CHAIN_ID } from "@/lib/web3/chains";
 import { networkDeployment, plantContracts } from "@/lib/web3/deployments";
 import { Card, CardHeader, Container, Notice, SectionTitle } from "@/components/ui";
 
@@ -60,7 +60,7 @@ export default function SegurancaPage() {
     <Container className="py-12">
       <PtOnlyNote />
       <SectionTitle as="h1" eyebrow="Segurança" title="Seus fundos, sua chave, regras no código">
-        A Aferi Capital é não-custodial: o dinheiro vai da sua carteira para contratos públicos e auditáveis na BNB Chain — nunca para uma conta da empresa durante a captação.
+        A Aferi Capital é não-custodial: o dinheiro vai da sua carteira para contratos públicos e auditáveis na blockchain, nunca para uma conta da empresa durante a captação.
       </SectionTitle>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-3">
@@ -81,7 +81,7 @@ export default function SegurancaPage() {
       <div className="mt-6">
         <Notice tone="warning" title="Regras de ouro">
           Ninguém da Aferi Capital vai pedir sua frase de recuperação (seed) ou chave privada — nunca. Confira se o endereço do site está correto antes de conectar,
-          confira o endereço do contrato no BscScan antes de assinar e revise aprovações antigas periodicamente (ex.: revoke.cash).
+          confira o endereço do contrato no explorador da rede antes de assinar e revise aprovações antigas periodicamente (ex.: revoke.cash).
         </Notice>
       </div>
 
@@ -111,7 +111,7 @@ export default function SegurancaPage() {
       </div>
 
       <Card as="section" className="mt-6">
-        <CardHeader title={<span className="inline-flex items-center gap-2"><KeyRound className="size-4 text-brand" /> Contratos implantados — {chainName}</span>} subtitle="Confira estes endereços no BscScan; são os únicos com que o site interage." />
+        <CardHeader title={<span className="inline-flex items-center gap-2"><KeyRound className="size-4 text-brand" /> Contratos implantados — {chainName}</span>} subtitle="Confira estes endereços no explorador da rede; são os únicos com que o site interage." />
         {/* tabela larga: no celular rola na horizontal, então a área precisa receber foco pelo teclado */}
         <div className="overflow-x-auto p-5" tabIndex={0} role="region" aria-label="Tabela dos contratos implantados">
           <table className="w-full min-w-[640px] text-[13px]">
@@ -124,7 +124,7 @@ export default function SegurancaPage() {
             <tbody className="font-mono text-[12px]">
               {[
                 ["IdentityRegistry (KYC)", net.identityRegistry],
-                [`Token de pagamento (USDT${TARGET_CHAIN_ID === 97 ? " de teste" : " BEP-20"})`, net.paymentToken],
+                [`Token de pagamento (USDT${IS_TESTNET ? " de teste" : " BEP-20"})`, net.paymentToken],
                 ...deployed.flatMap(({ p, c }) => [
                   [`${p.token.symbol} — token`, c?.token],
                   [`${p.token.symbol} — oferta`, c?.offering],
@@ -153,7 +153,7 @@ export default function SegurancaPage() {
         <ul className="list-disc space-y-2 px-10 py-5 text-[14px] text-ink-2">
           <li>O administrador do token pode executar a recuperação de carteira perdida (exigência de valores mobiliários) — por isso deve ser um multisig com atraso, e cada uso emite um evento público.</li>
           <li>A distribuição depende da SPE repassar a receita real da usina; o relatório de auditoria e os registros do documento on-chain dão transparência, mas a governança da SPE é jurídica, não só técnica.</li>
-          <li>Antes da mainnet, os contratos devem passar por auditoria externa independente; esta versão roda na testnet.</li>
+          <li>Antes da mainnet, os contratos devem passar por auditoria externa independente; esta versão roda só em rede de teste.</li>
           <li>O preço da cota é em USDT e a receita da usina é em reais: há risco cambial na conversão das distribuições.</li>
         </ul>
       </Card>

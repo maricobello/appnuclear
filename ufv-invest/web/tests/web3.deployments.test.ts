@@ -19,9 +19,10 @@ function full(chain = "97", slugs = open) {
 }
 
 describe("deployments.json", () => {
-  it("o arquivo versionado é válido (hoje vazio: contratos ainda não implantados na testnet)", () => {
-    const r = validateDeployments(committed, open);
+  it("o arquivo versionado é válido e traz a rede de teste da Aferi completa", () => {
+    const r = validateDeployments(committed, open, plants.map((p) => p.slug));
     expect(r).toEqual(expect.objectContaining({ ok: true }));
+    expect(committed["202612"].aferi).toBeDefined();
   });
 
   it("as ofertas abertas do catálogo são as mesmas do config dos contratos (base da regra 'todas presentes')", () => {

@@ -79,7 +79,7 @@ export function ConnectButton({ full = false }: { full?: boolean }) {
             {copied ? <Check className="size-4 text-good" /> : <Copy className="size-4" />} {copied ? w.copied : w.copy}
           </button>
           <a role="menuitem" href={explorerUrl("address", address)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-lg px-2 py-2 text-[14px] text-ink-2 hover:bg-surface-2 hover:text-ink">
-            <ExternalLink className="size-4" /> {w.bscscan}
+            <ExternalLink className="size-4" /> {w.explorer}
           </a>
           {!siwe.isSignedIn ? (
             <button role="menuitem" className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-[14px] text-ink-2 hover:bg-surface-2 hover:text-ink" onClick={() => siwe.signIn()}>

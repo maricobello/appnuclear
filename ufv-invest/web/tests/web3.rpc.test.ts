@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createPublicClient, numberToHex } from "viem";
 import { bscTestnet } from "viem/chains";
-import { buildRpcList, DEFAULT_RPC_URLS, isLoopbackUrl, MULTICALL3_ADDRESS, RPC_URLS, SUPPORTED_CHAIN_IDS, TARGET_CHAIN_ID } from "@/lib/web3/chains";
+import { buildRpcList, DEFAULT_RPC_URLS, isLoopbackUrl, MULTICALL3_ADDRESS, RPC_URLS } from "@/lib/web3/chains";
 import { rpcTransport } from "@/lib/web3/rpc";
 
 /**
@@ -32,14 +32,12 @@ const ok = (body: Req | Req[], result: (m: string) => unknown) => {
 const chainResult = (m: string) => (m === "eth_chainId" ? numberToHex(97) : m === "eth_blockNumber" ? numberToHex(123n) : null);
 
 describe("redes e RPCs da BNB Chain", () => {
-  it("só BSC (56) e BSC testnet (97); rede alvo é uma delas", () => {
-    expect(SUPPORTED_CHAIN_IDS).toEqual([56, 97]);
-    expect([56, 97]).toContain(TARGET_CHAIN_ID);
+  it("Multicall3 no endereço canônico (o mesmo em todas as redes)", () => {
     expect(MULTICALL3_ADDRESS).toBe("0xcA11bde05977b3631167028862bE2a173976CA11");
   });
 
-  it("cada rede tem pelo menos 2 RPCs HTTPS públicos (fallback), sem repetição", () => {
-    for (const id of SUPPORTED_CHAIN_IDS) {
+  it("cada rede da BNB tem pelo menos 2 RPCs HTTPS públicos (fallback), sem repetição", () => {
+    for (const id of [56, 97] as const) {
       expect(RPC_URLS[id].length).toBeGreaterThanOrEqual(2);
       expect(new Set(RPC_URLS[id]).size).toBe(RPC_URLS[id].length);
       for (const u of DEFAULT_RPC_URLS[id]) expect(u.startsWith("https://")).toBe(true);

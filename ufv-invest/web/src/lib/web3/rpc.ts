@@ -2,7 +2,7 @@ import { fallback, http, type HttpTransportConfig, type Transport } from "viem";
 import { RPC_URLS, type SupportedChainId } from "./chains";
 
 /**
- * Transporte JSON-RPC com fallback entre vários provedores da BNB Chain.
+ * Transporte JSON-RPC com fallback entre os provedores da rede.
  *
  * Como o `fallback` do viem funciona (e por que os números abaixo):
  *  - ele zera o `retryCount` de cada transporte interno e repete a CADEIA inteira (`retryCount`

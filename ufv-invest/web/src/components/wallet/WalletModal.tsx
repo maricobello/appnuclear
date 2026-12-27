@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useConnect, useConnectors, type Connector } from "wagmi";
-import { ExternalLink, ShieldCheck, Smartphone, Wallet, X } from "lucide-react";
+import { ExternalLink, FlaskConical, ShieldCheck, Smartphone, Wallet, X } from "lucide-react";
 import { TARGET_CHAIN_ID, walletNotes } from "@/lib/web3/chains";
+import { TEST_WALLET_ID } from "@/lib/web3/testWallet";
 import { Badge, buttonClass, cx } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { useMounted } from "@/lib/useNow";
@@ -37,6 +38,7 @@ export function WalletModal({ open, onClose }: { open: boolean; onClose: () => v
   const discovered = mounted ? connectors.filter((c) => c.type === "injected" && c.id !== "injected") : [];
   const generic = connectors.find((c) => c.id === "injected");
   const wc = connectors.find((c) => c.type === "walletConnect");
+  const test = connectors.find((c) => c.id === TEST_WALLET_ID);
   const hasWindowEthereum = mounted && "ethereum" in window;
 
   const ordered = [...discovered].sort((a, b) => Number(Boolean(walletNotes[b.id]?.recommended)) - Number(Boolean(walletNotes[a.id]?.recommended)));
@@ -73,6 +75,19 @@ export function WalletModal({ open, onClose }: { open: boolean; onClose: () => v
       </div>
 
       <div className="max-h-[70vh] overflow-y-auto px-5 py-4">
+        {test && (
+          <div className="mb-4 rounded-xl border border-brand/35 bg-brand-soft p-3">
+            <button onClick={() => go(test)} disabled={pending !== null} className="flex w-full items-center gap-3 rounded-lg text-left transition hover:opacity-85 disabled:opacity-60">
+              <FlaskConical className="size-9 shrink-0 rounded-lg bg-brand/15 p-2 text-brand" aria-hidden />
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{d.fau.wallet.t}</span>
+                <span className="mt-0.5 block text-[12px] text-ink-2">{d.fau.wallet.d}</span>
+              </span>
+              {pending === test.uid && <span className="text-[12px] text-brand">{w.opening}</span>}
+            </button>
+            <p className="mt-2.5 border-t border-brand/20 pt-2.5 text-[12px] text-ink-2">{d.fau.wallet.warn}</p>
+          </div>
+        )}
         {ordered.length > 0 ? (
           <ul className="space-y-2">
             {ordered.map((c) => {

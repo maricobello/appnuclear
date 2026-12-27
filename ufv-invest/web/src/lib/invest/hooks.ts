@@ -6,13 +6,13 @@ import type { Abi, Address, TransactionReceipt } from "viem";
 import type { Config } from "wagmi";
 import { getConnection, getPublicClient, simulateContract, switchChain, waitForTransactionReceipt, writeContract } from "wagmi/actions";
 import { wagmiConfig } from "@/lib/web3/config";
-import { TARGET_CHAIN_ID } from "@/lib/web3/chains";
+import { NETWORKS, TARGET_CHAIN_ID } from "@/lib/web3/chains";
 import type { TxState } from "@/lib/web3/useTx";
 import { track } from "@/lib/analytics";
 import { useT } from "@/i18n/client";
 import { checkTx, GuardError, type ExpectedContracts, type TxKind } from "./guard";
 import { classifyTxError, humanizeTxError, type ErrorTexts, type TxErrorKind } from "./errors";
-import { fallbackGasPrice, gasCostWei, TYPICAL_GAS } from "./gas";
+import { gasCostWei, TYPICAL_GAS } from "./gas";
 import type { InvestStep } from "./steps";
 
 export type SafeTxParams = { address: Address; abi: Abi; functionName: string; args?: readonly unknown[] };
@@ -77,11 +77,11 @@ export function useSafeTx(expected: ExpectedContracts | null, slug: string) {
 const keyArgs = (args?: readonly unknown[]) => JSON.stringify(args ?? [], (_k, v) => (typeof v === "bigint" ? v.toString() : v));
 
 /**
- * Custo de gás estimado de uma etapa (wei de BNB). Com a carteira conectada estima na rede; se a
+ * Custo de gás estimado de uma etapa (em wei). Com a carteira conectada estima na rede; se a
  * estimativa reverter (ex.: aporte antes da aprovação) ou a rede falhar, usa o valor típico.
  */
 export function useGasQuote(kind: "approve" | "commit", params: SafeTxParams | null, account: Address | undefined): { wei: bigint; live: boolean } {
-  const typical = gasCostWei(TYPICAL_GAS[kind], fallbackGasPrice(TARGET_CHAIN_ID));
+  const typical = gasCostWei(TYPICAL_GAS[kind], NETWORKS[TARGET_CHAIN_ID].gasPriceWei);
   const q = useQuery({
     queryKey: ["aferi-gas", kind, params?.address, params?.functionName, keyArgs(params?.args), account],
     enabled: Boolean(params && account),
@@ -90,7 +90,7 @@ export function useGasQuote(kind: "approve" | "commit", params: SafeTxParams | n
     queryFn: async () => {
       const client = getPublicClient(wagmiConfig, { chainId: TARGET_CHAIN_ID });
       if (!client || !params || !account) return null;
-      const price = await client.getGasPrice().catch(() => fallbackGasPrice(TARGET_CHAIN_ID));
+      const price = await client.getGasPrice().catch(() => NETWORKS[TARGET_CHAIN_ID].gasPriceWei);
       const gas = await client.estimateContractGas({ address: params.address, abi: params.abi, functionName: params.functionName, args: params.args as unknown[], account }).catch(() => TYPICAL_GAS[kind]);
       return gasCostWei(gas, price).toString();
     },

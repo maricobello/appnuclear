@@ -1,4 +1,5 @@
 import { formatUnits } from "viem";
+import { gasSymbol } from "@/lib/web3/chains";
 
 /**
  * Custo de rede (gás) das etapas pagas pelo investidor. Quando a carteira está conectada a interface
@@ -11,20 +12,15 @@ export const TYPICAL_GAS: Record<"approve" | "commit", bigint> = {
   commit: 260_000n,
 };
 
-/** Preço de gás de referência (wei) quando a rede não respondeu: BSC ≈ 0,1 gwei; testnet ≈ 1 gwei. */
-export function fallbackGasPrice(chainId: number): bigint {
-  return chainId === 56 ? 100_000_000n : 1_000_000_000n;
-}
-
 /** gás × preço, com 20% de folga (a carteira costuma reservar um pouco acima do estimado). */
 export function gasCostWei(gas: bigint, gasPrice: bigint): bigint {
   if (gas <= 0n || gasPrice <= 0n) return 0n;
   return (gas * gasPrice * 12n) / 10n;
 }
 
-/** "0,000072" → número com 2 algarismos significativos, no idioma da interface. */
-export function formatBnb(wei: bigint, localeTag = "pt-BR"): string {
+/** "0,000072 BNB": 2 algarismos significativos, no idioma da interface e na moeda da rede. */
+export function formatGas(wei: bigint, localeTag = "pt-BR"): string {
   const v = Number(formatUnits(wei, 18));
-  if (!(v > 0)) return "0 BNB";
-  return `${new Intl.NumberFormat(localeTag, { maximumSignificantDigits: 2 }).format(v)} BNB`;
+  if (!(v > 0)) return `0 ${gasSymbol}`;
+  return `${new Intl.NumberFormat(localeTag, { maximumSignificantDigits: 2 }).format(v)} ${gasSymbol}`;
 }

@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useConnection, useReadContract, useReadContracts } from "wagmi";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { erc20Abi, identityRegistryAbi, mockUsdtAbi, offeringAbi, plantTokenAbi, roles } from "@/lib/web3/abi";
-import { chainName, explorerUrl, TARGET_CHAIN_ID } from "@/lib/web3/chains";
+import { chainName, explorerUrl, IS_TESTNET, TARGET_CHAIN_ID } from "@/lib/web3/chains";
 import { networkDeployment, plantContracts } from "@/lib/web3/deployments";
 import { useTx } from "@/lib/web3/useTx";
 import { useMounted, useNowSec } from "@/lib/useNow";
@@ -30,7 +30,7 @@ type Deployed = AdminPlant & { token: Address; offering: Address };
 type Kind = "registry" | "token" | "offering";
 
 const ZERO = "0x0000000000000000000000000000000000000000" as const;
-const chainId: 56 | 97 = TARGET_CHAIN_ID;
+const chainId = TARGET_CHAIN_ID;
 const abiOf: Record<Kind, Abi> = { registry: identityRegistryAbi, token: plantTokenAbi, offering: offeringAbi };
 /** Leitura comum aos três contratos (AccessControlDefaultAdminRules) */
 const adminRulesAbi = parseAbi(["function defaultAdmin() view returns (address)", "function pendingDefaultAdmin() view returns (address newAdmin, uint48 schedule)"]);
@@ -317,7 +317,7 @@ function RelayerCard({ me, registry }: { me: Address; registry: Address }) {
               <span className="break-all font-mono text-[12px] text-ink">{info.address}</span>
               <CopyButton text={info.address} />
               <a href={explorerUrl("address", info.address)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] text-muted hover:text-ink">
-                BscScan <ExternalLink className="size-3" />
+                explorador <ExternalLink className="size-3" />
               </a>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -635,7 +635,7 @@ function DistributionCard({ me, plants, payment, decimals }: { me: Address; plan
           <Notice tone="warning">Esta carteira não tem DISTRIBUTOR_ROLE no token desta usina.</Notice>
         ) : null}
         <div className="flex flex-wrap gap-2">
-          {TARGET_CHAIN_ID === 97 && (
+          {IS_TESTNET && (
             <button className={buttonClass.secondary} disabled={tx.busy} onClick={async () => (await tx.run("Faucet de USDT de teste", { address: payment, abi: mockUsdtAbi, functionName: "faucet" })) && after()}>
               Pegar USDT de teste
             </button>

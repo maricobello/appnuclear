@@ -651,9 +651,8 @@ export const analysisFixturesBySlug: Record<string, PlantAnalysis> = Object.from
 
 const WEI = BigInt(10) ** BigInt(18);
 
-/** Estado on-chain de exemplo (BSC Testnet), oferta ativa com 48.250 cotas vendidas */
+/** Estado on-chain de exemplo, oferta ativa com 48.250 cotas vendidas */
 export const onChainFixture: OnChainState = {
-  chainId: 97,
   tokenAddress: "0x7a3b9c1d2e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b",
   offeringAddress: "0x1f2e3d4c5b6a79880f1e2d3c4b5a6978e0d1c2b3",
   totalSupply: BigInt(48250),

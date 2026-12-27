@@ -57,7 +57,7 @@ export function humanizeError(e: unknown, tx?: TxTexts): string {
       if (name) return tx ? tx.refused.replace("{n}", name) : `O contrato recusou a operação (${name}).`;
       if (revert.reason) return tx ? tx.refused.replace("{n}", revert.reason) : `O contrato recusou a operação: ${revert.reason}`;
     }
-    if (/insufficient funds/i.test(e.message)) return tx?.gas ?? "Saldo de BNB insuficiente para pagar o gás.";
+    if (/insufficient funds/i.test(e.message)) return tx?.gas ?? "Falta saldo para pagar o gás da rede.";
     return e.shortMessage || e.message;
   }
   const msg = e instanceof Error ? e.message : String(e);
@@ -108,7 +108,7 @@ export const stepText: Record<TxStep, string> = {
   switching: "Trocando de rede na carteira…",
   simulating: "Simulando a transação…",
   signing: "Confirme na sua carteira…",
-  pending: "Aguardando confirmação na BNB Chain…",
-  done: "Confirmado na BNB Chain.",
+  pending: "Aguardando confirmação da rede…",
+  done: "Confirmado.",
   error: "",
 };

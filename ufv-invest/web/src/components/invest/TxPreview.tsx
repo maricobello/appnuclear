@@ -5,7 +5,7 @@ import { BadgeCheck, ExternalLink, Eye } from "lucide-react";
 import { useT } from "@/i18n/client";
 import { explorerUrl } from "@/lib/web3/chains";
 import { shortAddr } from "@/lib/fmt";
-import { formatBnb } from "@/lib/invest/gas";
+import { formatGas } from "@/lib/invest/gas";
 
 /**
  * Prévia legível da próxima transação: qual contrato (com link para o explorer e o selo
@@ -16,7 +16,6 @@ export function TxPreview(p: {
   title: string;
   contractLabel: string;
   contract: string;
-  chainId: number;
   verified: boolean;
   action: string;
   pay?: string;
@@ -36,7 +35,7 @@ export function TxPreview(p: {
           <dt className="text-muted">{pv.contract}</dt>
           <dd className="flex flex-wrap items-center gap-1.5 sm:justify-end sm:text-right">
             <span className="text-ink-2">{p.contractLabel}</span>
-            <a href={explorerUrl("address", p.contract, p.chainId)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-[12px] text-ink-2 underline-offset-2 hover:underline">
+            <a href={explorerUrl("address", p.contract)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-[12px] text-ink-2 underline-offset-2 hover:underline">
               {shortAddr(p.contract, 5)} <ExternalLink className="size-3" aria-hidden />
             </a>
             {p.verified && (
@@ -64,7 +63,7 @@ export function TxPreview(p: {
         )}
         <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-x-3">
           <dt className="text-muted">{pv.gas}</dt>
-          <dd className="sm:text-right text-ink-2 tnum">{t(d.ix.cost.gas, { v: formatBnb(p.gasWei, f.tag) })}</dd>
+          <dd className="sm:text-right text-ink-2 tnum">{t(d.ix.cost.gas, { v: formatGas(p.gasWei, f.tag) })}</dd>
         </div>
       </dl>
       <p className="mt-2 text-[11px] leading-snug text-muted">{pv.check}</p>

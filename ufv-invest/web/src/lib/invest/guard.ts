@@ -1,4 +1,5 @@
 import { isAddress, type Address } from "viem";
+import type { SupportedChainId } from "@/lib/web3/chains";
 
 /**
  * Trava de segurança das transações do fluxo de investimento.
@@ -8,14 +9,14 @@ import { isAddress, type Address } from "viem";
  *  - o contrato chamado é o esperado para a operação (USDT para `approve`/`faucet`, a oferta da
  *    usina para `commit`/`withdraw`/`claimTokens`/`refund`);
  *  - a aprovação de USDT é para a oferta da usina e do valor EXATO do aporte (nunca ilimitada);
- *  - a rede é a BNB Chain alvo.
+ *  - a rede é a do site.
  * E, ao abrir a tela, a "fiação" do contrato de oferta lido na chain (token, USDT e registro de KYC
  * para os quais ele aponta) precisa bater com o deployments.json; se não bater, o fluxo é bloqueado.
  * Puro (sem wagmi): testado em tests/invest.guard.test.ts.
  */
 
 export interface ExpectedContracts {
-  chainId: number;
+  chainId: SupportedChainId;
   offering: Address;
   token: Address;
   paymentToken: Address;
@@ -75,7 +76,7 @@ export function checkTx(expected: ExpectedContracts | null, tx: TxCheck): GuardI
   if (tx.functionName !== TX_FUNCTION[tx.kind]) issues.push("function");
   const target = tx.kind === "approve" || tx.kind === "faucet" ? expected.paymentToken : expected.offering;
   if (!sameAddress(tx.address, target)) issues.push("target");
-  if (tx.kind === "faucet" && expected.chainId !== 97) issues.push("faucet_mainnet");
+  if (tx.kind === "faucet" && expected.chainId === 56) issues.push("faucet_mainnet");
   if (tx.kind === "approve") {
     const [spender, amount] = (tx.args ?? []) as [unknown, unknown];
     if (typeof spender !== "string" || !sameAddress(spender, expected.offering)) issues.push("spender");

@@ -1,8 +1,8 @@
 import "server-only";
 import { createPublicClient, fallback, http, verifyMessage, type Address, type Hex } from "viem";
-import { bsc, bscTestnet } from "viem/chains";
 import { parseSiweMessage, validateSiweMessage, verifySiweMessage } from "viem/siwe";
 import { RPC_URLS, TARGET_CHAIN_ID } from "@/lib/web3/chains";
+import { targetChain } from "@/lib/web3/network";
 
 /**
  * Verificação de "Sign-In with Ethereum" (EIP-4361).
@@ -38,7 +38,7 @@ export async function verifySiwe(params: { message: string; signature: Hex; nonc
   if (eoa) return { ok: true, address, chainId: fields.chainId };
 
   const client = createPublicClient({
-    chain: TARGET_CHAIN_ID === 56 ? bsc : bscTestnet,
+    chain: targetChain,
     transport: fallback(RPC_URLS[TARGET_CHAIN_ID].map((u) => http(u, { timeout: 8000 }))),
   });
   const contractOk = await verifySiweMessage(client, { message: params.message, signature: params.signature, domain: params.host, nonce: params.nonce }).catch(() => false);

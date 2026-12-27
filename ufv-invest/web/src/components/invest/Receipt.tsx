@@ -17,7 +17,7 @@ export interface ReceiptData {
 }
 
 /** Recibo do aporte confirmado + próximos passos (portfólio, relatório, investir mais). */
-export function Receipt({ slug, data, withdrawUntil, chainId, onMore }: { slug: string; data: ReceiptData; withdrawUntil?: string; chainId: number; onMore: () => void }) {
+export function Receipt({ slug, data, withdrawUntil, onMore }: { slug: string; data: ReceiptData; withdrawUntil?: string; onMore: () => void }) {
   const { d, f } = useT();
   const r = d.ix.rc;
   const ref = useRef<HTMLHeadingElement>(null);
@@ -47,7 +47,7 @@ export function Receipt({ slug, data, withdrawUntil, chainId, onMore }: { slug: 
         <div className="flex justify-between gap-3">
           <dt className="text-muted">{r.tx}</dt>
           <dd>
-            <a href={explorerUrl("tx", data.hash, chainId)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-[12px] text-ink-2 underline-offset-2 hover:underline">
+            <a href={explorerUrl("tx", data.hash)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-[12px] text-ink-2 underline-offset-2 hover:underline">
               {shortAddr(data.hash, 6)} <ExternalLink className="size-3" aria-hidden />
             </a>
           </dd>

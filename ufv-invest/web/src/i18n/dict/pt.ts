@@ -36,7 +36,7 @@ export const pt = {
       },
       "chain": {
         "t": "Regras em contratos públicos",
-        "d": "Captação, custódia e distribuição seguem contratos na BNB Chain, sem chave privada no servidor."
+        "d": "Captação, custódia e distribuição seguem contratos na blockchain, sem chave privada no servidor."
       },
       "report": {
         "t": "Relatórios com SHA-256",
@@ -244,7 +244,7 @@ export const pt = {
       "crm": "Organiza as respostas aos contatos.",
       "kycName": "Provedor de verificação",
       "kyc": "Confere o nome e o documento.",
-      "chainName": "Rede BNB Chain",
+      "chainName": "Rede blockchain",
       "chain": "Os servidores públicos da rede recebem seu IP e, com a carteira conectada, o endereço dela."
     },
     "rights": {
@@ -259,6 +259,218 @@ export const pt = {
       "dpo": "Encarregado de dados"
     }
   },
+  "rede": {
+    "title": "Dinheiro de teste",
+    "lead": "Receba gás e USDT de teste para experimentar a compra do começo ao fim. Nada aqui vale dinheiro de verdade.",
+    "how": {
+      "t": "Como esta rede funciona",
+      "a": "É uma rede própria da Aferi, só para testes, com os mesmos contratos planejados para o lançamento.",
+      "b": "O tempo corre mais rápido: cada dia vale cerca de um mês de operação das usinas.",
+      "c": "Um robô simula compradores e a venda de energia. Esses movimentos não são de pessoas.",
+      "d": "A cada três ou quatro semanas a rede recomeça e os saldos voltam ao início.",
+      "e": "Depois de um recomeço, a MetaMask pode recusar transações. Resolve assim: Configurações, Avançado, Limpar dados da atividade."
+    },
+    "since": "Esta rede está no ar desde {d}.",
+    "net": {
+      "t": "Dados da rede",
+      "d": "Usa MetaMask, Rabby ou outra carteira? Ao conectar, o site pede para adicionar a rede. Para adicionar à mão:",
+      "name": "Nome da rede",
+      "rpc": "Endereço (RPC)",
+      "id": "ID da rede",
+      "symbol": "Moeda do gás",
+      "explorer": "Explorador"
+    }
+  },
+  "fau": {
+    "get": "Receber dinheiro de teste",
+    "getting": "Enviando…",
+    "gives": "Em um clique, sua carteira recebe:",
+    "done": "Pronto. Sua carteira recebeu:",
+    "item": {
+      "gas": "{g} para as taxas da rede",
+      "tusdt": "10.000 USDT de teste",
+      "cadastro": "Cadastro da carteira, sem pedir seus dados"
+    },
+    "balance": "Saldo desta carteira",
+    "registered": "Carteira cadastrada",
+    "notRegistered": "Carteira ainda sem cadastro",
+    "tx": "ver transação",
+    "err": {
+      "wallet": "Esta carteira já recebeu. Ela pode pedir de novo em {d}.",
+      "ip": "Muitos pedidos da sua conexão. Tente de novo em {d}.",
+      "day": "O dinheiro de teste de hoje acabou. Ele volta em {d}.",
+      "down": "A rede de teste não respondeu. Tente de novo daqui a pouco."
+    },
+    "plants": "Escolher uma usina",
+    "explorer": "Abrir o explorador da rede",
+    "connect": "Conecte uma carteira para começar. Quem não tem pode criar uma carteira de teste na hora.",
+    "wallet": {
+      "t": "Carteira de teste",
+      "d": "Criada na hora neste navegador, sem instalar nada.",
+      "warn": "A carteira de teste assina sem pedir confirmação e só serve para esta rede. Nunca envie dinheiro de verdade para ela."
+    }
+  },
+  "ix": {
+    "s": {
+      "faucet": {
+        "t": "Dinheiro de teste",
+        "d": "Receba gás e USDT de teste. O cadastro da carteira vem junto.",
+        "why": "Substitui a verificação de identidade, que no lançamento será obrigatória. Aqui ninguém precisa enviar documento."
+      },
+      "connect": {
+        "t": "Conectar carteira",
+        "d": "Escolha sua carteira (Binance Wallet, MetaMask, Rabby…). O site só lê o endereço público.",
+        "why": "As cotas ficam na sua carteira: a Aferi nunca tem acesso às suas chaves."
+      },
+      "network": {
+        "t": "Rede da carteira",
+        "d": "Sua carteira precisa estar na {c}. Trocamos com 1 clique.",
+        "why": "Os contratos só existem nessa rede: assinar em outra falharia ou enviaria fundos ao lugar errado."
+      },
+      "siwe": {
+        "t": "Login por assinatura",
+        "d": "Assine uma mensagem de texto (SIWE). Não é transação e não move fundos.",
+        "why": "Prova que a carteira é sua antes de você enviar dados pessoais."
+      },
+      "kyc": {
+        "t": "Verificação de identidade",
+        "d": "Nome, documento e e-mail. Aprovada, sua carteira entra no registro de investidores.",
+        "why": "Exigência legal (prevenção à lavagem de dinheiro): só carteiras verificadas recebem cotas."
+      },
+      "amount": {
+        "t": "Valor do aporte",
+        "d": "Escolha quantas cotas quer e veja o retorno projetado.",
+        "why": "Você vê o total em USDT e o equivalente em reais antes de qualquer assinatura."
+      },
+      "approve": {
+        "t": "Autorizar USDT",
+        "d": "Autoriza o contrato da oferta a usar exatamente o valor do aporte.",
+        "why": "O padrão dos tokens (ERC-20) exige essa autorização; nunca pedimos aprovação ilimitada."
+      },
+      "commit": {
+        "t": "Confirmar aporte",
+        "d": "Envia os USDT para a custódia do contrato e reserva suas cotas.",
+        "why": "O valor fica no contrato até o encerramento; você tem 5 dias para desistir."
+      },
+      "receipt": {
+        "t": "Recibo",
+        "d": "Comprovante na blockchain e próximos passos.",
+        "why": "Cada aporte fica registrado publicamente e pode ser conferido no explorador da rede."
+      }
+    },
+    "cost": {
+      "free": "Grátis",
+      "noGas": "Grátis · sem gás",
+      "platform": "Grátis · a Aferi paga o gás",
+      "gas": "Gás ≈ {v}",
+      "testGas": "{g} de teste, sem valor real"
+    },
+    "progress": "Etapa {n} de {t}",
+    "progressAria": "Progresso do investimento",
+    "allSteps": "Ver todas as etapas e custos",
+    "stepsTitle": "Como funciona o aporte",
+    "why": "Por quê?",
+    "doneAria": "concluída",
+    "demo": {
+      "badge": "Modo demonstração",
+      "title": "Oferta em preparação na {c}",
+      "text": "Os contratos desta usina ainda não foram publicados. Você já pode simular o aporte e ser avisado quando a captação abrir — sem compromisso e sem custo.",
+      "cta": "Quero ser avisado na abertura",
+      "after": "Na abertura, o aporte segue estas etapas, direto da sua carteira."
+    },
+    "amt": {
+      "quick": "Atalhos de valor",
+      "one": "1 cota",
+      "many": "{n} cotas",
+      "projTitle": "Retorno projetado para este valor",
+      "monthly": "Renda mensal projetada",
+      "year": "Por ano (média projetada)",
+      "irr": "Rentabilidade projetada",
+      "irrV": "{r} a.a.",
+      "cvm": "Projeção do modelo de geração da usina, antes de impostos. Não é promessa nem garantia de rentabilidade.",
+      "issue": {
+        "zero": "Informe quantas cotas quer.",
+        "belowMin": "Mínimo de {n} cotas por aporte.",
+        "aboveCap": "Limite de {n} cotas por investidor (somando seus aportes).",
+        "soldOut": "Restam {n} cotas nesta oferta.",
+        "balance": "Saldo de USDT insuficiente para este valor."
+      },
+      "gasFaucet": "Sem BNB de teste para o gás? Pegue no faucet oficial da BNB Chain"
+    },
+    "pv": {
+      "title1": "Prévia da transação 1 de 2 · Autorização",
+      "title2": "Prévia da transação 2 de 2 · Aporte",
+      "contract": "Contrato",
+      "action": "Ação",
+      "approveAction": "Autorizar a oferta a usar exatamente {v}",
+      "pay": "Você paga",
+      "get": "Você recebe",
+      "getV": "{n} cotas {s} ao encerramento da oferta",
+      "gas": "Custo de rede",
+      "verified": "conferido",
+      "usdt": "Token USDT",
+      "offering": "Oferta da usina",
+      "check": "Sua carteira deve mostrar exatamente este contrato e este valor. Se aparecer algo diferente, rejeite."
+    },
+    "sec": {
+      "title": "Sua segurança",
+      "domain": "Domínio oficial: {h}. Confira a barra de endereço.",
+      "domainBad": "Atenção: este endereço ({h}) não é o domínio oficial ({o}). Não conecte sua carteira.",
+      "seed": "Nunca pedimos sua frase de recuperação (seed) nem chave privada.",
+      "sim": "Toda transação é simulada antes de abrir a carteira, e a aprovação é sempre do valor exato.",
+      "contracts": "Contratos conferidos com a lista oficial",
+      "checking": "Conferindo os contratos na rede…",
+      "registry": "Registro de investidores (KYC)",
+      "more": "Como protegemos você",
+      "blockedTitle": "Operação bloqueada por segurança",
+      "blockedText": "O contrato da oferta na rede não confere com a lista oficial de endereços desta plataforma. Nenhuma transação será pedida. Fale com a equipe antes de continuar."
+    },
+    "loadingKyc": "Conferindo seu cadastro na blockchain…",
+    "resume": "Bem-vindo de volta: retomamos seu aporte de {n} de onde você parou.",
+    "resumeReset": "Começar de novo",
+    "proof": "{n} investidores · {p}% captado",
+    "proof1": "1 investidor · {p}% captado",
+    "siweBtn": "Entrar com assinatura (grátis)",
+    "siweNote": "A carteira mostrará uma mensagem de texto da Aferi Capital. Assinar não autoriza transações nem movimenta fundos.",
+    "connectNote": "Ainda não tem carteira? Na janela de conexão estão as recomendadas — instale só pelo site oficial.",
+    "rc": {
+      "title": "Aporte confirmado",
+      "sub": "Suas cotas estão reservadas e o valor está em custódia no contrato.",
+      "cotas": "Cotas reservadas",
+      "paid": "Valor enviado",
+      "tx": "Transação",
+      "block": "Bloco",
+      "withdraw": "Desistência possível até",
+      "next": "Próximos passos",
+      "n1": "Acompanhe a captação e a sua reserva no portfólio.",
+      "n2": "Ao encerrar a oferta, as cotas chegam à sua carteira e os rendimentos passam a ser distribuídos em USDT.",
+      "portfolio": "Ver no meu portfólio",
+      "report": "Baixar relatório da usina (PDF)",
+      "more": "Investir mais"
+    },
+    "err": {
+      "rejected": "Você cancelou na carteira. Nada foi enviado e nenhum valor saiu da sua conta.",
+      "gas": "Falta saldo para pagar o gás da rede. Adicione um pouco da moeda da rede à carteira e tente de novo.",
+      "balance": "Saldo de USDT insuficiente para este aporte. Reduza a quantidade ou adicione USDT.",
+      "allowance": "A autorização de USDT é menor que o aporte. Autorize o valor exato e tente de novo.",
+      "nonce": "Há outra transação pendente na sua carteira. Aguarde a confirmação (ou cancele-a na carteira) e tente de novo.",
+      "wrongChain": "A carteira está em outra rede. Troque de rede e tente de novo.",
+      "network": "Falha de conexão com a rede. Verifique sua internet e tente de novo em instantes.",
+      "guard": "Operação bloqueada: o contrato ou o valor não conferem com a lista oficial. Nada foi enviado.",
+      "unknown": "Não foi possível concluir a operação. Tente de novo; se persistir, fale com a equipe."
+    },
+    "box": {
+      "year": "Por ano (média projetada)*",
+      "soon": "Contratos em publicação: simule agora e seja avisado na abertura.",
+      "safe": "Pagamento direto da sua carteira · aprovação do valor exato"
+    },
+    "mb": {
+      "from": "A partir de {v}"
+    },
+    "banner": {
+      "seed": "Nunca pedimos sua seed ou chave privada"
+    }
+  },
   "common": {
     "close": "Fechar",
     "send": "Enviar",
@@ -271,7 +483,7 @@ export const pt = {
     "wallet": "carteira",
     "skip": "Pular para o conteúdo",
     "testnet": "Testnet",
-    "testnetTitle": "Demonstração na BNB Smart Chain Testnet: projetos ilustrativos, tokens sem valor real",
+    "testnetTitle": "Demonstração em rede de teste: projetos ilustrativos, tokens sem valor real",
     "language": "Idioma",
     "loading": "Carregando…",
     "ptOnly": "Esta página está disponível apenas em português."
@@ -306,7 +518,7 @@ export const pt = {
   },
   "meta": {
     "default": "Aferi Capital — invista em usinas solares",
-    "description": "Invista em usinas solares de forma simples, segura e transparente: cotas digitais na BNB Chain, análise P50/P90 com dados abertos, relatório verificável e distribuição mensal da receita."
+    "description": "Invista em usinas solares de forma simples, segura e transparente: cotas digitais na blockchain, análise P50/P90 com dados abertos, relatório verificável e distribuição mensal da receita."
   },
   "vit": {
     "title": "Nossas usinas",
@@ -469,7 +681,7 @@ export const pt = {
     "via": "Conectado via {w} · {c}",
     "copied": "Copiado",
     "copy": "Copiar endereço",
-    "bscscan": "Ver no BscScan",
+    "explorer": "Ver no explorador",
     "siweIn": "Entrar com assinatura (SIWE)",
     "session": "Sessão autenticada por assinatura",
     "sessionAria": "sessão autenticada",
@@ -560,7 +772,7 @@ export const pt = {
     "closedText": "Todas as cotas desta usina foram vendidas. Veja as outras",
     "closedLink": "usinas disponíveis",
     "card": "Aporte com a sua carteira",
-    "cardSub": "{s} · BNB Smart Chain · pagamento em USDT",
+    "cardSub": "{s} · {c} · pagamento em USDT",
     "talk": "Prefere falar com a equipe antes?",
     "talkSub": "Registre seu interesse e tire dúvidas sem compromisso."
   },
@@ -630,12 +842,13 @@ export const pt = {
     "switching": "Trocando de rede na carteira…",
     "simulating": "Simulando a transação…",
     "signing": "Confirme na sua carteira…",
-    "pending": "Aguardando confirmação na BNB Chain…",
+    "pending": "Aguardando confirmação da rede…",
+    "explorer": "explorador",
     "done": "Concluído",
     "cancelled": "Você cancelou a assinatura na carteira.",
     "reverted": "A transação foi revertida na rede.",
     "refused": "O contrato recusou a operação ({n}).",
-    "gas": "Saldo de BNB insuficiente para pagar o gás.",
+    "gas": "Falta saldo para pagar o gás da rede.",
     "generic": "Não foi possível concluir a operação.",
     "e": {
       "NotVerified": "Carteira sem KYC válido no registro de investidores.",
@@ -713,7 +926,7 @@ export const pt = {
     "demoText": "dados fictícios para conhecer o portfólio. Nada aqui é uma posição real.",
     "demoExit": "Sair da demonstração",
     "signInTitle": "Entre com a sua carteira",
-    "signInText": "Suas cotas, distribuições e documentos ficam registrados na BNB Chain e aparecem aqui quando você conecta a carteira.",
+    "signInText": "Suas cotas, distribuições e documentos ficam registrados na blockchain e aparecem aqui quando você conecta a carteira.",
     "seeDemo": "Ver um portfólio de demonstração",
     "title": "Meu portfólio",
     "sub": "Acompanhe seus investimentos e o desempenho da sua carteira.",
@@ -750,8 +963,8 @@ export const pt = {
     "claimBtn": "Resgatar {v}",
     "details": "Ver detalhes →",
     "series": {
-      "note1": "Extrato dos últimos ~1,5 dia de blocos; o histórico completo está no BscScan.",
-      "note2": "Não foi possível ler o extrato on-chain agora (limite da RPC pública). Consulte o histórico no BscScan."
+      "note1": "Extrato dos blocos mais recentes; o histórico completo está no explorador.",
+      "note2": "Não foi possível ler o extrato agora. Consulte o histórico no explorador."
     }
   },
   "txp": {
@@ -805,7 +1018,7 @@ export const pt = {
     "kycNoReg": "registro não implantado nesta rede",
     "kycOk": "verificado",
     "kycPending": "pendente",
-    "bscscan": "Ver carteira no BscScan",
+    "explorer": "Ver carteira no explorador",
     "safety": "Nunca pedimos sua frase de recuperação. Toda transação é simulada antes e você confere o valor exato na carteira.",
     "kycTitle": "Verificação de identidade (KYC)",
     "kycSub": "Exigida para investir e receber cotas."
@@ -943,8 +1156,8 @@ export const pt = {
       "illustrative": "projetos ilustrativos",
       "mwp": "{v} MWp de potência",
       "open": "{n} ofertas abertas",
-      "contracts": "Contratos verificáveis na BNB Chain",
-      "contractsSoon": "Contratos na BNB Chain com endereços publicados no lançamento",
+      "contracts": "Contratos verificáveis na blockchain",
+      "contractsSoon": "Contratos na blockchain com endereços publicados no lançamento",
       "audit": "Relatório auditável com SHA-256",
       "cvm": "Avisos e regras da Resolução CVM 88"
     },
@@ -960,7 +1173,7 @@ export const pt = {
     },
     "trust": {
       "title": "Transparência e segurança",
-      "contract": "Contrato do token verificável na BscScan",
+      "contract": "Contrato do token verificável no explorador",
       "contractSoon": "Endereços dos contratos publicados aqui na implantação",
       "report": "Relatório de auditoria com hash SHA-256",
       "verify": "Confira a autenticidade em Verificar",
@@ -1055,7 +1268,7 @@ export const pt = {
       "onchain": "lido do contrato",
       "demo": "dado ilustrativo",
       "target": "Meta de {v} ({t} cotas) · mínimo de {n} cotas",
-      "preLaunch": "A captação ao vivo, lida do contrato, aparece aqui quando a oferta for publicada na BNB Chain.",
+      "preLaunch": "A captação ao vivo, lida do contrato, aparece aqui quando a oferta for publicada na blockchain.",
       "closedNoData": "Oferta encerrada; os números finais ficam no relatório da usina.",
       "of": "de {v} de meta",
       "cotas": "{s} de {t} cotas ({p}%)",
@@ -1288,8 +1501,8 @@ export const pt = {
     },
     "prot": {
       "title": "Como seu dinheiro é protegido",
-      "lead": "Regras escritas em contratos públicos na BNB Chain, explicadas em linguagem simples. Proteção não é garantia de retorno.",
-      "planned": "Os contratos desta oferta ainda não foram publicados na BNB Chain. As proteções abaixo descrevem as regras do código que será publicado no lançamento e só valem a partir dele.",
+      "lead": "Regras escritas em contratos públicos na blockchain, explicadas em linguagem simples. Proteção não é garantia de retorno.",
+      "planned": "Os contratos desta oferta ainda não foram publicados na blockchain. As proteções abaixo descrevem as regras do código que será publicado no lançamento e só valem a partir dele.",
       "flowTitle": "O caminho do seu aporte",
       "step": "Etapa {n}",
       "s1": {
@@ -1335,8 +1548,8 @@ export const pt = {
         "d": "Cada análise tem impressão digital SHA-256 ({h}…) impressa no PDF e verificável por qualquer pessoa."
       },
       "onchainTitle": "Transparência on-chain",
-      "onchainSub": "Contratos e documentos registrados na BNB Chain.",
-      "explorer": "Ver contrato do token na BscScan",
+      "onchainSub": "Contratos e documentos registrados na blockchain.",
+      "explorer": "Ver contrato do token no explorador",
       "auditTitle": "Auditoria dos contratos",
       "auditD": "A auditoria interna nº 2 (dez/2026) não encontrou achados críticos, altos ou médios; os achados baixos foram corrigidos ou mitigados, com testes de propriedade e análise estática.",
       "auditNote": "Revisão interna não substitui uma auditoria externa, recomendada antes da captação na rede principal.",
@@ -1353,165 +1566,9 @@ export const pt = {
       "verify": "Verificar a autenticidade de um relatório →"
     }
   },
-  "ix": {
-    "s": {
-      "connect": {
-        "t": "Conectar carteira",
-        "d": "Escolha sua carteira (Binance Wallet, MetaMask, Rabby…). O site só lê o endereço público.",
-        "why": "As cotas ficam na sua carteira: a Aferi nunca tem acesso às suas chaves."
-      },
-      "network": {
-        "t": "Rede BNB Chain",
-        "d": "Sua carteira precisa estar na {c}. Trocamos com 1 clique.",
-        "why": "Os contratos só existem nessa rede: assinar em outra falharia ou enviaria fundos ao lugar errado."
-      },
-      "siwe": {
-        "t": "Login por assinatura",
-        "d": "Assine uma mensagem de texto (SIWE). Não é transação e não move fundos.",
-        "why": "Prova que a carteira é sua antes de você enviar dados pessoais."
-      },
-      "kyc": {
-        "t": "Verificação de identidade",
-        "d": "Nome, documento e e-mail. Aprovada, sua carteira entra no registro de investidores.",
-        "why": "Exigência legal (prevenção à lavagem de dinheiro): só carteiras verificadas recebem cotas."
-      },
-      "amount": {
-        "t": "Valor do aporte",
-        "d": "Escolha quantas cotas quer e veja o retorno projetado.",
-        "why": "Você vê o total em USDT e o equivalente em reais antes de qualquer assinatura."
-      },
-      "approve": {
-        "t": "Autorizar USDT",
-        "d": "Autoriza o contrato da oferta a usar exatamente o valor do aporte.",
-        "why": "O padrão dos tokens (ERC-20) exige essa autorização; nunca pedimos aprovação ilimitada."
-      },
-      "commit": {
-        "t": "Confirmar aporte",
-        "d": "Envia os USDT para a custódia do contrato e reserva suas cotas.",
-        "why": "O valor fica no contrato até o encerramento; você tem 5 dias para desistir."
-      },
-      "receipt": {
-        "t": "Recibo",
-        "d": "Comprovante na blockchain e próximos passos.",
-        "why": "Cada aporte fica registrado publicamente e pode ser conferido no BscScan."
-      }
-    },
-    "cost": {
-      "free": "Grátis",
-      "noGas": "Grátis · sem gás",
-      "platform": "Grátis · a Aferi paga o gás",
-      "gas": "Gás ≈ {v}",
-      "testBnb": "BNB de teste, sem valor real"
-    },
-    "progress": "Etapa {n} de {t}",
-    "progressAria": "Progresso do investimento",
-    "allSteps": "Ver todas as etapas e custos",
-    "stepsTitle": "Como funciona o aporte",
-    "why": "Por quê?",
-    "doneAria": "concluída",
-    "demo": {
-      "badge": "Modo demonstração",
-      "title": "Oferta em preparação na {c}",
-      "text": "Os contratos desta usina ainda não foram publicados. Você já pode simular o aporte e ser avisado quando a captação abrir — sem compromisso e sem custo.",
-      "cta": "Quero ser avisado na abertura",
-      "after": "Na abertura, o aporte segue estas etapas, direto da sua carteira."
-    },
-    "amt": {
-      "quick": "Atalhos de valor",
-      "one": "1 cota",
-      "many": "{n} cotas",
-      "projTitle": "Retorno projetado para este valor",
-      "monthly": "Renda mensal projetada",
-      "year": "Por ano (média projetada)",
-      "irr": "Rentabilidade projetada",
-      "irrV": "{r} a.a.",
-      "cvm": "Projeção do modelo de geração da usina, antes de impostos. Não é promessa nem garantia de rentabilidade.",
-      "issue": {
-        "zero": "Informe quantas cotas quer.",
-        "belowMin": "Mínimo de {n} cotas por aporte.",
-        "aboveCap": "Limite de {n} cotas por investidor (somando seus aportes).",
-        "soldOut": "Restam {n} cotas nesta oferta.",
-        "balance": "Saldo de USDT insuficiente para este valor."
-      },
-      "gasFaucet": "Sem BNB de teste para o gás? Pegue no faucet oficial da BNB Chain"
-    },
-    "pv": {
-      "title1": "Prévia da transação 1 de 2 · Autorização",
-      "title2": "Prévia da transação 2 de 2 · Aporte",
-      "contract": "Contrato",
-      "action": "Ação",
-      "approveAction": "Autorizar a oferta a usar exatamente {v}",
-      "pay": "Você paga",
-      "get": "Você recebe",
-      "getV": "{n} cotas {s} ao encerramento da oferta",
-      "gas": "Custo de rede",
-      "verified": "conferido",
-      "usdt": "Token USDT",
-      "offering": "Oferta da usina",
-      "check": "Sua carteira deve mostrar exatamente este contrato e este valor. Se aparecer algo diferente, rejeite."
-    },
-    "sec": {
-      "title": "Sua segurança",
-      "domain": "Domínio oficial: {h}. Confira a barra de endereço.",
-      "domainBad": "Atenção: este endereço ({h}) não é o domínio oficial ({o}). Não conecte sua carteira.",
-      "seed": "Nunca pedimos sua frase de recuperação (seed) nem chave privada.",
-      "sim": "Toda transação é simulada antes de abrir a carteira, e a aprovação é sempre do valor exato.",
-      "contracts": "Contratos conferidos com a lista oficial",
-      "checking": "Conferindo os contratos na rede…",
-      "registry": "Registro de investidores (KYC)",
-      "more": "Como protegemos você",
-      "blockedTitle": "Operação bloqueada por segurança",
-      "blockedText": "O contrato da oferta na rede não confere com a lista oficial de endereços desta plataforma. Nenhuma transação será pedida. Fale com a equipe antes de continuar."
-    },
-    "loadingKyc": "Conferindo seu cadastro na blockchain…",
-    "resume": "Bem-vindo de volta: retomamos seu aporte de {n} de onde você parou.",
-    "resumeReset": "Começar de novo",
-    "proof": "{n} investidores · {p}% captado",
-    "proof1": "1 investidor · {p}% captado",
-    "siweBtn": "Entrar com assinatura (grátis)",
-    "siweNote": "A carteira mostrará uma mensagem de texto da Aferi Capital. Assinar não autoriza transações nem movimenta fundos.",
-    "connectNote": "Ainda não tem carteira? Na janela de conexão estão as recomendadas — instale só pelo site oficial.",
-    "rc": {
-      "title": "Aporte confirmado",
-      "sub": "Suas cotas estão reservadas e o valor está em custódia no contrato.",
-      "cotas": "Cotas reservadas",
-      "paid": "Valor enviado",
-      "tx": "Transação",
-      "block": "Bloco",
-      "withdraw": "Desistência possível até",
-      "next": "Próximos passos",
-      "n1": "Acompanhe a captação e a sua reserva no portfólio.",
-      "n2": "Ao encerrar a oferta, as cotas chegam à sua carteira e os rendimentos passam a ser distribuídos em USDT.",
-      "portfolio": "Ver no meu portfólio",
-      "report": "Baixar relatório da usina (PDF)",
-      "more": "Investir mais"
-    },
-    "err": {
-      "rejected": "Você cancelou na carteira. Nada foi enviado e nenhum valor saiu da sua conta.",
-      "gas": "Saldo de BNB insuficiente para pagar o gás da rede. Adicione um pouco de BNB à carteira e tente de novo.",
-      "balance": "Saldo de USDT insuficiente para este aporte. Reduza a quantidade ou adicione USDT.",
-      "allowance": "A autorização de USDT é menor que o aporte. Autorize o valor exato e tente de novo.",
-      "nonce": "Há outra transação pendente na sua carteira. Aguarde a confirmação (ou cancele-a na carteira) e tente de novo.",
-      "wrongChain": "A carteira está em outra rede. Troque para a BNB Chain e tente de novo.",
-      "network": "Falha de conexão com a rede. Verifique sua internet e tente de novo em instantes.",
-      "guard": "Operação bloqueada: o contrato ou o valor não conferem com a lista oficial. Nada foi enviado.",
-      "unknown": "Não foi possível concluir a operação. Tente de novo; se persistir, fale com a equipe."
-    },
-    "box": {
-      "year": "Por ano (média projetada)*",
-      "soon": "Contratos em publicação: simule agora e seja avisado na abertura.",
-      "safe": "Pagamento direto da sua carteira · aprovação do valor exato"
-    },
-    "mb": {
-      "from": "A partir de {v}"
-    },
-    "banner": {
-      "seed": "Nunca pedimos sua seed ou chave privada"
-    }
-  },
   "oc": {
     "notDeployed": "Contratos ainda não implantados na {c}.",
-    "soon": "Os endereços serão publicados aqui e poderão ser conferidos no BscScan.",
+    "soon": "Os endereços serão publicados aqui e poderão ser conferidos no explorador da rede.",
     "hash": "Impressão digital desta análise (SHA-256):",
     "issued": "Cotas emitidas",
     "issuedV": "{a} de {b}",

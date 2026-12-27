@@ -1,15 +1,15 @@
 import "server-only";
 import { createPublicClient, hexToString, type Hex } from "viem";
-import { bsc, bscTestnet } from "viem/chains";
 import type { OnChainState } from "@/lib/types";
 import { offeringAbi, plantTokenAbi } from "./abi";
 import { TARGET_CHAIN_ID } from "./chains";
 import { plantContracts } from "./deployments";
+import { targetChain } from "./network";
 import { rpcTransport } from "./rpc";
 
 // leituras agregadas no Multicall3 (uma chamada por "rodada" em vez de uma por função)
 const client = createPublicClient({
-  chain: TARGET_CHAIN_ID === 56 ? bsc : bscTestnet,
+  chain: targetChain,
   transport: rpcTransport(TARGET_CHAIN_ID, { timeoutMs: 5_000 }),
   batch: { multicall: true },
 });
@@ -56,7 +56,6 @@ async function readOnChainStateUnsafe(slug: string): Promise<OnChainState | null
     raised = r;
   }
   return {
-    chainId: c.chainId,
     tokenAddress: c.token,
     offeringAddress: c.offering,
     totalSupply,

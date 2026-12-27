@@ -104,7 +104,7 @@ export default async function PlantPage({ params }: PageProps<"/usinas/[slug]">)
   const seals: { icon: typeof BadgeCheck; label: string; href: string; external?: boolean }[] = [
     { icon: Fingerprint, label: pd.seal.data, href: "#documentos" },
     contracts
-      ? { icon: BadgeCheck, label: pd.seal.onchain, href: explorerUrl("token", contracts.token, contracts.chainId), external: true }
+      ? { icon: BadgeCheck, label: pd.seal.onchain, href: explorerUrl("token", contracts.token), external: true }
       : { icon: BadgeCheck, label: pd.seal.onchainSoon, href: "#protecao" },
     { icon: UserCheck, label: pd.seal.kyc, href: "#protecao" },
     { icon: Lock, label: contracts?.offering ? pd.seal.escrow : pd.seal.escrowSoon, href: "#protecao" },
@@ -211,7 +211,7 @@ export default async function PlantPage({ params }: PageProps<"/usinas/[slug]">)
               <li className="flex items-start gap-2">
                 <BadgeCheck className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
                 {contracts ? (
-                  <a href={explorerUrl("token", contracts.token, contracts.chainId)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-ink hover:underline">
+                  <a href={explorerUrl("token", contracts.token)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-ink hover:underline">
                     {L.cv.trust.contract} <ExternalLink className="size-3" aria-hidden />
                   </a>
                 ) : (

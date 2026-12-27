@@ -1,9 +1,9 @@
 import "server-only";
 import { createPublicClient, fallback, formatUnits, http, parseAbiItem, type Address } from "viem";
-import { bsc, bscTestnet } from "viem/chains";
 import { offeringAbi, plantTokenAbi } from "@/lib/web3/abi";
 import { RPC_URLS, TARGET_CHAIN_ID } from "@/lib/web3/chains";
 import { deployedSlugs, networkDeployment, plantContracts } from "@/lib/web3/deployments";
+import { targetChain } from "@/lib/web3/network";
 import type { AdvisorPlant, AdvisorPosition, AdvisorTx } from "./types";
 
 /**
@@ -13,7 +13,7 @@ import type { AdvisorPlant, AdvisorPosition, AdvisorTx } from "./types";
  */
 
 const client = createPublicClient({
-  chain: TARGET_CHAIN_ID === 56 ? bsc : bscTestnet,
+  chain: targetChain,
   transport: fallback(RPC_URLS[TARGET_CHAIN_ID].map((u) => http(u, { timeout: 6000, retryCount: 1 }))),
 });
 

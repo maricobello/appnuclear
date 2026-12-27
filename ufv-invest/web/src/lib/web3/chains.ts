@@ -1,21 +1,25 @@
 /** Constantes de rede compartilhadas entre servidor e cliente (sem dependência do wagmi/viem). */
 
-export type SupportedChainId = 56 | 97;
-export const SUPPORTED_CHAIN_IDS: readonly SupportedChainId[] = [56, 97];
+/**
+ * Redes em que o site sabe operar. Cada build usa uma só (NEXT_PUBLIC_CHAIN_ID):
+ *  - 56: BSC, a rede principal;
+ *  - 97: BSC testnet;
+ *  - 202612: rede de teste da própria Aferi (ufv-invest/testnet), com torneira e explorador.
+ */
+export type SupportedChainId = 56 | 97 | 202612;
 
-export const TARGET_CHAIN_ID: SupportedChainId = Number(process.env.NEXT_PUBLIC_CHAIN_ID ?? 97) === 56 ? 56 : 97;
+const CHAIN_IDS: readonly SupportedChainId[] = [56, 97, 202612];
+export const TARGET_CHAIN_ID: SupportedChainId = CHAIN_IDS.find((id) => id === Number(process.env.NEXT_PUBLIC_CHAIN_ID)) ?? 97;
+/** Nada nesta rede tem valor em dinheiro. */
+export const IS_TESTNET = TARGET_CHAIN_ID !== 56;
+/** Rede da própria Aferi: a torneira dela entrega gás, USDT de teste e cadastro, sem pedir dados. */
+export const IS_AFERI_TESTNET = TARGET_CHAIN_ID === 202612;
 
 /**
- * Multicall3 no endereço canônico (o mesmo em todas as redes EVM, inclusive BSC 56/97). O viem/wagmi
+ * Multicall3 no endereço canônico (o mesmo em todas as redes EVM, inclusive nas três daqui). O viem/wagmi
  * agrega as leituras (`useReadContracts`, `readContract` em lote) numa única chamada a ele.
  */
 export const MULTICALL3_ADDRESS = "0xcA11bde05977b3631167028862bE2a173976CA11" as const;
-
-/** RPCs públicos padrão (em ordem de preferência); o configurado por variável de ambiente vem antes. */
-export const DEFAULT_RPC_URLS: Record<SupportedChainId, readonly string[]> = {
-  56: ["https://bsc-dataseed.bnbchain.org", "https://bsc-rpc.publicnode.com"],
-  97: ["https://data-seed-prebsc-1-s1.bnbchain.org:8545", "https://bsc-testnet-rpc.publicnode.com"],
-};
 
 /** Nó local (Hardhat/Anvil) — usado nos testes de ponta a ponta. */
 export function isLoopbackUrl(u: string): boolean {
@@ -38,6 +42,16 @@ function validHttpUrl(u: string | undefined): string | undefined {
   }
 }
 
+/** Rede de teste da Aferi: o mesmo endereço atende JSON-RPC, torneira e explorador. */
+export const AFERI_TESTNET_URL = (validHttpUrl(process.env.NEXT_PUBLIC_AFERI_TESTNET_URL) ?? "https://aferi-testnet.matheusricobello.workers.dev").replace(/\/$/, "");
+
+/** RPCs públicos padrão (em ordem de preferência); o configurado por variável de ambiente vem antes. */
+export const DEFAULT_RPC_URLS: Record<SupportedChainId, readonly string[]> = {
+  56: ["https://bsc-dataseed.bnbchain.org", "https://bsc-rpc.publicnode.com"],
+  97: ["https://data-seed-prebsc-1-s1.bnbchain.org:8545", "https://bsc-testnet-rpc.publicnode.com"],
+  202612: [AFERI_TESTNET_URL],
+};
+
 /**
  * Lista de RPCs de uma rede: o configurado (se válido) + os públicos, sem repetição.
  * Um RPC de loopback (nó local) é usado SOZINHO: cair do nó de teste para a testnet real
@@ -52,6 +66,7 @@ export function buildRpcList(configured: string | undefined, defaults: readonly 
 export const RPC_URLS: Record<SupportedChainId, string[]> = {
   56: buildRpcList(process.env.NEXT_PUBLIC_BSC_RPC_URL, DEFAULT_RPC_URLS[56]),
   97: buildRpcList(process.env.NEXT_PUBLIC_BSC_TESTNET_RPC_URL, DEFAULT_RPC_URLS[97]),
+  202612: [...DEFAULT_RPC_URLS[202612]],
 };
 
 /** Só o nó local está configurado para a rede alvo (ambiente de teste E2E, nunca produção real). */
@@ -64,11 +79,18 @@ export const siteUrl =
   (process.env.NEXT_PUBLIC_VERCEL_URL ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}` : undefined) ??
   "http://localhost:3000";
 
-export const chainName = TARGET_CHAIN_ID === 56 ? "BNB Smart Chain" : "BNB Smart Chain Testnet";
+/** Como cada rede aparece para as pessoas. `gasPriceWei`: referência para quando a rede não responde. */
+export const NETWORKS: Record<SupportedChainId, { name: string; explorer: string; gasSymbol: string; gasPriceWei: bigint }> = {
+  56: { name: "BNB Smart Chain", explorer: "https://bscscan.com", gasSymbol: "BNB", gasPriceWei: 100_000_000n },
+  97: { name: "BNB Smart Chain Testnet", explorer: "https://testnet.bscscan.com", gasSymbol: "BNB", gasPriceWei: 1_000_000_000n },
+  202612: { name: "Aferi Testnet", explorer: AFERI_TESTNET_URL, gasSymbol: "TGAS", gasPriceWei: 1_000_000_000n },
+};
 
-export function explorerUrl(kind: "address" | "tx" | "token", value: string, chainId: number = TARGET_CHAIN_ID) {
-  const base = chainId === 56 ? "https://bscscan.com" : "https://testnet.bscscan.com";
-  return `${base}/${kind}/${value}`;
+export const chainName = NETWORKS[TARGET_CHAIN_ID].name;
+export const gasSymbol = NETWORKS[TARGET_CHAIN_ID].gasSymbol;
+
+export function explorerUrl(kind: "address" | "tx" | "token", value: string) {
+  return `${NETWORKS[TARGET_CHAIN_ID].explorer}/${kind}/${value}`;
 }
 
 /** Carteiras recomendadas, por rdns EIP-6963, com nota de segurança exibida no seletor */

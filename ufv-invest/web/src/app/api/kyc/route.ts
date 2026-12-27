@@ -10,6 +10,7 @@ import { cachedRelayerBalance, relayerGate } from "@/lib/security/relayerGuard";
 import { postWebhook } from "@/lib/security/webhook";
 import { logSecurityEvent } from "@/lib/security/log";
 import { turnstileFailure, verifyTurnstileRequest } from "@/lib/turnstile";
+import { IS_AFERI_TESTNET } from "@/lib/web3/chains";
 import { approveInvestorOnChain, relayerAccount, relayerInfo } from "@/lib/web3/relayer";
 
 // a aprovação on-chain da testnet espera 1 confirmação (alguns segundos)
@@ -77,6 +78,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  // na rede da Aferi quem cadastra é a torneira: aqui não se recebe nome nem documento
+  if (IS_AFERI_TESTNET) return NextResponse.json({ error: "nesta rede o cadastro é feito pela torneira" }, { status: 404 });
   const limited = await rateLimit(req, "kyc", 5, 60_000);
   if (limited) return limited;
   const s = await getSession();

@@ -7,7 +7,7 @@ import { checkTx, checkWiring, GuardError, sameAddress, type ExpectedContracts }
 import { amountIssue, parseCotas, projectReturn, quickPicks, suggestedCotas } from "@/lib/invest/amount";
 import { classifyTxError, humanizeTxError, type ErrorTexts } from "@/lib/invest/errors";
 import { clearFlow, FLOW_TTL_MS, loadFlow, saveFlow, worthResuming } from "@/lib/invest/persist";
-import { formatBnb, gasCostWei } from "@/lib/invest/gas";
+import { formatGas, gasCostWei } from "@/lib/invest/gas";
 import { buildPayload, cotasBand, FUNNEL_EVENTS, sanitizeProps } from "@/lib/analytics";
 import { EventSchema } from "@/lib/analyticsStore";
 import { pt } from "@/i18n/dict/pt";
@@ -199,8 +199,8 @@ describe("recuperação de abandono (localStorage)", () => {
 describe("gás e funil", () => {
   it("custo de gás com folga e formatação curta", () => {
     expect(gasCostWei(60_000n, 1_000_000_000n)).toBe(72_000_000_000_000n);
-    expect(formatBnb(72_000_000_000_000n)).toBe("0,000072 BNB");
-    expect(formatBnb(0n)).toBe("0 BNB");
+    expect(formatGas(72_000_000_000_000n)).toBe("0,000072 BNB");
+    expect(formatGas(0n)).toBe("0 BNB");
   });
 
   it("eventos das etapas passam na validação do servidor, sem dados pessoais", () => {

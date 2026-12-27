@@ -1,8 +1,9 @@
-import { createConfig, createStorage, cookieStorage } from "wagmi";
-import { bsc, bscTestnet } from "wagmi/chains";
+import { createConfig, createStorage, cookieStorage, type Transport } from "wagmi";
 import { injected, walletConnect } from "wagmi/connectors";
-import { siteUrl, TARGET_CHAIN_ID } from "./chains";
+import { IS_AFERI_TESTNET, siteUrl, TARGET_CHAIN_ID, type SupportedChainId } from "./chains";
+import { targetChain } from "./network";
 import { rpcTransport } from "./rpc";
+import { testWallet } from "./testWallet";
 
 export { TARGET_CHAIN_ID };
 
@@ -14,8 +15,7 @@ export { TARGET_CHAIN_ID };
  *    e rdns), então a pessoa escolhe exatamente qual carteira usar — sem a "corrida" pelo
  *    `window.ethereum` em que uma extensão maliciosa ou concorrente se passa por outra.
  *  - WalletConnect (carteiras móveis e Ledger Live) só é ativado se houver projectId.
- *  - Só as redes BNB Smart Chain (56) e BNB Testnet (97) existem para o app; qualquer outra
- *    rede é recusada antes de assinar.
+ *  - Só a rede do build existe para o app; qualquer outra é recusada antes de assinar.
  *  - RPCs com fallback (vários provedores públicos) e override por variável de ambiente; timeout
  *    curto por provedor e ranking por estabilidade, para um RPC fora do ar não travar a tela.
  *  - Leituras agregadas no Multicall3 canônico (padrão do wagmi: `batch.multicall`).
@@ -33,13 +33,13 @@ export const walletConnectEnabled = Boolean(wcProjectId);
 
 function createWagmiConfig() {
   return createConfig({
-    // as duas redes existem no config (para trocar de rede), mas toda escrita exige TARGET_CHAIN_ID;
-    // a rede alvo vem primeiro (é a rede "padrão" do wagmi antes de a carteira conectar)
-    chains: TARGET_CHAIN_ID === 56 ? [bsc, bscTestnet] : [bscTestnet, bsc],
+    chains: [targetChain],
     multiInjectedProviderDiscovery: true,
     connectors: [
       // fallback genérico para navegadores-carteira (Binance app, Trust) que não anunciam EIP-6963
       injected({ shimDisconnect: true }),
+      // carteira pronta no navegador, que assina sozinha: só existe onde o dinheiro não vale nada
+      ...(IS_AFERI_TESTNET ? [testWallet()] : []),
       ...(wcProjectId
         ? [
             walletConnect({
@@ -47,7 +47,7 @@ function createWagmiConfig() {
               showQrModal: true,
               metadata: {
                 name: "Aferi Capital",
-                description: "Cotas tokenizadas de usinas solares na BNB Chain",
+                description: "Cotas tokenizadas de usinas solares",
                 url: siteUrl,
                 icons: [`${siteUrl}/icon.svg`],
               },
@@ -56,10 +56,7 @@ function createWagmiConfig() {
         : []),
     ],
     // ranking só no navegador: no servidor (SSR) o laço de amostragem ficaria pingando os RPCs à toa
-    transports: {
-      [bsc.id]: rpcTransport(56, { batch: true, timeoutMs: 8_000, rank: isBrowser }),
-      [bscTestnet.id]: rpcTransport(97, { batch: true, timeoutMs: 8_000, rank: isBrowser }),
-    },
+    transports: { [TARGET_CHAIN_ID]: rpcTransport(TARGET_CHAIN_ID, { batch: true, timeoutMs: 8_000, rank: isBrowser }) } as Record<SupportedChainId, Transport>,
     // agrega leituras independentes (useReadContract de vários componentes) no Multicall3
     batch: { multicall: { wait: 16 } },
     ssr: true,

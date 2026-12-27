@@ -2,7 +2,7 @@ import Link from "@/components/Link";
 import { Logo } from "./Logo";
 import { KeyRound, TriangleAlert } from "lucide-react";
 import { Container } from "./ui";
-import { TARGET_CHAIN_ID } from "@/lib/web3/chains";
+import { AFERI_TESTNET_URL, IS_AFERI_TESTNET, IS_TESTNET } from "@/lib/web3/chains";
 import { getT } from "@/i18n/server";
 
 export async function Footer() {
@@ -41,10 +41,22 @@ export async function Footer() {
               <KeyRound className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
               {d.ix.banner.seed}
             </li>
-            {TARGET_CHAIN_ID === 97 && (
+            {IS_TESTNET && (
               <li className="flex items-start gap-2">
                 <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-                {d.common.testnetTitle}
+                <span>
+                  {d.common.testnetTitle}
+                  {IS_AFERI_TESTNET && (
+                    <span className="mt-1 flex flex-wrap gap-x-4">
+                      <Link href="/torneira" className="py-1 underline underline-offset-2 hover:text-ink">
+                        {d.ix.s.faucet.t}
+                      </Link>
+                      <a href={AFERI_TESTNET_URL} target="_blank" rel="noopener noreferrer" className="py-1 underline underline-offset-2 hover:text-ink">
+                        {d.fau.explorer}
+                      </a>
+                    </span>
+                  )}
+                </span>
               </li>
             )}
           </ul>

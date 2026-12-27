@@ -54,6 +54,8 @@ const registry = artifact("src/IdentityRegistry.sol", "IdentityRegistry");
 const token = artifact("src/UFVPlantToken.sol", "UFVPlantToken");
 const offering = artifact("src/UFVOffering.sol", "UFVOffering");
 const mockUsdt = artifact("src/testnet/MockUSDT.sol", "MockUSDT");
+const aferi = (name: string) => artifact(`src/aferi/${name}.sol`, name);
+const [aferiToken, aferiVault, aferiSale] = [aferi("AferiToken"), aferi("AferiVault"), aferi("AferiSale")];
 
 const ERC20_FUNCTIONS = new Set(["balanceOf", "allowance", "approve", "decimals", "symbol", "transfer"]);
 const erc20 = mockUsdt.filter(
@@ -75,10 +77,24 @@ const exportsList: [string, string, AbiItem[]][] = [
   ],
   ["erc20Abi", "ERC-20 mínimo para o token de pagamento (USDT BEP-20 / MockUSDT)", erc20],
   ["mockUsdtAbi", "MockUSDT — SOMENTE TESTNET (faucet, mint do owner + ERC-20)", mockUsdt],
+  ["aferiTokenAbi", "AferiToken — token único da Aferi e bônus dos pioneiros (claimBonus) + erros internos", withErrorsFrom(aferiToken, erc20)],
+  ["aferiVaultAbi", "AferiVault — cofre: valor por token, usinas e resgate (redeem) + erros internos", withErrorsFrom(aferiVault, aferiToken, erc20)],
+  ["aferiSaleAbi", "AferiSale — rodadas de venda (buy/cancel/settle) + erros internos", withErrorsFrom(aferiSale, aferiVault, aferiToken, erc20)],
+  ["aferiRouterAbi", "AferiRevenueRouter — reparte a receita das usinas", aferi("AferiRevenueRouter")],
 ];
 
 const roles = Object.fromEntries(
-  ["COMPLIANCE_ROLE", "MINTER_ROLE", "MINTER_ADMIN_ROLE", "DISTRIBUTOR_ROLE", "PAUSER_ROLE", "DOCUMENT_ROLE"].map((r) => [r, id(r)]),
+  [
+    "COMPLIANCE_ROLE",
+    "MINTER_ROLE",
+    "MINTER_ADMIN_ROLE",
+    "DISTRIBUTOR_ROLE",
+    "PAUSER_ROLE",
+    "DOCUMENT_ROLE",
+    "MANAGER_ROLE",
+    "AUDITOR_ROLE",
+    "OPERATOR_ROLE",
+  ].map((r) => [r, id(r)]),
 );
 
 const banner = `/* eslint-disable */
@@ -97,10 +113,15 @@ body += `
 export const offeringStates = ["Pending", "Active", "Succeeded", "Failed", "Finalized", "Cancelled"] as const;
 export type OfferingState = (typeof offeringStates)[number];
 
+/** Índices de \`AferiSale.OpeningState\` (\`stateOf()\`) e de \`AferiSale.Status\` (compra). */
+export const openingStates = ["Open", "Confirming", "Succeeded", "Failed"] as const;
+export const purchaseStatuses = ["Pending", "Settled", "Cancelled", "Refunded"] as const;
+
 /**
  * Hashes dos papéis (AccessControl). DEFAULT_ADMIN_ROLE = 0x00…00. COMPLIANCE_ROLE existe só no
  * IdentityRegistry; DOCUMENT_ROLE, MINTER_ROLE (imutável) e DISTRIBUTOR_ROLE no token; PAUSER_ROLE
- * no token e na oferta.
+ * no token, na oferta e na venda do AFERI; MANAGER_ROLE na venda e no cofre do AFERI; AUDITOR_ROLE
+ * no cofre; OPERATOR_ROLE no repasse da receita.
  */
 export const roles = {
   DEFAULT_ADMIN_ROLE: "0x${"0".repeat(64)}",
