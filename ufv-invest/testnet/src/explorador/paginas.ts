@@ -230,9 +230,9 @@ ${this.ficha([
     )}</ol>`;
   }
 
-  private decodificado({ contrato, nome, args }: Decodificado): Html {
-    return html`<div class="cartao"><p><code>${nome}</code></p><dl>${args.map(
-      (a) => html`<div><dt>${a.nome}</dt><dd>${a.tipo === "address" ? this.enderecoCompleto((a.valor as Hex).toLowerCase() as Hex) : this.leitor.argumento(a, contrato)}</dd></div>`,
+  private decodificado(item: Decodificado): Html {
+    return html`<div class="cartao"><p><code>${item.nome}</code></p><dl>${item.args.map(
+      (a) => html`<div><dt>${a.nome}</dt><dd>${a.tipo === "address" ? this.enderecoCompleto((a.valor as Hex).toLowerCase() as Hex) : this.leitor.argumento(a, item)}</dd></div>`,
     )}</dl></div>`;
   }
 

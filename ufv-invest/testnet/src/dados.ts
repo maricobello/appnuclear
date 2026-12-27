@@ -14,6 +14,14 @@ export interface ContratoDaRede {
   cota?: Hex;
 }
 
+/** Endereços publicados na rede, no mesmo formato do deployments.json do site. */
+export interface Implantacao {
+  identityRegistry: Hex;
+  paymentToken: Hex;
+  plants: Record<string, { token: Hex; offering: Hex }>;
+  aferi: Record<"token" | "vault" | "founderLock" | "sale" | "router", Hex>;
+}
+
 export interface DadosDaRede {
   genese: Genese;
   /** contratos conhecidos, por endereço em minúsculas */
@@ -23,15 +31,18 @@ export interface DadosDaRede {
   /** contratos que a torneira usa */
   usdt?: Hex;
   registro?: Hex;
+  /** usinas e programa AFERI, que o robô movimenta */
+  implantacao?: Implantacao;
 }
 
-const daRede = (implantacoes as Record<string, { paymentToken: Hex; identityRegistry: Hex }>)[CHAIN_ID];
+const daRede = (implantacoes as unknown as Record<string, Implantacao>)[CHAIN_ID];
 
 /** A rede publicada: tudo sai dos arquivos gerados por scripts/genese.ts. */
-export const REDE: DadosDaRede = {
+export const REDE = {
   genese: genese as unknown as Genese,
   contratos: contratos.contratos as Record<Hex, ContratoDaRede>,
   abis: contratos.abis,
   usdt: daRede.paymentToken,
   registro: daRede.identityRegistry,
-};
+  implantacao: daRede,
+} satisfies DadosDaRede;

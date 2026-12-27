@@ -144,18 +144,19 @@ describe("torneira", () => {
 });
 
 describe("a gênese versionada", () => {
-  it("traz as ofertas abertas, administradas pelo operador, e o Multicall3 no lugar certo", async () => {
+  it("traz seis ofertas abertas e uma encerrada, administradas pelo operador, e o Multicall3 no lugar certo", async () => {
     const lista = Object.entries(REDE.contratos);
-    expect(lista.filter(([, c]) => c.contrato === "UFVOffering")).toHaveLength(6);
+    expect(lista.filter(([, c]) => c.contrato === "UFVOffering")).toHaveLength(7);
+    const encerrada = REDE.implantacao.plants["ufv-petrolina-1"].offering.toLowerCase();
     for (const [endereco, c] of lista) {
       expect((await r.cliente.getCode({ address: endereco as `0x${string}` }))?.length, c.contrato).toBeGreaterThan(100);
       if (c.contrato !== "UFVOffering") continue;
       const estado = await r.cliente.readContract({ address: endereco as `0x${string}`, abi: oferta.abi, functionName: "state" });
-      expect(estado).toBe(1); // aberta
+      expect(estado).toBe(endereco === encerrada ? 4 : 1);
       expect(await r.cliente.readContract({ address: endereco as `0x${string}`, abi: oferta.abi, functionName: "owner" })).toBe(OPERADOR);
     }
     const multicall = await r.cliente.multicall({ contracts: lista.filter(([, c]) => c.simbolo).map(([address]) => ({ address, abi: usdt.abi, functionName: "symbol" })) as any[], allowFailure: false });
-    expect(multicall).toEqual(["tUSDT", "AFHAZ1", "AFVVD1", "AFSDR1", "AFSCE1", "UFVJAN1", "UFVBJL1"]);
+    expect(multicall).toEqual(["tUSDT", "AFHAZ1", "AFVVD1", "AFSDR1", "AFSCE1", "UFVJAN1", "UFVBJL1", "UFVPET1", "AFERI"]);
     // a história da montagem está nos eventos
     const verificadas = await r.cliente.getContractEvents({ address: REDE.registro!, abi: registro.abi, fromBlock: 0n });
     expect(verificadas.length).toBeGreaterThan(0);

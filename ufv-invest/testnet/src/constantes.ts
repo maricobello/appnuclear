@@ -20,7 +20,7 @@ export const MULTICALL3: Address = "0xcA11bde05977b3631167028862bE2a173976CA11";
  * ninguém conhece a chave de um endereço assim (seria preciso inverter o hash), então só o próprio nó age
  * em nome delas, por dentro.
  */
-export type Rotulo = "operador da rede" | "torneira" | `investidor simulado ${number}`;
+export type Rotulo = "operador da rede" | "torneira" | "tesouraria da Aferi" | "caixa das usinas" | "fundador" | "auditor" | `investidor simulado ${number}`;
 export function contaDeRotulo(rotulo: Rotulo): Address {
   return getAddress(`0x${keccak256(stringToBytes(`aferi-testnet:${rotulo}`)).slice(-40)}`);
 }
@@ -29,8 +29,14 @@ export const OPERADOR = contaDeRotulo("operador da rede");
 /** Paga o gás de teste da torneira e recebe as gorjetas (é o `coinbase` dos blocos). */
 export const TORNEIRA = contaDeRotulo("torneira");
 
+/** Investidores simulados que o robô movimenta (src/vida.ts). */
+export const SIMULADOS = 40;
+
 /** Os rótulos que o explorador sabe reconhecer: do endereço não dá para voltar ao rótulo. */
-const ROTULOS: Rotulo[] = ["operador da rede", "torneira", ...Array.from({ length: 50 }, (_, i): Rotulo => `investidor simulado ${i + 1}`)];
+const ROTULOS: Rotulo[] = [
+  "operador da rede", "torneira", "tesouraria da Aferi", "caixa das usinas", "fundador", "auditor",
+  ...Array.from({ length: SIMULADOS }, (_, i): Rotulo => `investidor simulado ${i + 1}`),
+];
 let porEndereco: Map<string, Rotulo> | undefined;
 /** Rótulo da conta do sistema que fica neste endereço, se for uma delas. */
 export function rotuloDe(endereco: string): Rotulo | undefined {

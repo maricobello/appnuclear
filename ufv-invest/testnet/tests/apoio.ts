@@ -49,6 +49,9 @@ export function montarRede(opcoes: { genese?: Genese; dados?: DadosDaRede; banco
   const banco = opcoes.banco ?? new BancoNode();
   const relogio = { agora: INICIO + 10 };
   const servico = new Servico(banco, opcoes.dados ?? { genese, contratos: {}, abis: {} }, () => relogio.agora);
+  // uma rede com história começa no instante do último bloco dela
+  const { ultimo } = servico.cadeia.registro;
+  if (ultimo.numero > 0) relogio.agora = ultimo.horario;
   const pedir = (caminho: string, init: RequestInit = {}, ip = "192.0.2.1") => servico.atender(new Request(URL_DE_TESTE + caminho, init), ip);
   const transporte = (lote = false) => http(URL_DE_TESTE, { batch: lote, retryCount: 0, fetchFn: (url, init) => servico.atender(new Request(url as string, init), "192.0.2.1") });
   const cliente = createPublicClient({ chain: rede, transport: transporte(), pollingInterval: 1 });

@@ -2,11 +2,16 @@ import { parseEther } from "viem";
 import { OPERADOR } from "./constantes.ts";
 import { gravarMeta, lerMeta, type Banco } from "./cadeia/banco.ts";
 import type { Cadeia } from "./cadeia/cadeia.ts";
+import { Contratos } from "./contratos.ts";
 import type { DadosDaRede } from "./dados.ts";
+import { VIDA } from "./vida.ts";
 
 export interface ContextoDoRobo {
   cadeia: Cadeia;
   dados: DadosDaRede;
+  contratos: Contratos;
+  /** o pouco que não dá para ler da rede; some quando ela recomeça, então nada pode depender dela para estar certo */
+  memoria: { ler: (chave: string) => string | undefined; gravar: (chave: string, valor: string) => void };
 }
 
 /**
@@ -38,12 +43,24 @@ export const abastecerOperador: Tarefa = {
   },
 };
 
-/** Na ordem em que rodam. */
-export const TAREFAS: Tarefa[] = [abastecerOperador];
-
-/** Roda todas as tarefas; a falha de uma não impede as outras. O resultado fica gravado para /saude. */
-export async function rodarRobo(banco: Banco, contexto: ContextoDoRobo, tarefas = TAREFAS): Promise<ResultadoDoRobo> {
-  const inicio = contexto.cadeia.agora();
+/**
+ * Roda as tarefas, na ordem; a falha de uma não impede as outras. O resultado fica gravado para /saude.
+ * Numa rede sem usinas e sem programa (os testes têm uma), só o operador é abastecido.
+ */
+export async function rodarRobo(
+  banco: Banco,
+  { cadeia, dados }: Pick<ContextoDoRobo, "cadeia" | "dados">,
+  tarefas: Tarefa[] = dados.implantacao ? [abastecerOperador, ...VIDA] : [abastecerOperador],
+): Promise<ResultadoDoRobo> {
+  const memoria: ContextoDoRobo["memoria"] = {
+    ler: (chave) => lerMeta(banco, `robo/${chave}`),
+    gravar: (chave, valor) => {
+      cadeia.contarLinhas(1);
+      gravarMeta(banco, `robo/${chave}`, valor);
+    },
+  };
+  const contexto: ContextoDoRobo = { cadeia, dados, contratos: new Contratos(cadeia, dados.abis), memoria };
+  const inicio = cadeia.agora();
   const feitas: ResultadoDoRobo["tarefas"] = [];
   for (const { nome, executar } of tarefas) {
     try {
@@ -53,7 +70,7 @@ export async function rodarRobo(banco: Banco, contexto: ContextoDoRobo, tarefas 
     }
   }
   const resultado = { inicio, ok: feitas.every((t) => t.ok), tarefas: feitas };
-  contexto.cadeia.contarLinhas(1);
+  cadeia.contarLinhas(1);
   gravarMeta(banco, "robo", JSON.stringify(resultado));
   return resultado;
 }

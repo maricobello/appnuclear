@@ -5,6 +5,7 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createTestHarness } from "wrangler";
 import { REDE } from "../src/dados.ts";
+import { VIDA } from "../src/vida.ts";
 import { artefato, rede } from "../tests/apoio.ts";
 
 /** Uma passada inteira no pacote que vai ao ar: Worker de entrada, Durable Object e SQLite de verdade. */
@@ -47,6 +48,8 @@ describe("rede publicada", () => {
     const c = carteira();
     const aprovar = await c.writeContract({ address: REDE.usdt!, abi: usdt, functionName: "approve", args: [rodada, maxUint256] });
     expect((await cliente().waitForTransactionReceipt({ hash: aprovar })).status).toBe("success");
+    const cotasVendidas = { address: rodada, abi: oferta, functionName: "cotasSold" } as const;
+    const antes = (await cliente().readContract(cotasVendidas)) as bigint;
     const aporte = await c.writeContract({ address: rodada, abi: oferta, functionName: "commit", args: [10n] });
     const recibo = await cliente().waitForTransactionReceipt({ hash: aporte });
     expect(recibo.status).toBe("success");
@@ -54,9 +57,9 @@ describe("rede publicada", () => {
     const leitor = cliente();
     const [saldo, vendidas] = await Promise.all([
       leitor.readContract({ address: REDE.usdt!, abi: usdt, functionName: "balanceOf", args: [conta.address] }),
-      leitor.readContract({ address: rodada, abi: oferta, functionName: "cotasSold" }),
+      leitor.readContract(cotasVendidas),
     ]);
-    expect([saldo, vendidas]).toEqual([parseEther("8180"), 10n]);
+    expect([saldo, vendidas]).toEqual([parseEther("8180"), antes + 10n]);
     const eventos = await cliente().getContractEvents({ address: rodada, abi: oferta as Abi, eventName: "Committed", args: { investor: conta.address }, fromBlock: 0n });
     expect(eventos.map((e) => e.transactionHash)).toEqual([aporte]);
     feito = { hash: aporte, bloco: recibo.blockNumber };
@@ -146,7 +149,9 @@ describe("rede publicada", () => {
 
   test("o robô agendado roda e aparece em /saude", async () => {
     await servidor.getWorker().scheduled({ cron: "*/5 * * * *" });
-    expect((await saude()).robo).toMatchObject({ ok: true, tarefas: [{ nome: "abastecer-operador", ok: true }] });
+    const { robo } = await saude();
+    expect(robo.ok, JSON.stringify(robo)).toBe(true);
+    expect(robo.tarefas.map((t: any) => t.nome)).toEqual(["abastecer-operador", ...VIDA.map((t) => t.nome)]);
   });
 
   test("o objeto reiniciado continua de onde parou", async () => {

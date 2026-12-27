@@ -27,7 +27,18 @@
       "ufv-bom-jesus-da-lapa-1": {
         "token": "0x6D2A65640dCCA32737B5E79C879c57334C0Aee97",
         "offering": "0xEea2cbd5cD329208CC4fa0F2A00197006c53e444"
+      },
+      "ufv-petrolina-1": {
+        "token": "0xdb32CeFc3AC3a2bE85fbfb112a707D09b3723630",
+        "offering": "0x2641f7D795413ab9aC09340BFA293233f9BAf911"
       }
+    },
+    "aferi": {
+      "token": "0x313842981F71a92896eB029e52473d03e06aa583",
+      "vault": "0x5F17985808F16F9c24B7A3Adc54be859b6361c83",
+      "founderLock": "0xFD09C6994C823d47D11C9a59d827fC9fE7230068",
+      "sale": "0xd84Ae2cbe28B304434Dd1CCE6617066F93F190E1",
+      "router": "0x7fDb4FEba767C7E9AAE46D7Abe5d22d9B4464529"
     }
   }
 }

@@ -6,17 +6,18 @@ import { fileURLToPath } from "node:url";
 import { Address, hexToBytes } from "@ethereumjs/util";
 import { decodeFunctionResult, encodeFunctionData, keccak256, parseAbi, parseEther, stringToBytes, type Hex } from "viem";
 import type { Bloco } from "../src/cadeia/registro.ts";
-import { CHAIN_ID, MULTICALL3, OPERADOR, TORNEIRA } from "../src/constantes.ts";
-import type { DadosDaRede } from "../src/dados.ts";
+import { CHAIN_ID, contaDeRotulo, MULTICALL3, OPERADOR, SIMULADOS, TORNEIRA } from "../src/constantes.ts";
+import type { DadosDaRede, Implantacao } from "../src/dados.ts";
 import { prepararBanco, type BlocoDaGenese, type Genese } from "../src/genese.ts";
+import { rodarRobo } from "../src/robo.ts";
 import { BancoNode } from "./banco-node.ts";
 import { abrirConstrucao, codigoGravado, type Construcao } from "./construcao.ts";
 import { empacotar } from "./empacotar.ts";
 import { criacaoDoMulticall3 } from "./multicall3.ts";
 
 /**
- * MONTAGEM DA GÊNESE: sobe o nó em modo de construção, roda contra ele os scripts Hardhat listados em
- * genese/entrada.json e despeja o estado em arquivos versionados.
+ * MONTAGEM DA GÊNESE: sobe o nó em modo de construção, publica os contratos com os scripts do Hardhat, deixa
+ * o robô viver as primeiras horas da rede e despeja o estado em arquivos versionados.
  *
  *   npm run genese             monta e grava genese/*.json
  *   npm run genese:conferir    monta de novo e compara com o que está versionado (sai com 1 se diferir)
@@ -26,16 +27,35 @@ import { criacaoDoMulticall3 } from "./multicall3.ts";
 const PASTA = fileURLToPath(new URL("../genese/", import.meta.url));
 const CONTRATOS = fileURLToPath(new URL("../../contracts/", import.meta.url));
 
-const SALDO_DO_OPERADOR = parseEther("1000000");
-const SALDO_DA_TORNEIRA = parseEther("1000000000");
+/** Saldos em TGAS no bloco 0. */
+const SALDOS: Record<Hex, bigint> = {
+  [OPERADOR]: parseEther("1000000"),
+  [TORNEIRA]: parseEther("1000000000"),
+  ...Object.fromEntries(Array.from({ length: SIMULADOS }, (_, i) => [contaDeRotulo(`investidor simulado ${i + 1}`), parseEther("100")])),
+};
+
+/** Scripts do Hardhat, na ordem, e as contas que recebem os papéis de cada um; o resto fica com o operador. */
+const SCRIPTS: Record<string, Record<string, string>> = {
+  "scripts/deploy.ts": { TREASURY_ADDRESS: contaDeRotulo("caixa das usinas") },
+  "scripts/deploy-aferi.ts": {
+    TREASURY_ADDRESS: contaDeRotulo("tesouraria da Aferi"),
+    AFERI_FOUNDER_ADDRESS: contaDeRotulo("fundador"),
+    AFERI_AUDITOR_ADDRESS: contaDeRotulo("auditor"),
+  },
+};
+
+/** De quanto em quanto tempo o robô roda, como no ar (wrangler.jsonc). */
+const PASSO_DO_ROBO = 300;
 
 interface Entrada {
-  /** horário do bloco 0: fixo, para a mesma entrada dar sempre o mesmo arquivo */
+  /** horário do bloco 0, sempre 00:00 UTC: fixo, para a mesma entrada dar sempre o mesmo arquivo */
   horario: string;
-  /** datas de todas as ofertas do plants.json, em dias antes e depois da gênese */
-  ofertas: { abertasHaDias: number; encerramEmDias: number };
-  /** scripts Hardhat de ../contracts, na ordem em que rodam */
-  scripts: string[];
+  /** horas que o robô vive antes de a rede subir */
+  horasDeVida: number;
+  /** o que muda em todas as ofertas do plants.json */
+  ofertas: { abertasHaDias: number; encerramEmDias: number; desistenciaEmMinutos: number; maximoPorInvestidorPct: number };
+  /** usinas que só existem nesta rede, no formato do plants.json */
+  usinasExtras: ({ maxSupply: number; encerraEmDias: number } & Record<string, unknown>)[];
 }
 
 export async function montarGenese(entrada: Entrada, { porta, compilar }: { porta: number; compilar: boolean }) {
@@ -43,7 +63,7 @@ export async function montarGenese(entrada: Entrada, { porta, compilar }: { port
   const inicial: Genese = {
     versao: "construcao",
     horario,
-    contas: { [OPERADOR.toLowerCase() as Hex]: [0, SALDO_DO_OPERADOR.toString()], [TORNEIRA.toLowerCase() as Hex]: [0, SALDO_DA_TORNEIRA.toString()] },
+    contas: Object.fromEntries(Object.entries(SALDOS).map(([e, saldo]) => [e.toLowerCase(), [0, saldo.toString()]])),
     armazenamento: {},
     blocos: [],
     bytes: [],
@@ -60,36 +80,59 @@ export async function montarGenese(entrada: Entrada, { porta, compilar }: { port
     });
 
     const arquivos = { usinas: join(pasta, "plants.json"), implantacoes: join(pasta, "deployments.json"), registro: join(pasta, "registro.json") };
-    writeFileSync(arquivos.usinas, usinasComDatas(horario, entrada.ofertas));
+    writeFileSync(arquivos.usinas, usinasDaRede(horario, entrada));
     writeFileSync(arquivos.implantacoes, "{}");
-    for (const script of entrada.scripts) await rodarScript(script, c.url, arquivos, compilar);
+    for (const [script, papeis] of Object.entries(SCRIPTS)) await rodarScript(script, papeis, c.url, arquivos, compilar);
+    const implantacoes = JSON.parse(readFileSync(arquivos.implantacoes, "utf8")) as Record<string, Implantacao>;
+    const contratos = await descreverContratos(c);
 
-    const ultimo = c.cadeia.registro.ultimo;
-    if (ultimo.horario > Date.now() / 1000) throw new Error(`a montagem terminou no futuro (${new Date(ultimo.horario * 1000).toISOString()}): adiante o "horario" de genese/entrada.json para trás`);
+    await viver(c, { genese: inicial, ...contratos, implantacao: implantacoes[CHAIN_ID] }, horario, entrada.horasDeVida);
     const genese = despejar(c, horario);
     conferirCarga(c, genese);
-    return { genese, implantacoes: JSON.parse(readFileSync(arquivos.implantacoes, "utf8")) as unknown, contratos: await descreverContratos(c) };
+    return { genese, implantacoes, contratos };
   } finally {
     await c.fechar();
     rmSync(pasta, { recursive: true, force: true });
   }
 }
 
-/** Cópia do plants.json com as ofertas abertas: várias datas do arquivo já venceram. */
-function usinasComDatas(horario: number, { abertasHaDias, encerramEmDias }: Entrada["ofertas"]): string {
+/** O plants.json com as datas e os prazos desta rede, mais as usinas que só existem nela. */
+function usinasDaRede(horario: number, { ofertas, usinasExtras }: Entrada): string {
   const usinas = JSON.parse(readFileSync(join(CONTRATOS, "config/plants.json"), "utf8"));
   const iso = (dias: number) => new Date((horario + dias * 86_400) * 1000).toISOString();
-  for (const p of usinas.plants) Object.assign(p, { startTime: iso(-abertasHaDias), endTime: iso(encerramEmDias) });
-  return JSON.stringify(usinas);
+  const plants = [...usinas.plants, ...usinasExtras].map((p) => ({
+    ...p,
+    startTime: iso(-ofertas.abertasHaDias),
+    endTime: iso(p.encerraEmDias ?? ofertas.encerramEmDias),
+    withdrawalWindowDays: ofertas.desistenciaEmMinutos / 1_440,
+    maxCotasPerInvestor: Math.floor((p.maxSupply * ofertas.maximoPorInvestidorPct) / 100),
+  }));
+  return JSON.stringify({ ...usinas, plants });
 }
 
-function rodarScript(script: string, url: string, arquivos: Record<"usinas" | "implantacoes" | "registro", string>, compilar: boolean): Promise<void> {
-  // em branco, para um .env do pacote de contratos não mudar o resultado: administrador e tesouraria são
+/** As primeiras horas da rede, com o mesmo robô que depois roda no ar. */
+async function viver({ cadeia, banco }: Construcao, dados: DadosDaRede, horario: number, horas: number) {
+  const fim = horario + horas * 3_600;
+  if (fim > Date.now() / 1000) throw new Error(`a montagem terminaria no futuro (${new Date(fim * 1000).toISOString()}): traga o "horario" de genese/entrada.json para trás`);
+  for (let t = horario + PASSO_DO_ROBO; t <= fim; t += PASSO_DO_ROBO) {
+    if (t <= cadeia.registro.ultimo.horario) continue;
+    cadeia.marcarHorario(t);
+    const { ok, tarefas } = await rodarRobo(banco, { cadeia, dados });
+    if (!ok) throw new Error(`o robô falhou em ${new Date(t * 1000).toISOString()}: ${JSON.stringify(tarefas.filter((x) => !x.ok))}`);
+  }
+}
+
+function rodarScript(script: string, papeis: Record<string, string>, url: string, arquivos: Record<"usinas" | "implantacoes" | "registro", string>, compilar: boolean): Promise<void> {
+  // em branco, para um .env do pacote de contratos não mudar o resultado: o que não está em `papeis` fica com
   // quem implanta, isto é, a conta do sistema "operador da rede"
-  const emBranco = ["DEPLOYER_PRIVATE_KEY", "ADMIN_ADDRESS", "DISTRIBUTOR_ADDRESS", "COMPLIANCE_ADDRESS", "EXTRA_COMPLIANCE_ADDRESSES", "TREASURY_ADDRESS", "PAYMENT_TOKEN_ADDRESS", "PLANTS", "FORCE_REDEPLOY"];
+  const emBranco = [
+    "DEPLOYER_PRIVATE_KEY", "ADMIN_ADDRESS", "DISTRIBUTOR_ADDRESS", "COMPLIANCE_ADDRESS", "EXTRA_COMPLIANCE_ADDRESSES", "TREASURY_ADDRESS", "PAYMENT_TOKEN_ADDRESS",
+    "PLANTS", "FORCE_REDEPLOY", "AFERI_MANAGER_ADDRESS", "AFERI_AUDITOR_ADDRESS", "AFERI_FOUNDER_ADDRESS",
+  ];
   const env = {
     ...process.env,
     ...Object.fromEntries(emBranco.map((v) => [v, ""])),
+    ...papeis,
     AFERI_TESTNET_RPC_URL: url,
     PLANTS_FILE: arquivos.usinas,
     WRITE_WEB_DEPLOYMENTS: "true",

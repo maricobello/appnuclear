@@ -1,5 +1,8 @@
 {
-  "horario": "2026-12-26T00:00:00Z",
-  "ofertas": { "abertasHaDias": 1, "encerramEmDias": 180 },
-  "scripts": ["scripts/deploy.ts"]
+  "horario": "2026-12-25T00:00:00Z",
+  "horasDeVida": 37,
+  "ofertas": { "abertasHaDias": 1, "encerramEmDias": 45, "desistenciaEmMinutos": 10, "maximoPorInvestidorPct": 30 },
+  "usinasExtras": [
+    { "slug": "ufv-petrolina-1", "name": "Cota UFV Petrolina I", "symbol": "UFVPET1", "maxSupply": 8460, "softCapCotas": 5922, "encerraEmDias": 1 }
+  ]
 }

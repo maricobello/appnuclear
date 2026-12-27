@@ -1,8 +1,9 @@
-import { encodeFunctionData, maxUint256, stringToHex, toHex, zeroAddress, type Address, type Hex } from "viem";
+import { encodeFunctionData, maxUint256, parseEther, stringToHex, toHex, zeroAddress, type Address, type Hex } from "viem";
 import type { PrivateKeyAccount } from "viem/accounts";
 import { beforeAll, describe, expect, it } from "vitest";
 import { REDE } from "../src/dados.ts";
 import { contaDeRotulo, OPERADOR, TORNEIRA } from "../src/constantes.ts";
+import { Leitor } from "../src/explorador/decodificar.ts";
 import { html } from "../src/explorador/html.ts";
 import { escolherIdioma, haQuantoTempo, numero } from "../src/explorador/idioma.ts";
 import { artefato, criacaoDe, implantar, montar, montarRede, novaCarteira, URL_DE_TESTE, type Rede } from "./apoio.ts";
@@ -40,6 +41,10 @@ beforeAll(async () => {
   feitas.zero = await c.sendTransaction({ to: rodada, data: encodeFunctionData({ abi: oferta, functionName: "commit", args: [0n] }), gas: 300_000n });
   feitas.desistencia = await c.writeContract({ address: rodada, abi: oferta, functionName: "withdraw" });
   feitas.envio = await c.sendTransaction({ to: OPERADOR, value: 15n * 10n ** 14n });
+  const comprar = (tokens: bigint, maximo: bigint) =>
+    c.sendTransaction({ to: REDE.implantacao.aferi.sale, data: encodeFunctionData({ abi: artefato("aferi/AferiSale").abi, functionName: "buy", args: [tokens, maximo] }), gas: 500_000n });
+  feitas.pouco = await comprar(1n, maxUint256);
+  feitas.caro = await comprar(parseEther("100"), parseEther("1"));
   // contrato de fora que reverte com um texto malicioso
   const malicia = '<script>alert("oi")</script><img src=x onerror=alert(1)>';
   const palavras = stringToHex(malicia).slice(2).padEnd(128, "0").match(/.{64}/g)!;
@@ -56,7 +61,7 @@ describe("páginas", () => {
     expect(t).toContain(`Aporte de 10 cotas na ${usina} por 1.820 tUSDT`);
     expect(t).toContain("Torneira: 10.000 tUSDT para 0x");
     expect(t).toContain("Torneira: 1 TGAS para 0x");
-    expect(t).toMatch(/Cadastro de teste de 0x\S+, válido até \d\d\/\d\d\/2027/);
+    expect(t).toMatch(/Cadastro de teste de 0x\S+, válido até \d\d\/\d\d\/20\d\d/);
     expect(t).toMatch(/há 2 min · Bloco \d+/);
     expect(t).toContain(`Oferta da ${usina}`);
     expect(t).toContain(`Cotas da ${usina}`);
@@ -75,7 +80,7 @@ describe("páginas", () => {
     expect(t).toMatch(/commit cotas 10 /);
     expect(t).toMatch(/Committed investor 0x\S+ cotas 10 amount 1\.820 tUSDT/);
     expect(t).toMatch(/Transfer from 0x\S+ to 0x\S+ .*value 1\.820 tUSDT/);
-    expect(t).toMatch(/15\/01\/2027.* \(Brasília\)/);
+    expect(t).toMatch(/\d\d\/\d\d\/20\d\d, \d\d:\d\d:\d\d \(Brasília\), há \d min/);
   });
 
   it("cada tipo de transação vira uma frase", async () => {
@@ -84,8 +89,69 @@ describe("páginas", () => {
     expect(await texto(`/tx/${feitas.envio}`)).toContain("Envio de 0,0015 TGAS para operador da rede");
     const montagem = r.cadeia.registro.bloco(1)!;
     expect(await texto(`/tx/${montagem.tx!.hash}`)).toContain("Criação de contrato: Cadastro de carteiras");
-    const frases = REDE.genese.blocos.map((_, i) => i + 1).map(async (n) => (await texto(`/block/${n}`)).match(/Transação (.*?) há /)![1]);
-    expect((await Promise.all(frases)).filter((f) => !/^(Criação de contrato: |Permissão de |Emissão das cotas entregue a Oferta da )/.test(f))).toEqual([]);
+  });
+
+  it("a história inteira da rede é contada em frases, nos dois idiomas", async () => {
+    const [pt, en] = [new Leitor(REDE, "pt"), new Leitor(REDE, "en")];
+    const contar = (leitor: Leitor) => REDE.genese.blocos.map((_, i) => leitor.frase(r.cadeia.registro.bloco(i + 1)!));
+    const frases = { pt: contar(pt), en: contar(en) };
+    // "função · contrato" é o que sobra quando ninguém escreveu a frase
+    expect([...frases.pt, ...frases.en].filter((f) => / · /.test(f) || /undefined|0x/.test(f))).toEqual([]);
+    const esperadas: [RegExp, RegExp][] = [
+      [/^Emissão de 1\.000\.000 tUSDT de teste para investidor simulado \d+$/, /^1,000,000 tUSDT of test money issued to simulated investor \d+$/],
+      [/^Cadastro de teste de 40 carteiras$/, /^Test registration of 40 wallets$/],
+      [/^Reserva inicial do cofre da Aferi: 1\.000 tUSDT$/, /^Initial reserve of the Aferi vault: 1,000 tUSDT$/],
+      [new RegExp(`^${usina} aprovada para o cofre da Aferi$`), new RegExp(`^${usina} approved for the Aferi vault$`)],
+      [/^Resgate do AFERI aberto$/, /^AFERI redemptions opened$/],
+      [/^Rodada 1 do AFERI aberta: 1\.000\.000 AFERI a 1,05 tUSDT cada$/, /^AFERI round 1 opened: 1,000,000 AFERI at 1\.05 tUSDT each$/],
+      [/^Compra de 20\.000 AFERI por 21\.000 tUSDT$/, /^Purchase of 20,000 AFERI for 21,000 tUSDT$/],
+      [/^Entrega de \d+ compras de AFERI$/, /^\d+ AFERI purchases delivered$/],
+      [/^O cofre da Aferi comprou [\d.]+ cotas da U.+ por [\d.,]+ tUSDT$/, /^The Aferi vault bought [\d,]+ shares of U.+ for [\d.,]+ tUSDT$/],
+      [/^Energia da UFV Petrolina I: [\d.,]+ tUSDT aos cotistas$/, /^Energy from UFV Petrolina I: [\d.,]+ tUSDT to shareholders$/],
+      [/^O cofre da Aferi recebeu [\d.,]+ tUSDT da UFV Petrolina I$/, /^The Aferi vault received [\d.,]+ tUSDT from UFV Petrolina I$/],
+      [/^Resgate de 500 AFERI por [\d.,]+ tUSDT$/, /^Redemption of 500 AFERI for [\d.,]+ tUSDT$/],
+    ];
+    for (const [emPt, emEn] of esperadas) {
+      expect(frases.pt.some((f) => emPt.test(f)), String(emPt)).toBe(true);
+      expect(frases.en.some((f) => emEn.test(f)), String(emEn)).toBe(true);
+    }
+  });
+
+  it("programa AFERI: contratos, contas e valores com nome e unidade", async () => {
+    const { aferi } = REDE.implantacao;
+    const nomes: [Address, string, string][] = [
+      [aferi.token, "AFERI (token da Aferi)", "AFERI (Aferi's token)"],
+      [aferi.vault, "Cofre da Aferi", "Aferi vault"],
+      [aferi.sale, "Venda do AFERI", "AFERI sale"],
+      [aferi.router, "Repasse da receita", "Revenue router"],
+      [aferi.founderLock, "Trava do fundador", "Founder lock"],
+      [contaDeRotulo("tesouraria da Aferi"), "tesouraria da Aferi", "Aferi treasury"],
+      [contaDeRotulo("caixa das usinas"), "caixa das usinas", "plants' treasury"],
+      [contaDeRotulo("fundador"), "fundador", "founder"],
+    ];
+    for (const [endereco, pt, en] of nomes) {
+      expect(await texto(`/address/${endereco}`)).toContain(`${pt} Endereço`);
+      expect(await texto(`/address/${endereco}?lang=en`)).toContain(`${en} `);
+    }
+    expect(await texto(`/address/${contaDeRotulo("investidor simulado 1")}`)).toMatch(/\d AFERI /);
+
+    const venda = r.cadeia.registro.blocosDe(aferi.sale.toLowerCase() as Hex, Number.MAX_SAFE_INTEGER, 1_000);
+    const pagina = async (evento: string) => {
+      const leitor = new Leitor(REDE, "pt");
+      const b = venda.find((x) => x.recibo!.logs.some((l) => leitor.evento(l)?.nome === evento))!;
+      return texto(`/tx/${b.tx!.hash}`);
+    };
+    expect(await pagina("RoundOpened")).toMatch(/RoundOpened opening 0 round 0 price 1,05 tUSDT tokens 1\.000\.000 AFERI target 666\.\d{3}(,\d+)? AFERI closesAt \d\d\/\d\d\/20\d\d/);
+    expect(await pagina("Purchased")).toMatch(/tokens [\d.]+ AFERI paid [\d.]+ tUSDT/);
+    expect(await pagina("PurchaseSettled")).toMatch(/toVault [\d.,]+ tUSDT premium [\d.,]+ tUSDT refunded [\d.,]+ tUSDT/);
+    const repasse = r.cadeia.registro.blocosDe(aferi.router.toLowerCase() as Hex, Number.MAX_SAFE_INTEGER, 1)[0];
+    expect(await texto(`/tx/${repasse.tx!.hash}`)).toMatch(/periodRef \d{4}-\d\d-\d\d gross [\d.,]+ tUSDT net [\d.,]+ tUSDT fee [\d.,]+ tUSDT toPioneers [\d.,]+ tUSDT/);
+  });
+
+  it("compra de AFERI recusada: o motivo em linguagem simples", async () => {
+    expect(await texto(`/tx/${feitas.pouco}`)).toContain("Motivo menos do que a compra mínima (BelowMinimum: 0,000000000000000001 AFERI, 10 AFERI)");
+    expect(await texto(`/tx/${feitas.caro}`)).toContain("Motivo o preço passou do limite que a carteira aceitou (SlippageExceeded: 105 tUSDT, 1 tUSDT)");
+    expect(await texto(`/tx/${feitas.caro}?lang=en`)).toContain("Reason the price went past the limit the wallet accepted (SlippageExceeded: 105 tUSDT, 1 tUSDT)");
   });
 
   it("reversão: diz o motivo em linguagem simples, com o nome técnico", async () => {
@@ -109,8 +175,8 @@ describe("páginas", () => {
     expect(t).toMatch(/Carteira 0x/);
     expect(t).toContain("10.000 tUSDT");
     expect(t).toMatch(/0,99\d+ TGAS/);
-    expect(t).toMatch(/verificada até \d\d\/07\/2027/);
-    expect(t).toContain("Transações enviadas 7");
+    expect(t).toMatch(/verificada até \d\d\/\d\d\/20\d\d/);
+    expect(t).toContain("Transações enviadas 9");
     expect(await texto(`/address/${novaCarteira().address}`)).toMatch(/não verificada.*Nenhuma transação ainda\./);
     expect(await texto(`/address/${OPERADOR}`)).toContain("Conta da rede operador da rede");
     const simulado = contaDeRotulo("investidor simulado 7");

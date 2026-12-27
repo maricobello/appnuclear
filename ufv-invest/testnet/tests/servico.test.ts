@@ -177,7 +177,7 @@ describe("robô e saúde", () => {
   });
 
   it("sem nada a fazer, não cria transação e só grava a linha do resultado", async () => {
-    const m = montarRede({ dados: REDE });
+    const m = montarRede({ dados: { ...REDE, implantacao: undefined } });
     await m.servico.rodarRobo();
     const mudancas = () => m.banco.exec<{ n: number }>("SELECT total_changes() AS n")[0].n;
     const [antes, linhas] = [mudancas(), m.cadeia.linhasGravadas];
