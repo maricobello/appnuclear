@@ -55,9 +55,11 @@ agora: assim quem visita sempre acha a rodada pioneira aberta ou recém-fechada 
 `genese/` serve só para publicar, não para versionar. `npm run renovar -- --recomecar` força o recomeço.
 
 A fumaça confere saúde, chainId, bloco, execução de contrato, torneira, explorador e a volta mais recente do robô:
-numa rede que acabou de nascer, espera a primeira (até 7 minutos). Só lê: não gasta a torneira nem cria transação,
-e roda só com o Node, sem `npm ci`. Depois disso, o monitor do site olha `/saude` de hora em hora e avisa se a rede
-cair ou se o robô parar por mais de 2 horas.
+numa rede que acabou de recomeçar, espera a primeira (até 5 minutos). Na primeira publicação de todas são até
+20: a Cloudflare leva [até 15 minutos](https://developers.cloudflare.com/workers/configuration/cron-triggers/)
+para um agendamento novo valer. Só lê: não gasta a torneira nem cria transação, e roda só com o Node, sem
+`npm ci`. Depois disso, o monitor do site olha `/saude` de hora em hora e avisa se a rede cair ou se o robô parar
+por mais de 2 horas.
 
 ## Mudar a gênese
 

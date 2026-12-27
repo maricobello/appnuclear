@@ -7,6 +7,9 @@
 # O job fica verde mesmo com o site fora (o alerta é o issue) e vermelho só se não conseguir
 # registrar no GitHub.
 #
+# O GitHub atrasa e às vezes pula agendamentos. Por isso cada volta também confere se a regressão do dia e a
+# publicação da semana aconteceram, e dispara a que faltou (scripts/monitor/agenda.sh).
+#
 # Custo: ~1 minuto cobrado por execução × 24 × 31 ≈ 744 min/mês. Para verificar com mais
 # frequência, use um serviço externo de uptime ou um Cron Trigger da Cloudflare (ver o guia).
 # Agendamentos só disparam a partir do branch padrão (main).
@@ -18,13 +21,14 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Dry-run: só mostra o que faria no issue, sem escrever no GitHub"
+        description: "Dry-run: só mostra o que faria, sem abrir issue nem disparar nada"
         type: boolean
         default: false
 
 permissions:
   contents: read
   issues: write
+  actions: write # disparar a regressão ou a publicação que não aconteceu
 
 concurrency:
   group: monitor-uptime
@@ -49,3 +53,11 @@ jobs:
           CF_WORKERS_PLANO: ${{ vars.CF_WORKERS_PLANO || 'free' }}
           MONITOR_DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
         run: bash ufv-invest/web/scripts/monitor/uptime.sh
+
+      - name: Regressão do dia e publicação da semana em dia
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AGENDA_RAMO: claude/modest-hypatia-xq9i4r
+          MONITOR_DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: bash ufv-invest/web/scripts/monitor/agenda.sh

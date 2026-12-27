@@ -12,11 +12,11 @@ nenhum teste ou monitor envia formulário, lead, KYC ou qualquer outra escrita p
 | a cada push no branch publicado no espelho e toda segunda, 07:43 UTC (04:43 em Brasília) | **Cloudflare (espelho)** (`cloudflare.yml`) | primeiro a **rede de teste**: confere a gênese, testa, publica e verifica no ar, inclusive o robô. Depois o **site**: vitest, `cf:build` com a [análise das usinas do dia](#análise-publicada) e, **no pacote que vai ao ar** (no Worker local), a **captação de investidores de ponta a ponta**, a análise publicada, a regressão ao vivo e a de acessibilidade; depois publica e confere o espelho, inclusive se os contatos estão sendo guardados e se página, arquivo e PDF trazem o mesmo código; com Workers Paid, a regressão ao vivo de novo no site publicado | ❌ no commit (o que falha antes de publicar mantém o que estava no ar; sem a rede, o site não é publicado) |
 | seg. a sáb., 06:17 UTC (03:17 em Brasília) | **Regressão (agendada)** — rotina (`regressao.yml`) | lint, tipos, vitest **com cobertura**, contratos, drift de ABI, rede de teste, navegador ligado a ela, E2E e `npm run build`; com Workers Paid, a regressão ao vivo no espelho (sem acessibilidade) | ❌ na execução, com resumo e artefatos |
 | domingo, 06:17 UTC | **Regressão (agendada)** — completa | tudo da rotina + capturas do E2E, rede de teste no motor da Cloudflare, `npm run cf:build`, captação de investidores, regressão ao vivo e acessibilidade (axe) no Worker local e no build local (com Workers Paid, também no espelho) e a regressão ao vivo na Vercel (só informativa) | idem |
-| de hora em hora (minuto 23) | **Monitor (uptime)** (`monitor.yml`) | `curl` nas rotas-chave do espelho e na saúde da rede de teste (e na Vercel, informativo) | abre/atualiza o issue **"Monitor: site fora do ar"**; fecha sozinho quando volta |
+| de hora em hora (minuto 23) | **Monitor (uptime)** (`monitor.yml`) | `curl` nas rotas-chave do espelho e na saúde da rede de teste (e na Vercel, informativo); dispara a regressão do dia ou a publicação da semana que o GitHub pulou | abre/atualiza o issue **"Monitor: site fora do ar"**; fecha sozinho quando volta |
 
 Disparo manual: GitHub → **Actions** → escolha o workflow → **Run workflow**. Na regressão, marque
 **completa** para a execução de domingo e use **ref** para testar outro branch/SHA; no monitor,
-**dry-run** mostra o que seria escrito no issue sem escrever.
+**dry-run** mostra o que seria escrito no issue ou disparado, sem fazer nada.
 
 > **Agendamentos só valem a partir do branch padrão (`main`)**, e um workflow só aparece em
 > Actions (agendado ou manual) depois que o arquivo chega ao `main`. O arquivo do workflow vem do
@@ -24,8 +24,9 @@ Disparo manual: GitHub → **Actions** → escolha o workflow → **Run workflow
 > então um `main` atrasado não muda o que é testado. Para testar outro branch, defina a variável de
 > repositório `REGRESSAO_REF` com o nome dele (Settings → Secrets and variables → Actions →
 > Variables). Em repositório **público**, o GitHub desliga os agendamentos depois de 60 dias sem
-> atividade no repositório (reative na aba Actions). Execuções agendadas podem atrasar em horários
-> de pico — por isso os minutos "quebrados" (17 e 23) em vez do minuto 0.
+> atividade no repositório (reative na aba Actions). Execuções agendadas atrasam e às vezes são puladas: por
+> isso os minutos "quebrados" (17 e 23) e o [monitor](#monitor-de-disponibilidade-monitoryml--scriptsmonitoruptimesh),
+> que dispara o que faltou.
 
 ## Rodar na sua máquina
 
@@ -95,7 +96,7 @@ npm run test:live:worker
 
 # monitor de disponibilidade: só o relatório no terminal (sem GH_TOKEN nada vai para o GitHub)
 bash scripts/monitor/uptime.sh
-npx vitest run tests/monitor-uptime.test.ts   # o monitor contra um site e uma API do GitHub falsos
+npx vitest run tests/monitor-                 # o monitor e o despertador contra um site e um GitHub falsos
 ```
 
 Variáveis da regressão ao vivo: `BASE_URL` (alvo), `CF_WORKERS_PLANO` (`free`, o padrão, ou `paid`;
@@ -112,8 +113,8 @@ Roda num navegador de verdade contra o site publicado, em três projetos: `api` 
 
 | Arquivo | Verifica |
 | --- | --- |
-| `paginas.spec.ts` | início: título, chamada "Investir agora" (que leva à vitrine) e link do simulador; vitrine: cartões das usinas com taxa e valores; página da usina: "Resumo para decisão" com os links de investir, simular e relatório; simulador: total e renda mudam com a quantidade de cotas (digitando, com o botão "+" e com "Simular"); e as páginas de investir, como funciona, segurança, sobre, verificar e privacidade carregam limpas. **Em todas**: nenhum erro no console e nenhuma rolagem horizontal. **Velocidade**: o conteúdo principal já aparece sem JavaScript, abrir a vitrine não dispara pedidos extras ao servidor, o toque numa usina mostra a barra de progresso e a foto principal é um arquivo pronto (ver abaixo) |
-| `api.spec.ts` | cabeçalhos de segurança (CSP com nonce e `strict-dynamic`, sem `unsafe-inline` em scripts, `frame-ancestors 'none'`; HSTS ≥ 1 ano; `X-Frame-Options: DENY`; `nosniff`; `Referrer-Policy`; `Permissions-Policy`; sem `X-Powered-By`; nonce diferente a cada pedido); `/api/saude` responde o diagnóstico em JSON; a base de contatos responde (`/api/interesse/saude`; na Cloudflare, tem de ser o KV); usina que não existe dá 404; scripts, estilos, fontes e fotos ficam guardados no navegador por um ano; o código SHA-256 da página da usina é o do arquivo de dados (recalculado) e o do PDF; o PDF de demonstração da carteira é um PDF completo |
+| `paginas.spec.ts` | início: título, chamada "Investir agora" (que leva à vitrine) e link do simulador; vitrine: cartões das usinas com taxa e valores; página da usina: "Resumo para decisão" com os links de investir, simular e relatório; simulador: total e renda mudam com a quantidade de cotas (digitando, com o botão "+" e com "Simular"); relatório da carteira: a demonstração baixa em PDF, feito no navegador; e as páginas de investir, como funciona, segurança, sobre, verificar e privacidade carregam limpas. **Em todas**: nenhum erro no console e nenhuma rolagem horizontal. **Velocidade**: o conteúdo principal já aparece sem JavaScript, abrir a vitrine não dispara pedidos extras ao servidor, o toque numa usina mostra a barra de progresso e a foto principal é um arquivo pronto (ver abaixo) |
+| `api.spec.ts` | cabeçalhos de segurança (CSP com nonce e `strict-dynamic`, sem `unsafe-inline` em scripts, `frame-ancestors 'none'`; HSTS ≥ 1 ano; `X-Frame-Options: DENY`; `nosniff`; `Referrer-Policy`; `Permissions-Policy`; sem `X-Powered-By`; nonce diferente a cada pedido); `/api/saude` responde o diagnóstico em JSON; a base de contatos responde (`/api/interesse/saude`; na Cloudflare, tem de ser o KV); usina que não existe dá 404; scripts, estilos, fontes e fotos ficam guardados no navegador por um ano; o código SHA-256 da página da usina é o do arquivo de dados (recalculado) e o do PDF |
 | `acessibilidade.spec.ts` (`@a11y`) | axe-core (WCAG 2.0, 2.1 e 2.2, níveis A e AA) em 10 páginas, com os `<details>` abertos e animações reduzidas. **Reprova só em violações sérias ou críticas**; moderadas e leves viram aviso |
 
 O que ela cobra de quem mexe nas páginas (medido em 26/12/2026 num celular em 4G com CPU 4x mais lenta):
@@ -222,7 +223,7 @@ baixado e que tira a espera pelas fontes de quem visita (`src/lib/publishedAnaly
 | `HTTP de <rota> (corpo: …)` | a página não respondeu 200; o trecho do corpo ajuda (`error code: 1102` é o limite de CPU do Workers Free) |
 | `captação: o Worker publicado não guarda os contatos no KV` | o site foi ao ar sem a base de contatos: confira `kv_namespaces` (binding `LEADS`) em `wrangler.jsonc` e se o namespace existe na conta |
 | `versão nova: um minuto depois de publicar, o site ainda responde com a versão anterior` | a conferência espera a versão nova aparecer antes de testar: veja no painel da Cloudflare (Workers → `aferi-capital` → Deployments) se a publicação valeu e rode o workflow de novo |
-| `impressão digital: o SHA-256 da página, do arquivo e do PDF não é o mesmo` | os três saíram de análises diferentes: veja se o `cf:build` terminou com "análise publicada: 7 usinas, 15 PDFs…" e se `analises/` foi no pacote (`.open-next/assets/`) |
+| `impressão digital: o SHA-256 da página (…), do arquivo (…) e do PDF (…) não é o mesmo` | um minuto depois de publicar, os três ainda saem de análises diferentes. Nos primeiros segundos isso é normal, porque parte dos pedidos cai na versão anterior, e por isso a conferência repete por 1 minuto. Se continuar, veja se o `cf:build` terminou com "análise publicada: 7 usinas, 14 PDFs…" e se `analises/` foi no pacote (`.open-next/assets/`) |
 | `robô: ainda não rodou: o agendamento de 5 em 5 minutos não está valendo` ou `parado há N min` | a rede de teste está no ar sem o robô: veja no painel (Workers → `aferi-testnet` → Settings → Triggers) se o cron `*/5 * * * *` existe e, em **Logs**, por que a última volta parou |
 | `token: /token abriu para quem não tem o link de acesso` | a página do token ficou aberta: confira `AFERI_TOKEN_ACCESS_SHA256` no `wrangler.jsonc` e `src/lib/aferi/access.ts` antes de publicar de novo |
 | `A montagem de agora difere do que está versionado` | os contratos, as usinas ou o robô mudaram: rode `npm run genese` em `ufv-invest/testnet` e versione os três arquivos |
@@ -254,6 +255,13 @@ De hora em hora, sem instalar nada (só `curl` e `jq`, que o runner já tem):
   de CPU, e a interrupção no meio deixa a instância respondendo errado para o próximo visitante. Um
   1102 numa página comum conta como falha, com a causa ao lado: "limite de CPU do Workers Free: ative
   o Workers Paid".
+
+**O GitHub atrasa e pula agendamentos**: em 27/12/2026 a regressão da madrugada não rodou, e o monitor, que é
+de hora em hora, rodou 4 vezes em 16 horas. Por isso cada volta do monitor também roda o
+`scripts/monitor/agenda.sh`, que confere no GitHub e dispara no branch publicado o que faltou: a regressão, se
+nenhuma rodou nas últimas 26 horas (no domingo, a completa), e a publicação, se nenhuma deu certo em 7 dias
+(se a última falhou, tenta de novo no dia seguinte). Quem precisa saber de uma queda em minutos deve usar um
+serviço externo (ver o fim da próxima seção).
 
 O issue **"Monitor: site fora do ar"**:
 

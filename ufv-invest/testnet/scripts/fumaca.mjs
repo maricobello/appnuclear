@@ -13,8 +13,8 @@ const CHAIN_ID = 202612;
 const MULTICALL3 = "0xca11bde05977b3631167028862be2a173976ca11";
 /** quanto esperar a publicação nova chegar */
 const ESPERA_S = Number(process.env.FUMACA_ESPERA ?? 60);
-/** e a primeira volta do robô, que roda a cada 5 minutos */
-const ESPERA_DO_ROBO_S = Number(process.env.FUMACA_ESPERA_ROBO ?? 420);
+/** e a primeira volta do robô: ele roda a cada 5 minutos, mas um agendamento novo leva até 15 para valer na Cloudflare */
+const ESPERA_DO_ROBO_S = Number(process.env.FUMACA_ESPERA_ROBO ?? 1200);
 
 const url = process.argv[2]?.replace(/\/+$/, "");
 if (!/^https?:\/\/\S+$/.test(url ?? "")) {
