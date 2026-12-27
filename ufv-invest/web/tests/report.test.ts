@@ -15,6 +15,7 @@ import { ATTACHMENT_NAME, canonicalAnalysisJson, defaultReportId, renderAuditRep
 import { canonicalJson } from "@/lib/report/canonical";
 import type { OnChainState, PlantAnalysis } from "@/lib/types";
 import { analysisFixture, analysisFixturesBySlug, buildAnalysisFixture, onChainFixture } from "./fixtures/analysis.fixture";
+import { pdfLinks } from "./fixtures/pdfLinks";
 
 const SITE = "https://ufv-invest.example";
 const NOW = new Date("2026-10-04T13:30:00Z");
@@ -165,17 +166,7 @@ describe("renderAuditReport — versão completa", () => {
     const bytes = await renderAuditReport(analysisFixture, { siteUrl: `${SITE}/`, onChain: onChainFixture, reportId: "RA-TESTE-001", now: NOW, variant: "completo" });
     const doc = await PDFDocument.load(bytes, { updateMetadata: false });
     expect(doc.getKeywords()).toContain("RA-TESTE-001");
-    const uris: string[] = [];
-    for (const page of doc.getPages()) {
-      const annots = page.node.Annots();
-      if (!annots) continue;
-      for (let i = 0; i < annots.size(); i++) {
-        const a = annots.lookup(i, PDFDict);
-        const action = a.lookupMaybe(PDFName.of("A"), PDFDict);
-        const uri = action?.lookupMaybe(PDFName.of("URI"), PDFString);
-        if (uri) uris.push(uri.decodeText());
-      }
-    }
+    const uris = pdfLinks(doc);
     expect(uris).toContain(`${SITE}/usinas/ufv-janauba-1`);
     expect(uris).toContain(`https://testnet.bscscan.com/address/${onChainFixture.tokenAddress}`);
     expect(uris.some((u) => u.endsWith("/verificar"))).toBe(true);
@@ -228,7 +219,7 @@ describe("renderAuditReport — versão completa", () => {
     a.finance.assumptions = [];
     a.finance.monteCarlo = { ...a.finance.monteCarlo, histogram: [], variables: [] };
     a.generation.method = [];
-    a.plant = { ...a.plant, illustrative: false, token: { ...a.plant.token, tokenAddress: undefined, offeringAddress: undefined, offeringStart: undefined, offeringEnd: undefined } };
+    a.plant = { ...a.plant, illustrative: false, token: { ...a.plant.token, offeringStart: undefined, offeringEnd: undefined } };
     a.dataHash = "";
     const { doc } = await render(a, null);
     expect(doc.getPageCount()).toBeGreaterThanOrEqual(4);

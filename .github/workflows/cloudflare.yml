@@ -1,17 +1,19 @@
-# Publicação do app web na Cloudflare Workers (OpenNext) — espelho/alternativa à Vercel.
+# Publicação na Cloudflare Workers: primeiro a rede de teste (ufv-invest/testnet), depois o app web
+# (OpenNext, espelho/alternativa à Vercel), que lê dela. Se a rede falhar, o site não é publicado.
 # Roda manualmente (Actions → "Cloudflare (espelho)" → Run workflow), a cada push no branch de
-# desenvolvimento que mexa no app web e toda segunda-feira, para renovar a análise das usinas: ela é
-# calculada na publicação e vence em 30 dias (src/lib/publishedAnalysis.ts). O GitHub só dispara o
-# agendamento depois que este arquivo estiver no branch padrão (main). Sem o segredo
-# CLOUDFLARE_API_TOKEN nada é publicado e o job falha com o motivo. Guia: ufv-invest/web/docs/cloudflare.md
+# desenvolvimento que mexa num dos dois e toda segunda-feira, para renovar o que vence: a análise das
+# usinas, calculada na publicação, dura 30 dias (src/lib/publishedAnalysis.ts), e a rede de teste
+# recomeça depois de 21. O agendamento usa a versão deste arquivo que está no branch padrão (main). Sem o
+# segredo CLOUDFLARE_API_TOKEN nada é publicado e o job falha com o motivo.
+# Guias: ufv-invest/web/docs/cloudflare.md e ufv-invest/testnet/README.md
 #
 # Segredos do repositório (Settings → Secrets and variables → Actions → Secrets), de preferência no
 # environment "cloudflare" (Settings → Environments), que pode exigir aprovação antes do deploy:
 #   CLOUDFLARE_API_TOKEN   token com "Workers Scripts: Edit" (+ "Account Settings: Read") só nesta conta
 #   CLOUDFLARE_ACCOUNT_ID  opcional; padrão: a conta da Aferi (e431f91e…, não é segredo)
 # Variáveis públicas (aba Variables; viram parte do bundle no build):
-#   CF_SITE_URL, NEXT_PUBLIC_CHAIN_ID, NEXT_PUBLIC_TURNSTILE_SITE_KEY, NEXT_PUBLIC_CF_BEACON_TOKEN,
-#   NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID
+#   CF_SITE_URL, NEXT_PUBLIC_TURNSTILE_SITE_KEY, NEXT_PUBLIC_CF_BEACON_TOKEN,
+#   NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID. A rede do site não é uma delas: vem do web/wrangler.jsonc
 # Segredos de EXECUÇÃO (TURNSTILE_SECRET_KEY, KYC_*, UPSTASH_*) NÃO passam por aqui: cadastre uma vez
 # com `npx wrangler secret put NOME` (ficam cifrados na Cloudflare). O SESSION_SECRET do espelho é
 # gerado aqui na primeira publicação (aleatório, nunca impresso, diferente do da Vercel) se ainda não existir.
@@ -22,6 +24,7 @@ on:
     branches: [claude/modest-hypatia-xq9i4r] # o branch publicado; o agendamento usa o mesmo (checkout abaixo)
     paths:
       - "ufv-invest/web/**"
+      - "ufv-invest/testnet/**" # mudar os contratos também muda a gênese, que é versionada aqui
       - ".github/workflows/cloudflare.yml"
   schedule:
     - cron: "43 7 * * 1" # segunda, 04:43 em Brasília
@@ -32,6 +35,10 @@ on:
         type: choice
         options: [preview, producao]
         default: preview
+      recomecar_rede:
+        description: "Recomeçar a rede de teste do zero (some o que as pessoas fizeram nela)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -41,25 +48,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  rede:
+    name: Rede de teste
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: cloudflare
     defaults:
       run:
-        working-directory: ufv-invest/web
+        working-directory: ufv-invest/testnet
     env:
-      NEXT_TELEMETRY_DISABLED: "1"
       WRANGLER_SEND_METRICS: "false"
       HAS_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
-      CF_WORKERS_PLANO: ${{ vars.CF_WORKERS_PLANO || 'free' }}
-      # push = publica o espelho; manual = o modo escolhido
       MODO: ${{ inputs.modo || 'producao' }}
-      NEXT_PUBLIC_SITE_URL: ${{ vars.CF_SITE_URL || 'https://aferi-capital.matheusricobello.workers.dev' }}
-      NEXT_PUBLIC_CHAIN_ID: ${{ vars.NEXT_PUBLIC_CHAIN_ID || '97' }}
-      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
-      NEXT_PUBLIC_CF_BEACON_TOKEN: ${{ vars.NEXT_PUBLIC_CF_BEACON_TOKEN }}
-      NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID: ${{ vars.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID }}
     steps:
       # Falha de propósito: um verde aqui esconderia que o site parou de ser atualizado. Caso típico:
       # o repositório ficou privado sem GitHub Pro e os segredos do environment deixaram de valer.
@@ -71,23 +71,73 @@ jobs:
           exit 1
       # actions fixadas por SHA de commit (tag em comentário): uma tag movida não troca o código executado
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        if: env.HAS_CF_TOKEN == 'true'
         with:
           # o agendamento roda a partir do main: sem isto, um main atrasado poria no ar uma versão antiga
           ref: ${{ github.event_name == 'schedule' && 'claude/modest-hypatia-xq9i4r' || '' }}
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        if: env.HAS_CF_TOKEN == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            ufv-invest/contracts/package-lock.json
+            ufv-invest/testnet/package-lock.json
+      - name: Dependências (contratos e rede)
+        run: |
+          (cd ../contracts && npm ci)
+          npm ci
+      - name: A gênese versionada bate com os contratos
+        run: npm run genese:conferir
+      - run: npm test
+      # grava em genese/ a rede a publicar: a que está no ar, se ainda serve, ou uma com a data de hoje
+      - name: Continuar a rede que está no ar ou recomeçar
+        run: npm run renovar ${{ inputs.recomecar_rede && '-- --recomecar' || '' }}
+      - name: A rede a publicar, no motor da Cloudflare
+        run: npm run test:worker
+      - name: Publicar a rede
+        if: env.MODO == 'producao'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'e431f91efec24bbd273561f2b401ba11' }}
+        run: npm run deploy
+      # só leituras; quando a rede recomeça, espera a primeira volta do robô (até 5 min)
+      - name: Conferir a rede no ar
+        if: env.MODO == 'producao'
+        run: npm run fumaca -- https://aferi-testnet.matheusricobello.workers.dev
+
+  deploy:
+    name: Site
+    needs: rede
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: cloudflare
+    defaults:
+      run:
+        working-directory: ufv-invest/web
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+      CF_WORKERS_PLANO: ${{ vars.CF_WORKERS_PLANO || 'free' }}
+      # push = publica o espelho; manual = o modo escolhido
+      MODO: ${{ inputs.modo || 'producao' }}
+      NEXT_PUBLIC_SITE_URL: ${{ vars.CF_SITE_URL || 'https://aferi-capital.matheusricobello.workers.dev' }}
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
+      NEXT_PUBLIC_CF_BEACON_TOKEN: ${{ vars.NEXT_PUBLIC_CF_BEACON_TOKEN }}
+      NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID: ${{ vars.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          # o agendamento roda a partir do main: sem isto, um main atrasado poria no ar uma versão antiga
+          ref: ${{ github.event_name == 'schedule' && 'claude/modest-hypatia-xq9i4r' || '' }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: ufv-invest/web/package-lock.json
-      - if: env.HAS_CF_TOKEN == 'true'
-        run: npm ci
-      - if: env.HAS_CF_TOKEN == 'true'
-        run: npm test
+      - run: npm ci
+      - run: npm test
       - name: Build OpenNext (.open-next/) com a análise das usinas e os PDFs prontos
-        if: env.HAS_CF_TOKEN == 'true'
         run: npm run cf:build
       # Porta de saída: o pacote exato que vai ao ar, no mesmo motor da Cloudflare (workerd). Primeiro a
       # captação inteira (formulário, base KV, e-mails, painel e exclusão, com os envios interceptados);
@@ -95,27 +145,26 @@ jobs:
       # algo falhar aqui, nada é publicado e o espelho atual continua no ar (docs/qualidade.md).
       - name: Regressão no pacote que vai ao ar
         id: pacote
-        if: env.HAS_CF_TOKEN == 'true'
         timeout-minutes: 10
         run: |
           npm run test:worker
           npx playwright install --with-deps chromium
           npm run test:live:worker
       - name: Versão de preview (não altera a produção)
-        if: env.HAS_CF_TOKEN == 'true' && env.MODO == 'preview'
+        if: env.MODO == 'preview'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'e431f91efec24bbd273561f2b401ba11' }}
         run: npx opennextjs-cloudflare upload
       - name: Publicar na produção
         id: publicar
-        if: env.HAS_CF_TOKEN == 'true' && env.MODO == 'producao'
+        if: env.MODO == 'producao'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'e431f91efec24bbd273561f2b401ba11' }}
         run: npx opennextjs-cloudflare deploy
       - name: SESSION_SECRET do espelho (gera só se ainda não existir; o valor nunca aparece no log)
-        if: env.HAS_CF_TOKEN == 'true' && env.MODO == 'producao'
+        if: env.MODO == 'producao'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'e431f91efec24bbd273561f2b401ba11' }}
@@ -133,7 +182,7 @@ jobs:
             exit 1
           fi
       - name: Smoke test do espelho publicado
-        if: env.HAS_CF_TOKEN == 'true' && env.MODO == 'producao'
+        if: env.MODO == 'producao'
         working-directory: .
         run: |
           set -u
@@ -184,6 +233,10 @@ jobs:
           cp /tmp/cabecalhos /tmp/cabecalhos_raiz 2>/dev/null || : > /tmp/cabecalhos_raiz
           checa /usinas '200' 'text/html'
           checa /simulador '200' 'text/html'
+          checa /torneira '200' 'text/html'
+          # o token não está à venda: sem o link de acesso, a página tem de estar fechada
+          checa /token '200' 'text/html'
+          grep -q 'Demonstração fechada' /tmp/corpo || { echo "::error title=token::/token abriu para quem não tem o link de acesso"; falhou=1; }
           # captação: o site no ar está ligado à base de contatos? (só leitura, nada é gravado)
           checa /api/interesse/saude '200' 'application/json'
           grep -q '"base":"kv"' /tmp/corpo || { echo "::error title=captação::o Worker publicado não guarda os contatos no KV (binding LEADS do wrangler.jsonc): $(head -c 200 /tmp/corpo | tr -d '\n')"; falhou=1; }
@@ -216,7 +269,7 @@ jobs:
       # 48 aberturas de página com erro 1102), então a suíte reprovaria sempre e atrapalharia visitantes.
       - name: Regressão ao vivo no espelho publicado (Workers Paid)
         id: ao_vivo
-        if: ${{ !cancelled() && env.HAS_CF_TOKEN == 'true' && env.CF_WORKERS_PLANO == 'paid' && steps.publicar.outcome == 'success' }}
+        if: ${{ !cancelled() && env.CF_WORKERS_PLANO == 'paid' && steps.publicar.outcome == 'success' }}
         timeout-minutes: 10
         env:
           BASE_URL: ${{ env.NEXT_PUBLIC_SITE_URL }}

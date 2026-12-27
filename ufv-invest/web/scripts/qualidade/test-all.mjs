@@ -10,7 +10,7 @@
  *
  * Mesmas etapas da execução completa do workflow .github/workflows/regressao.yml, menos as que
  * dependem do site publicado (regressão ao vivo no espelho/Vercel: `npm run test:live`). Precisa de
- * `npm ci` em web/ e em ../contracts e do Chromium do Playwright (`npx playwright install chromium`).
+ * `npm ci` em web/, ../contracts e ../testnet e do Chromium do Playwright (`npx playwright install chromium`).
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const CONTRACTS = path.resolve(WEB, "../contracts");
+const TESTNET = path.resolve(WEB, "../testnet");
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 const npx = process.platform === "win32" ? "npx.cmd" : "npx";
 
@@ -29,6 +30,11 @@ const ETAPAS = [
   ["unit", "testes unitários (vitest) com cobertura", npx, ["vitest", "run", "--coverage", "--exclude", "tests/abi-drift.test.ts"]],
   ["contracts", "contratos (Hardhat)", npm, ["test"], { cwd: CONTRACTS }],
   ["abi", "drift de ABI (front × contratos compilados)", npx, ["vitest", "run", "tests/abi-drift.test.ts"], { env: { ABI_DRIFT_REQUIRED: "1" } }],
+  ["rede-tipos", "rede de teste: tipos", npm, ["run", "typecheck"], { cwd: TESTNET }],
+  ["genese", "rede de teste: gênese versionada × contratos compilados", npm, ["run", "genese:conferir"], { cwd: TESTNET }],
+  ["rede", "rede de teste: cadeia, RPC, torneira, robô e explorador", npm, ["test"], { cwd: TESTNET }],
+  ["rede-worker", "rede de teste no motor da Cloudflare", npm, ["run", "test:worker"], { cwd: TESTNET }],
+  ["e2e-rede", "navegador com a rede de teste (torneira e token)", npm, ["run", "test:rede"]],
   ["e2e", "E2E com capturas (Playwright + nó Hardhat local)", npm, ["run", "test:e2e"], { env: { E2E_SCREENSHOTS: "1" } }],
   ["cf-build", "build OpenNext para a Cloudflare (npm run cf:build)", npm, ["run", "cf:build"]],
   ["captacao", "captação de investidores no Worker (formulário, KV, e-mails, painel, exclusão)", npm, ["run", "test:worker"]],
@@ -66,8 +72,11 @@ if (de) etapas = etapas.slice(IDS.indexOf(de[0]));
 if (so) etapas = etapas.filter((e) => so.includes(e[0]));
 if (pular) etapas = etapas.filter((e) => !pular.includes(e[0]));
 if (etapas.length === 0) sair("nenhuma etapa selecionada");
-if (etapas.some((e) => e[0] === "contracts" || e[0] === "abi" || e[0] === "e2e") && !fs.existsSync(path.join(CONTRACTS, "node_modules"))) {
-  sair(`faltam as dependências dos contratos: rode \`npm ci\` em ${path.relative(process.cwd(), CONTRACTS) || CONTRACTS}`);
+for (const [pasta, ids] of [
+  [CONTRACTS, ["contracts", "abi", "genese", "rede", "rede-worker", "e2e-rede", "e2e"]],
+  [TESTNET, ["rede-tipos", "genese", "rede", "rede-worker", "e2e-rede"]],
+]) {
+  if (etapas.some((e) => ids.includes(e[0])) && !fs.existsSync(path.join(pasta, "node_modules"))) sair(`faltam dependências: rode \`npm ci\` em ${path.relative(process.cwd(), pasta) || pasta}`);
 }
 
 const fmt = (ms) => (ms >= 60_000 ? `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s` : `${(ms / 1000).toFixed(1)} s`);

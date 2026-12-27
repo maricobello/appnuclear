@@ -1061,7 +1061,7 @@ export const de: Dict = {
     "q2": "Kann ich von der Investition zurücktreten?",
     "a2": "Ja: bis 5 Tage nach jeder Einzahlung, mit voller Rückzahlung durch den Vertrag. Wird das Mindestziel verfehlt, erhalten alle ihr Geld zurück.",
     "q3": "Welche Wallet sollte ich nutzen?",
-    "a3": "Jede BNB-Chain-kompatible Wallet (Binance Wallet, MetaMask, Rabby, Trust). Für hohe Beträge empfehlen wir eine Hardware-Wallet.",
+    "a3": "Binance Wallet, MetaMask, Rabby oder Trust. Für hohe Beträge empfehlen wir eine Hardware-Wallet.",
     "q4": "Sind die Renditen garantiert?",
     "a4": "Nein. Renditen sind Modellprognosen auf Basis offener Daten und hängen von Erzeugung, Tarif und Zahlungen der Abnehmer ab.",
     "q5": "Woher weiß ich, dass der Bericht echt ist?",
@@ -1097,7 +1097,7 @@ export const de: Dict = {
     "q4": "Und wenn das Angebot sein Ziel verfehlt?",
     "a4": "Der Vertrag erstattet allen Anlegern den vollen Betrag. Zudem ist ein Widerruf bis 5 Tage nach jeder Einzahlung möglich.",
     "q5": "Brauche ich eine Krypto-Wallet?",
-    "a5": "Ja. Anmeldung und Einzahlungen erfolgen mit einer BNB-Chain-Wallet (Binance Wallet, MetaMask, Rabby oder Trust). Wir fragen nie nach Ihrer Wiederherstellungsphrase.",
+    "a5": "Ja. Anmeldung und Einzahlungen erfolgen mit einer digitalen Wallet (Binance Wallet, MetaMask, Rabby oder Trust). Wir fragen nie nach Ihrer Wiederherstellungsphrase.",
     "more": "Vertragsdetails und Schutzmechanismen unter",
     "moreLink": "Sicherheit"
   },

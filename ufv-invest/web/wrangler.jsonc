@@ -36,9 +36,11 @@
       "invocation_logs": false,
     },
   },
-  // variáveis públicas usadas em tempo de execução pelo servidor. As NEXT_PUBLIC_* são embutidas no
-  // build: defina-as no ambiente de `npm run cf:build` (o workflow .github/workflows/cloudflare.yml faz isso).
   "vars": {
-    "NEXT_PUBLIC_CHAIN_ID": "97",
+    // a rede do site: 202612 = rede de teste da Aferi (../testnet), 97 = BSC testnet, 56 = BSC. Só se troca
+    // aqui: o `npm run cf:build` monta as páginas com este valor, seja qual for o do ambiente.
+    "NEXT_PUBLIC_CHAIN_ID": "202612",
+    // SHA-256 do código do link que abre /token (src/lib/aferi/access.ts). Trocar encerra o acesso de todos.
+    "AFERI_TOKEN_ACCESS_SHA256": "314184f35e0e877057b504a48599e20095b6645fca64808476e9f3fc61917e63",
   },
 }

@@ -30,6 +30,8 @@ type Issue = { number: number; title: string; body: string; state: "open" | "clo
 
 const OK_HTML: Rota = { status: 200, type: "text/html; charset=utf-8", body: "<main><h1>ok</h1></main>" };
 const SAUDE_OK: Rota = { status: 200, type: "application/json", body: JSON.stringify({ status: "ok", problems: [] }) };
+/** /saude da rede de teste, com o robô rodado há tantos segundos */
+const redeComRobo = (segundos: number, ok = true): Rota => ({ status: 200, type: "application/json", body: JSON.stringify({ ok: true, agora: 1_800_000_000, robo: { inicio: 1_800_000_000 - segundos, ok, tarefas: [] } }) });
 
 const site = { rotas: new Map<string, Rota>(), acessos: new Map<string, number>() };
 const gh = { issues: [] as Issue[], deTerceiros: [] as Issue[], escritas: [] as string[], autorizacoes: [] as string[], negarEscrita: false, proximo: 100 };
@@ -38,7 +40,7 @@ function siteServer() {
   return http.createServer((req, res) => {
     const p = (req.url ?? "/").split("?")[0];
     site.acessos.set(p, (site.acessos.get(p) ?? 0) + 1);
-    const r = site.rotas.get(p) ?? (p.endsWith("/saude") ? SAUDE_OK : OK_HTML);
+    const r = site.rotas.get(p) ?? (p === "/rede/saude" ? redeComRobo(120) : p.endsWith("/saude") ? SAUDE_OK : OK_HTML);
     res.writeHead(r.status, { "Content-Type": r.type });
     res.end(r.body);
   });
@@ -111,6 +113,7 @@ function monitor(env: Record<string, string> = {}): Promise<{ codigo: number; sa
           TMPDIR: os.tmpdir(),
           MONITOR_ESPELHO: SITE,
           MONITOR_VERCEL: `${SITE}/vercel`,
+          MONITOR_REDE: `${SITE}/rede`,
           MONITOR_TENTATIVAS: "2",
           MONITOR_ESPERA: "0",
           MONITOR_TIMEOUT: "5",
@@ -164,7 +167,7 @@ describe("monitor de disponibilidade (uptime.sh)", () => {
       expect(r.saida).toContain("monitor: tudo ok");
       expect(gh.escritas).toEqual([]);
       expect(gh.autorizacoes).toContain("Bearer token-de-teste");
-      for (const p of ["/", "/usinas", "/simulador", "/usinas/ufv-horizonte-azul", "/api/interesse/saude", "/api/saude", "/vercel/", "/vercel/api/saude"])
+      for (const p of ["/", "/usinas", "/simulador", "/usinas/ufv-horizonte-azul", "/api/interesse/saude", "/api/saude", "/rede/saude", "/vercel/", "/vercel/api/saude"])
         expect(site.acessos.get(p), p).toBe(1);
     });
 
@@ -302,6 +305,37 @@ describe("monitor de disponibilidade (uptime.sh)", () => {
       expect(soCrm.codigo, soCrm.saida).toBe(0);
       expect(gh.escritas).toEqual([]);
       expect(soCrm.saida).toContain("[warning] captação sem base própria");
+    });
+
+    it("rede de teste fora do ar ou com o robô parado: abre o issue com o endereço dela", async () => {
+      gh.issues = [];
+      site.rotas.set("/rede/saude", { status: 503, type: "application/json", body: JSON.stringify({ ok: false }) });
+      const fora = await monitor();
+      expect(fora.codigo, fora.saida).toBe(0);
+      expect(aberto()).toHaveLength(1);
+      expect(aberto()[0].body).toContain(`| **FALHA** | \`${SITE}/rede/saude\` | 503 |`);
+      expect(fora.saida).toContain(`[error] fora do ar: ${SITE}/rede/saude → 503`);
+
+      // ela responde, mas nada anda: compras sem entrega, usinas sem pagar
+      gh.issues = [];
+      site.rotas.set("/rede/saude", redeComRobo(3 * 3600 + 60));
+      const parada = await monitor();
+      expect(parada.codigo, parada.saida).toBe(0);
+      expect(aberto()[0].body).toMatch(/\| \*\*FALHA\*\* \| `[^`]+\/rede\/saude` \| 200 \|.*o robô da rede de teste está parado há 3 h/);
+      gh.issues = [];
+    });
+
+    it("robô com uma tarefa falhando é aviso, sem issue; sem endereço, a rede não é verificada", async () => {
+      gh.issues = [];
+      site.rotas.set("/rede/saude", redeComRobo(60, false));
+      const aviso = await monitor();
+      expect(aviso.codigo, aviso.saida).toBe(0);
+      expect(gh.escritas).toEqual([]);
+      expect(aviso.saida).toContain("[warning] rede de teste");
+      site.acessos.clear();
+      const sem = await monitor({ MONITOR_REDE: "" });
+      expect(sem.codigo, sem.saida).toBe(0);
+      expect(site.acessos.get("/rede/saude")).toBeUndefined();
     });
 
     it("Vercel fora do ar é só informativo: não abre issue", async () => {

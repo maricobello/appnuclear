@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createPublicClient, createWalletClient, encodeFunctionData, http, maxUint256, numberToHex, parseEther, parseGwei, type Abi, type Address, type BaseError, type ContractFunctionRevertedError, type Hex } from "viem";
@@ -22,6 +23,14 @@ const saude = async () => (await (await fetch(`${url}/saude`)).json()) as any;
 const rpc = async (corpo: unknown) => (await fetch(url, { method: "POST", body: JSON.stringify(corpo) })).json();
 /** Despeja o objeto da memória; o que está no SQLite fica. */
 const reiniciar = () => servidor.getWorker().evictDurableObject("Rede", { name: "rede" });
+/** a conferência que a publicação faz de fora, sem esperar por nada */
+const fumaca = () =>
+  new Promise<{ codigo: number | null; saida: string }>((ok) => {
+    const p = spawn(process.execPath, ["scripts/fumaca.mjs", url], { cwd: fileURLToPath(new URL("..", import.meta.url)), env: { ...process.env, FUMACA_ESPERA: "0", FUMACA_ESPERA_ROBO: "0" } });
+    let saida = "";
+    for (const s of [p.stdout, p.stderr]) s.on("data", (d) => (saida += d));
+    p.on("close", (codigo) => ok({ codigo, saida }));
+  });
 /** o aporte feito no começo, consultado pelos testes seguintes */
 let feito: { hash: Hex; bloco: bigint };
 
@@ -147,11 +156,17 @@ describe("rede publicada", () => {
     expect((await fetch(url, { method: "POST", body: "x".repeat(300 * 1024) })).status).toBe(413);
   });
 
-  test("o robô agendado roda e aparece em /saude", async () => {
+  test("o robô agendado roda e aparece em /saude; sem ele, a fumaça reprova a publicação", async () => {
+    const parada = await fumaca();
+    expect(parada.codigo, parada.saida).toBe(1);
+    expect(parada.saida).toContain("FALHOU  robô: ainda não rodou");
     await servidor.getWorker().scheduled({ cron: "*/5 * * * *" });
     const { robo } = await saude();
     expect(robo.ok, JSON.stringify(robo)).toBe(true);
     expect(robo.tarefas.map((t: any) => t.nome)).toEqual(["abastecer-operador", ...VIDA.map((t) => t.nome)]);
+    const viva = await fumaca();
+    expect(viva.codigo, viva.saida).toBe(0);
+    expect(viva.saida).toContain("Rede no ar.");
   });
 
   test("o objeto reiniciado continua de onde parou", async () => {

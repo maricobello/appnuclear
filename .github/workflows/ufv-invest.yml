@@ -73,6 +73,65 @@ jobs:
         env:
           ABI_DRIFT_REQUIRED: "1"
 
+  # rede de teste da Aferi: gênese × contratos, cadeia, RPC, torneira, robô e explorador (testnet/README.md)
+  rede:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ufv-invest/testnet
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            ufv-invest/contracts/package-lock.json
+            ufv-invest/testnet/package-lock.json
+      - run: npm ci
+        working-directory: ufv-invest/contracts
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run genese:conferir
+      - run: npm test
+      - run: npm run test:worker
+
+  # o site ligado à rede de teste, no navegador: torneira, carteira de teste e página do token (web/e2e/README.md)
+  e2e-rede:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            ufv-invest/web/package-lock.json
+            ufv-invest/contracts/package-lock.json
+            ufv-invest/testnet/package-lock.json
+      - run: npm ci
+        working-directory: ufv-invest/contracts
+      - run: npm ci
+        working-directory: ufv-invest/testnet
+      - run: npm ci
+        working-directory: ufv-invest/web
+      - run: npx playwright install --with-deps chromium
+        working-directory: ufv-invest/web
+      - run: npm run test:rede
+        working-directory: ufv-invest/web
+      - name: Relatório e traces do Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: playwright-rede-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ufv-invest/web/playwright-report/
+            ufv-invest/web/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
   # ponta a ponta: nó Hardhat (chainId 97) + deploy + next build/start + Chromium (web/e2e/README.md)
   e2e:
     runs-on: ubuntu-latest

@@ -3,12 +3,13 @@
 # Um job só, de propósito: no repositório privado do plano Free cada job é cobrado com no mínimo
 # 1 minuto e repete checkout + npm ci + Chromium. Duas intensidades:
 #   rotina (seg–sáb)   lint · typecheck · vitest com cobertura · contratos (Hardhat) · drift de ABI ·
-#                      E2E (Playwright + nó Hardhat local) · npm run build ·
+#                      rede de teste (gênese, cadeia, robô) · E2E (Playwright + nó Hardhat local) ·
+#                      navegador com a rede de teste (torneira e token) · npm run build ·
 #                      regressão ao vivo no espelho, sem a parte de acessibilidade (Workers Paid)
 #   completa (domingo, ou manual marcando "completa")
-#                      + capturas do E2E (E2E_SCREENSHOTS=1) · npm run cf:build ·
-#                      regressão com acessibilidade (axe) no Worker local, no build local e no espelho ·
-#                      regressão ao vivo na Vercel (informativa: não reprova o job)
+#                      + capturas do E2E (E2E_SCREENSHOTS=1) · rede de teste no motor da Cloudflare ·
+#                      npm run cf:build · regressão com acessibilidade (axe) no Worker local, no build
+#                      local e no espelho · regressão ao vivo na Vercel (informativa: não reprova o job)
 # O espelho só é aberto com o plano Workers Paid (variável CF_WORKERS_PLANO=paid): no Free um único
 # navegador passa do limite de CPU, a suíte reprovaria pelo plano (não pelo código) e as páginas
 # falhariam também para quem estivesse no site. O Worker local é o mesmo pacote, sem esse limite.
@@ -46,8 +47,8 @@ concurrency:
 jobs:
   regressao:
     runs-on: ubuntu-latest
-    # teto de custo (rotina ≈ 10–12 min, completa ≈ 14–17 min num runner de 2 núcleos)
-    timeout-minutes: 35
+    # teto de custo (rotina ≈ 14–16 min, completa ≈ 19–22 min num runner de 2 núcleos)
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: ufv-invest/web
@@ -71,11 +72,13 @@ jobs:
           cache-dependency-path: |
             ufv-invest/web/package-lock.json
             ufv-invest/contracts/package-lock.json
+            ufv-invest/testnet/package-lock.json
 
-      - name: Dependências (contratos, web e Chromium)
+      - name: Dependências (contratos, rede de teste, web e Chromium)
         id: deps
         run: |
           (cd ../contracts && npm ci)
+          (cd ../testnet && npm ci)
           npm ci
           npx playwright install --with-deps chromium
 
@@ -115,6 +118,28 @@ jobs:
           ABI_DRIFT_REQUIRED: "1"
         run: npx vitest run tests/abi-drift.test.ts
 
+      - name: Rede de teste (tipos, gênese × contratos, cadeia, torneira, robô e explorador)
+        id: rede
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        working-directory: ufv-invest/testnet
+        run: |
+          npm run typecheck
+          npm run genese:conferir
+          npm test
+
+      - name: Rede de teste no motor da Cloudflare (completa)
+        id: rede_worker
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && env.COMPLETA == 'true' }}
+        working-directory: ufv-invest/testnet
+        timeout-minutes: 5
+        run: npm run test:worker
+
+      - name: Navegador com a rede de teste (torneira e token)
+        id: e2e_rede
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        timeout-minutes: 10
+        run: npm run test:rede
+
       - name: E2E (Playwright + nó Hardhat local)
         id: e2e
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
@@ -126,9 +151,8 @@ jobs:
       - name: Build OpenNext para a Cloudflare (completa)
         id: cf
         if: ${{ !cancelled() && steps.deps.outcome == 'success' && env.COMPLETA == 'true' }}
-        env: # como no deploy do espelho (cloudflare.yml)
+        env: # como no deploy do espelho (cloudflare.yml); a rede vem do wrangler.jsonc
           NEXT_PUBLIC_SITE_URL: ${{ env.ESPELHO }}
-          NEXT_PUBLIC_CHAIN_ID: "97"
         run: npm run cf:build
 
       - name: Captação de investidores no Worker local (completa)
@@ -211,6 +235,9 @@ jobs:
           R_UNIT: ${{ steps.unit.outcome }}
           R_CONTRATOS: ${{ steps.contratos.outcome }}
           R_ABI: ${{ steps.abi.outcome }}
+          R_REDE: ${{ steps.rede.outcome }}
+          R_REDE_WORKER: ${{ steps.rede_worker.outcome }}
+          R_E2E_REDE: ${{ steps.e2e_rede.outcome }}
           R_E2E: ${{ steps.e2e.outcome }}
           R_CF: ${{ steps.cf.outcome }}
           R_CAPTACAO: ${{ steps.captacao.outcome }}
@@ -233,6 +260,9 @@ jobs:
             echo "| Vitest + cobertura | $(r "$R_UNIT") |"
             echo "| Contratos (Hardhat) | $(r "$R_CONTRATOS") |"
             echo "| Drift de ABI | $(r "$R_ABI") |"
+            echo "| Rede de teste | $(r "$R_REDE") |"
+            echo "| Rede de teste no motor da Cloudflare | $(r "$R_REDE_WORKER") |"
+            echo "| Navegador com a rede de teste | $(r "$R_E2E_REDE") |"
             echo "| E2E$([[ "$COMPLETA" == true ]] && echo " + capturas") | $(r "$R_E2E") |"
             echo "| cf:build | $(r "$R_CF") |"
             echo "| Captação de investidores (Worker local) | $(r "$R_CAPTACAO") |"

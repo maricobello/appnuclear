@@ -1061,7 +1061,7 @@ export const fr: Dict = {
     "q2": "Puis-je me rétracter ?",
     "a2": "Oui : jusqu’à 5 jours après chaque apport, avec remboursement intégral par le contrat. Si l’offre n’atteint pas son objectif minimum, tout le monde est remboursé.",
     "q3": "Quel portefeuille utiliser ?",
-    "a3": "Tout portefeuille compatible BNB Chain (Binance Wallet, MetaMask, Rabby, Trust). Un portefeuille matériel est recommandé pour les gros montants.",
+    "a3": "Binance Wallet, MetaMask, Rabby ou Trust. Un portefeuille matériel est recommandé pour les gros montants.",
     "q4": "Les rendements sont-ils garantis ?",
     "a4": "Non. Les rendements sont des projections de modèles sur données ouvertes et dépendent de la production, du tarif et des paiements des abonnés.",
     "q5": "Comment savoir si le rapport est authentique ?",
@@ -1097,7 +1097,7 @@ export const fr: Dict = {
     "q4": "Et si l’offre n’atteint pas son objectif ?",
     "a4": "Le contrat rembourse intégralement tous les investisseurs. Vous pouvez aussi vous rétracter jusqu’à 5 jours après chaque apport.",
     "q5": "Ai-je besoin d’un portefeuille crypto ?",
-    "a5": "Oui. La connexion et les apports utilisent un portefeuille BNB Chain (Binance Wallet, MetaMask, Rabby ou Trust). Nous ne demandons jamais votre phrase de récupération.",
+    "a5": "Oui. La connexion et les apports utilisent un portefeuille numérique (Binance Wallet, MetaMask, Rabby ou Trust). Nous ne demandons jamais votre phrase de récupération.",
     "more": "Détails des contrats et protections dans",
     "moreLink": "Sécurité"
   },

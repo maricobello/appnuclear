@@ -1061,7 +1061,7 @@ export const en: Dict = {
     "q2": "Can I withdraw my investment?",
     "a2": "Yes: up to 5 days after each investment, with a full refund by the contract. If the offer misses its minimum target, everyone is refunded.",
     "q3": "Which wallet should I use?",
-    "a3": "Any BNB Chain–compatible wallet (Binance Wallet, MetaMask, Rabby, Trust). We recommend a hardware wallet for large amounts.",
+    "a3": "Binance Wallet, MetaMask, Rabby or Trust. We recommend a hardware wallet for large amounts.",
     "q4": "Are returns guaranteed?",
     "a4": "No. Returns are model projections based on open data and depend on generation, tariffs and subscriber payments.",
     "q5": "How do I know the report is genuine?",
@@ -1097,7 +1097,7 @@ export const en: Dict = {
     "q4": "What if the offer misses its target?",
     "a4": "The contract refunds every investor in full. You can also withdraw up to 5 days after each investment.",
     "q5": "Do I need a crypto wallet?",
-    "a5": "Yes. Sign-in and investments use a BNB Chain wallet (Binance Wallet, MetaMask, Rabby or Trust). We never ask for your recovery phrase.",
+    "a5": "Yes. Sign-in and investments use a digital wallet (Binance Wallet, MetaMask, Rabby or Trust). We never ask for your recovery phrase.",
     "more": "Contract details and protections in",
     "moreLink": "Security"
   },

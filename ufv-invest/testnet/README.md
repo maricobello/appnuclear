@@ -34,6 +34,7 @@ Para desenvolver o site contra ela, com uma gênese de hoje e o robô trabalhand
 ```bash
 npm run local -- --porta 8601                 # leva uns 30 s para montar; `--sem-robo` deixa o robô parado
 curl -X POST localhost:8601/local/avancar -d '{"segundos":900}'   # adianta o relógio e roda o robô
+                                              # com "robo":false, só o relógio anda
 ```
 
 Para mexer nas dependências use o npm 11 (`npx npm@11 install`): o 10 trava ao montar a árvore deste pacote.
@@ -101,8 +102,8 @@ Aferi e o bônus dos pioneiros. O cofre recebe a dele, e a próxima rodada abre 
 
 | Dia | O que se vê |
 |---|---|
-| 1,5 (no ar) | rodada 1 com a meta atingida e 32 % à venda, 5 usinas no cofre, uma pagando receita |
-| 6 a 8 | a rodada 1 fecha, cada AFERI passa de 1,05 e a rodada 2 abre mais cara |
+| 1,5 (no ar) | rodada 1 com a meta atingida e 32 % à venda, 4 usinas no cofre, uma pagando receita |
+| 6 a 9 | a rodada 1 fecha, cada AFERI passa de 1,05 e a rodada 2 abre mais cara |
 | 18 a 20 | terceira rodada |
 | 21 a 28 | a publicação semanal recomeça a rede |
 

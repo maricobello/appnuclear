@@ -135,7 +135,7 @@ export function renderIntegrityBox(ctx: ReportContext): void {
 
   // estado on-chain
   const oc = ctx.onChain;
-  const tokenAddr = oc?.tokenAddress ?? a.plant.token.tokenAddress;
+  const tokenAddr = ctx.contracts.token;
   const match = oc?.documents.find((d) => d.hash.replace(/^0x/, "").toLowerCase() === hash);
   let chip: { text: string; fg: typeof C.green; bg: typeof C.green };
   let status: string;

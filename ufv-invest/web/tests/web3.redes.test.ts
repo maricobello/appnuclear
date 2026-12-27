@@ -1,9 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { NextRequest } from "next/server";
+import { PDFDocument } from "pdf-lib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { plants } from "@/data/plants";
+import { redePublicada } from "../scripts/cloudflare/rede.mjs";
+import { analysisFixture } from "./fixtures/analysis.fixture";
 import { mockRpc } from "./fixtures/mock-rpc";
+import { pdfLinks } from "./fixtures/pdfLinks";
 
 vi.mock("server-only", () => ({}));
 
@@ -32,6 +36,12 @@ describe("rede do build", () => {
   ])("NEXT_PUBLIC_CHAIN_ID=%s", async (valor, id, nome, teste) => {
     const c = await comRede({ NEXT_PUBLIC_CHAIN_ID: valor }, () => import("@/lib/web3/chains"));
     expect([c.TARGET_CHAIN_ID, c.chainName, c.IS_TESTNET]).toEqual([id, nome, teste]);
+  });
+
+  it("o site publicado está numa rede que o código conhece", async () => {
+    const { TARGET_CHAIN_ID } = await comRede({ NEXT_PUBLIC_CHAIN_ID: redePublicada() }, () => import("@/lib/web3/chains"));
+    // uma rede desconhecida viraria a 97, sem aviso
+    expect(String(TARGET_CHAIN_ID)).toBe(redePublicada());
   });
 
   it("a rede da Aferi usa um endereço só para RPC e explorador, com gás próprio", async () => {
@@ -99,6 +109,15 @@ describe("contratos na rede da Aferi", () => {
     const semVenda = { ...genese["202612"].aferi, sale: undefined };
     expect(problemas(com(semVenda)).join()).toContain("aferi.sale");
     expect(problemas(com({ ...genese["202612"].aferi, vault: genese["202612"].aferi.token })).join()).toContain("repetido");
+  });
+});
+
+describe("relatório da usina na rede da Aferi", () => {
+  it.each(["resumo", "completo"] as const)("aponta os contratos mesmo sem ler a rede (%s)", async (variant) => {
+    const { renderAuditReport } = await aferi(() => import("@/lib/report"));
+    const { token, offering } = genese["202612"].plants[analysisFixture.plant.slug];
+    const doc = await PDFDocument.load(await renderAuditReport(analysisFixture, { siteUrl: "https://ufv.example", variant }));
+    expect(pdfLinks(doc)).toEqual(expect.arrayContaining([`${REDE}/address/${token}`, `${REDE}/address/${offering}`]));
   });
 });
 

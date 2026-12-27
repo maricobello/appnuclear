@@ -11,6 +11,7 @@ import { AFRelationship, PDFDocument } from "pdf-lib";
 import QRCode from "qrcode";
 import { packagedFile } from "@/lib/packagedFile";
 import type { OnChainState, PlantAnalysis } from "@/lib/types";
+import { plantContracts } from "@/lib/web3/deployments";
 import { canonicalAnalysisJson } from "./canonical";
 import type { ReportContext, ReportVariant } from "./context";
 import { compactDate, fmtDateTime, shortHash } from "./format";
@@ -122,6 +123,7 @@ export async function renderAuditReport(
   const plant = analysis.plant;
   const reportId = opts.reportId ?? defaultReportId(analysis, now);
   const variant: ReportVariant = opts.variant === "completo" ? "completo" : "resumo";
+  const onChain = opts.onChain ?? null;
   const plantUrl = `${siteUrl}/usinas/${plant.slug}`;
 
   const pdf = await PDFDocument.create();
@@ -187,7 +189,8 @@ export async function renderAuditReport(
     l,
     siteUrl,
     plantUrl,
-    onChain: opts.onChain ?? null,
+    onChain,
+    contracts: onChain ? { token: onChain.tokenAddress, offering: onChain.offeringAddress } : (plantContracts(plant.slug) ?? {}),
     reportId,
     now,
     qr,

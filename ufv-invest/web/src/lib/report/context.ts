@@ -12,6 +12,8 @@ export interface ReportContext {
   siteUrl: string;
   plantUrl: string;
   onChain: OnChainState | null;
+  /** contratos da usina na rede do build; existem mesmo quando o estado da rede não foi lido */
+  contracts: { token?: string; offering?: string };
   reportId: string;
   now: Date;
   qr: PDFImage | null;

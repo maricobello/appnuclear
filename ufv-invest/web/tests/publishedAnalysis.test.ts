@@ -41,6 +41,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   delete g[CONTEXT];
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.useRealTimers();
   vi.clearAllMocks();
@@ -149,6 +150,14 @@ describe("PDFs prontos", () => {
     } finally {
       vi.doUnmock("@/lib/web3/deployments");
     }
+  });
+
+  it("na rede de teste da Aferi vale o PDF do pacote, mesmo com contrato", async () => {
+    vi.stubEnv("NEXT_PUBLIC_CHAIN_ID", "202612");
+    const { plantContracts } = await import("@/lib/web3/deployments");
+    expect(plantContracts(A.plant.slug)).not.toBeNull();
+    packaged({ [DATA]: JSON.stringify(ANALYSES), [`analises/${await nameOf("resumo")}`]: "PDF resumo" });
+    expect(await (await getPdf()).text()).toBe("PDF resumo");
   });
 
   it("carteira de demonstração também sai do pacote", async () => {

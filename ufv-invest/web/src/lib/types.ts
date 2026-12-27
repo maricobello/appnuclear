@@ -140,8 +140,6 @@ export interface PlantToken {
   softCapCotas: number;
   /** custo de estruturação (jurídico, auditoria, plataforma) embutido na captação */
   structuringFeePct: number;
-  tokenAddress?: Address;
-  offeringAddress?: Address;
   offeringStart?: ISODate;
   offeringEnd?: ISODate;
   /**

@@ -26,8 +26,7 @@ export function renderTokenization(ctx: ReportContext): void {
   const { l, a } = ctx;
   const t = a.plant.token;
   const oc = ctx.onChain;
-  const tokenAddr = oc?.tokenAddress ?? t.tokenAddress;
-  const offeringAddr = oc?.offeringAddress ?? t.offeringAddress;
+  const { token: tokenAddr, offering: offeringAddr } = ctx.contracts;
   l.sectionTitle(7, "Tokenização e transparência on-chain", {
     minSpace: 220,
     lead: `Cada cota é um token indivisível na ${chainName}; oferta, emissão, distribuição de receita e documentos são verificáveis publicamente.`,

@@ -90,7 +90,8 @@ function abrir(segredos: Record<string, string>) {
       const emitida = new Date(now);
       const message = createSiweMessage({
         address: conta.address,
-        chainId: Number(process.env.NEXT_PUBLIC_CHAIN_ID || 97),
+        // a do wrangler.jsonc: se o pacote tivesse sido montado para outra rede, o login seria recusado
+        chainId: Number(((await server.getWorker().getEnv()) as { NEXT_PUBLIC_CHAIN_ID: string }).NEXT_PUBLIC_CHAIN_ID),
         domain: SITE.host,
         uri: SITE.origin,
         nonce,

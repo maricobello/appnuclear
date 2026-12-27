@@ -2,8 +2,8 @@
 # Monitor de disponibilidade (uptime) do site publicado — rodado de hora em hora por
 # .github/workflows/monitor.yml. Guia: ufv-invest/web/docs/qualidade.md
 #
-# Faz GETs rápidos (curl, em paralelo) nas rotas-chave do espelho na Cloudflare (bloqueante) e da
-# Vercel (só informativo) e mantém UM issue "Monitor: site fora do ar":
+# Faz GETs rápidos (curl, em paralelo) nas rotas-chave do espelho na Cloudflare e na saúde da rede de
+# teste que ele usa (bloqueantes) e na Vercel (só informativo), e mantém UM issue "Monitor: site fora do ar":
 #   - falhou e não há issue aberto  → abre o issue com as rotas e os códigos;
 #   - falhou e o issue já existe    → comenta só quando o conjunto de rotas com falha muda; senão
 #                                     só atualiza o corpo (última verificação), sem notificar;
@@ -14,6 +14,8 @@
 # Variáveis (todas opcionais):
 #   MONITOR_ESPELHO     URL do espelho (padrão: https://aferi-capital.matheusricobello.workers.dev)
 #   MONITOR_VERCEL      URL da Vercel, só informativa (padrão: https://ufv-invest.vercel.app; vazio = não verifica)
+#   MONITOR_REDE        URL da rede de teste da Aferi (padrão: https://aferi-testnet.matheusricobello.workers.dev;
+#                       vazio = não verifica). Falha também quando o robô dela está parado há mais de 2 h
 #   MONITOR_ROTAS       rotas do espelho, uma por linha: "caminho códigos(regex) tipo(regex) [pesada]"
 #   CF_WORKERS_PLANO    free (padrão) | paid. No free, as rotas "pesada" não são pedidas: um pedido
 #                       acima dos 10 ms de CPU derruba também as páginas abertas por visitantes
@@ -31,6 +33,8 @@ ESPELHO="${MONITOR_ESPELHO:-https://aferi-capital.matheusricobello.workers.dev}"
 ESPELHO="${ESPELHO%/}"
 VERCEL="${MONITOR_VERCEL-https://ufv-invest.vercel.app}"
 VERCEL="${VERCEL%/}"
+REDE="${MONITOR_REDE-https://aferi-testnet.matheusricobello.workers.dev}"
+REDE="${REDE%/}"
 PLANO="${CF_WORKERS_PLANO:-free}"
 TENTATIVAS="${MONITOR_TENTATIVAS:-3}"
 ESPERA="${MONITOR_ESPERA:-15}"
@@ -54,6 +58,9 @@ ROTAS="${MONITOR_ROTAS:-/ 200 text/html
 /usinas/ufv-horizonte-azul 200 text/html
 /api/interesse/saude 200 application/json
 /api/saude 200|503 application/json pesada}"
+# rota de outro endereço vai inteira, com http(s)://
+if [[ -n "$REDE" ]]; then ROTAS="$ROTAS
+$REDE/saude 200 application/json"; fi
 ROTAS_VERCEL='/ 200 text/html
 /api/saude 200|503 application/json'
 
@@ -68,23 +75,34 @@ anota() { # nível título mensagem → anotação no GitHub Actions; fora dele,
   if [[ "${GITHUB_ACTIONS:-}" == true ]]; then echo "::$1 title=$2::$3"; else echo "[$1] $2: $3"; fi
 }
 
+endereco() { if [[ "$2" == http*://* ]]; then echo "$2"; else echo "$1$2"; fi; } # base caminho → URL
+
 # ─── verificação de uma rota ──────────────────────────────────────────────────────────────
 # saída (uma linha): estado|caminho|código|tipo|tempo|tentativas|observação
 #   estado: ok | falha | pulada (rota pesada no Workers Free: nem é pedida, ver verifica_todas)
 checa() {
   local base="$1" caminho="$2" codigos="$3" tipo_re="$4"
-  local corpo code="" ctype="" tempo="" tent=0 historico="" estado="" nota="" cf
+  local corpo code="" ctype="" tempo="" tent=0 historico="" estado="" nota="" cf parado
   corpo="$(mktemp "$TMP/corpo.XXXXXX")"
   while (( tent < TENTATIVAS )); do
     tent=$((tent + 1))
     IFS='|' read -r code ctype tempo < <(curl -sS -o "$corpo" -w '%{http_code}|%{content_type}|%{time_total}\n' \
-      --max-time "$TIMEOUT" -A "$UA" -H 'Accept-Language: pt-BR' "$base$caminho" 2>/dev/null || true)
+      --max-time "$TIMEOUT" -A "$UA" -H 'Accept-Language: pt-BR' "$(endereco "$base" "$caminho")" 2>/dev/null || true)
     code="${code:-000}"
     historico="$historico${historico:+ }$code"
     if [[ "$code" =~ ^($codigos)$ && "$ctype" =~ $tipo_re ]]; then
       estado=ok
       # rotas de saúde: o "status" do JSON (ok | degraded | down) vai para a observação
       if [[ "$ctype" == *json* ]]; then cf="$(jq -r '.status? // empty' "$corpo" 2>/dev/null || true)"; nota="${cf:+status: $cf}"; fi
+      if [[ -n "$REDE" && "$caminho" == "$REDE/saude" ]]; then
+        # o robô roda a cada 5 min; sem ele a rede responde, mas nenhuma compra é entregue e nenhuma usina paga
+        parado="$(jq -r 'if .robo then ((.agora - .robo.inicio) / 3600 | floor) else 0 end' "$corpo" 2>/dev/null || echo 0)"
+        if (( parado >= 2 )); then
+          estado=falha; nota="o robô da rede de teste está parado há $parado h"
+        elif [[ "$(jq -r '.robo.ok' "$corpo" 2>/dev/null)" == false ]]; then
+          nota="robô com tarefa falhando"
+        fi
+      fi
       break
     fi
     [[ "$code" =~ ^(000|5[0-9][0-9])$ ]] || break # 4xx/3xx: resposta final, não adianta repetir
@@ -96,6 +114,7 @@ checa() {
     if [[ "$cf" == "error code: 1102" && "$PLANO" == free ]]; then cf="$cf (limite de CPU do Workers Free: ative o Workers Paid)"; fi
     nota="${cf:+$cf; }códigos: $historico"
     if [[ "$caminho" == /api/interesse/saude ]]; then nota="captação: os contatos de investidores podem estar se perdendo; $nota"; fi
+    if [[ -n "$REDE" && "$caminho" == "$REDE/saude" ]]; then nota="rede de teste: carteiras, torneira e investimentos de teste não funcionam; $nota"; fi
   fi
   printf '%s|%s|%s|%s|%s|%s|%s\n' "$estado" "$caminho" "$code" "${ctype%%;*}" "${tempo:-0}" "$tent" "$nota"
 }
@@ -150,11 +169,13 @@ echo "$RELATORIO"
 
 while IFS='|' read -r estado caminho code tipo _ _ nota; do
   case "$estado" in
-    falha) anota error "fora do ar" "$ESPELHO$caminho → $code ${tipo:-} ($nota)" ;;
+    falha) anota error "fora do ar" "$(endereco "$ESPELHO" "$caminho") → $code ${tipo:-} ($nota)" ;;
     ok)
       if [[ "$nota" == "status: down" || "$nota" == "status: degraded" ]]; then
         if [[ "$caminho" == /api/interesse/saude ]]; then titulo="captação sem base própria (só a cópia no CRM)"; else titulo="integração com a BNB Chain"; fi
         anota warning "$titulo" "$ESPELHO$caminho → $nota (detalhes no JSON da rota)"
+      elif [[ "$nota" == "robô com tarefa falhando" ]]; then
+        anota warning "rede de teste" "$caminho → $nota (qual e por quê: no JSON da rota)"
       fi
       ;;
   esac
@@ -228,7 +249,7 @@ if [[ -n "$FALHAS" ]]; then
 <!-- assinatura: $ASSINATURA -->
 <!-- primeira-falha: $PRIMEIRA -->
 <!-- falhas-seguidas: $SEGUIDAS -->
-O monitor de disponibilidade encontrou rotas do site publicado (**$ESPELHO**) fora do ar.
+O monitor de disponibilidade encontrou rotas do site publicado (**$ESPELHO**), ou da rede de teste que ele usa, fora do ar.
 
 $(tabela "$FALHAS")
 

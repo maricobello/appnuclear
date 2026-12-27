@@ -13,6 +13,8 @@ const CHAIN_ID = 202612;
 const MULTICALL3 = "0xca11bde05977b3631167028862be2a173976ca11";
 /** quanto esperar a publicação nova chegar */
 const ESPERA_S = Number(process.env.FUMACA_ESPERA ?? 60);
+/** e a primeira volta do robô, que roda a cada 5 minutos */
+const ESPERA_DO_ROBO_S = Number(process.env.FUMACA_ESPERA_ROBO ?? 420);
 
 const url = process.argv[2]?.replace(/\/+$/, "");
 if (!/^https?:\/\/\S+$/.test(url ?? "")) {
@@ -55,8 +57,7 @@ const CONFERENCIAS = {
     for (;;) {
       try {
         const s = await saude();
-        const robo = s.robo ? `robô ${s.robo.ok ? "em dia" : "com falha"}, às ${new Date(s.robo.inicio * 1000).toISOString()}` : "robô ainda não rodou";
-        return `gênese ${s.genese}, bloco ${s.bloco.numero}, ${s.contratos.length} contratos, ${robo}`;
+        return `gênese ${s.genese}, bloco ${s.bloco.numero}, ${s.contratos.length} contratos`;
       } catch (e) {
         if (Date.now() > limite) throw e;
         await new Promise((ok) => setTimeout(ok, 3_000));
@@ -98,6 +99,23 @@ const CONFERENCIAS = {
     exigir(r.headers.get("content-security-policy")?.startsWith("default-src 'none'"), "a página inicial veio sem a política de conteúdo");
     exigir(pagina.includes("Rede de teste: nada aqui tem valor") && pagina.includes("Últimas transações"), "a página inicial não é a do explorador");
     return "página inicial no ar";
+  },
+
+  // sem o robô a rede responde, mas congela: nenhuma compra é entregue e nenhuma usina paga
+  async "robô"() {
+    const limite = Date.now() + ESPERA_DO_ROBO_S * 1000;
+    for (;;) {
+      const { robo, agora } = await saude();
+      const minutos = robo && Math.floor((agora - robo.inicio) / 60);
+      if (robo && minutos < 15) {
+        const falhas = robo.tarefas.filter((t) => !t.ok).map((t) => `${t.nome} (${t.resumo})`);
+        // quem visita também mexe na rede: uma tarefa que falhou é para olhar, não para derrubar a publicação
+        if (falhas.length > 0) console.log(`${process.env.GITHUB_ACTIONS ? "::warning title=robô da rede de teste::" : "  atenção: "}tarefas com falha: ${falhas.join(", ")}`);
+        return `rodou há ${minutos} min, ${robo.tarefas.length} tarefas`;
+      }
+      if (Date.now() > limite) throw new Error(robo ? `parado há ${minutos} min` : "ainda não rodou: o agendamento de 5 em 5 minutos não está valendo");
+      await new Promise((ok) => setTimeout(ok, 10_000));
+    }
   },
 };
 

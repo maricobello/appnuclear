@@ -1059,7 +1059,7 @@ export const pt = {
     "q2": "Posso desistir do investimento?",
     "a2": "Sim: até 5 dias após cada aporte, com devolução integral pelo contrato. Se a oferta não atingir a meta mínima, todos recebem o valor de volta.",
     "q3": "Que carteira devo usar?",
-    "a3": "Qualquer carteira compatível com a BNB Chain (Binance Wallet, MetaMask, Rabby, Trust). Recomendamos carteira de hardware para valores altos.",
+    "a3": "Binance Wallet, MetaMask, Rabby ou Trust. Recomendamos carteira de hardware para valores altos.",
     "q4": "Os rendimentos são garantidos?",
     "a4": "Não. As rentabilidades são projeções de modelos com dados abertos e dependem da geração, da tarifa e da adimplência dos assinantes.",
     "q5": "Como sei que o relatório é verdadeiro?",
@@ -1095,7 +1095,7 @@ export const pt = {
     "q4": "E se a oferta não atingir a meta?",
     "a4": "O contrato devolve integralmente o valor de todos os investidores. Também é possível desistir até 5 dias após cada aporte.",
     "q5": "Preciso de carteira cripto?",
-    "a5": "Sim. O login e os aportes usam uma carteira da BNB Chain (Binance Wallet, MetaMask, Rabby ou Trust). Nunca pedimos sua frase de recuperação.",
+    "a5": "Sim. O login e os aportes usam uma carteira digital (Binance Wallet, MetaMask, Rabby ou Trust). Nunca pedimos sua frase de recuperação.",
     "more": "Detalhes de contratos e proteções em",
     "moreLink": "Segurança"
   },

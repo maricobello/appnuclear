@@ -10,7 +10,7 @@ import { RELAYER_WINDOW_MS } from "@/lib/security/relayerGuard";
  * Os textos ficam em scripts/i18n/textos_12_privacidade.py. Mudou o que se coleta, guarda ou
  * compartilha? Mude o texto e esta data (AAAA-MM-DD, horário de Brasília).
  */
-export const PRIVACY_NOTICE_DATE = "2026-12-26";
+export const PRIVACY_NOTICE_DATE = "2026-12-27";
 
 /** Empresa responsável pelos dados e contato do encarregado (LGPD, art. 9º, III e IV, e art. 41). */
 export interface Controller {

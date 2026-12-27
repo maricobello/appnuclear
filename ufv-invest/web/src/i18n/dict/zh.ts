@@ -1061,7 +1061,7 @@ export const zh: Dict = {
     "q2": "可以撤回投资吗？",
     "a2": "可以：每笔投资后 5 天内可撤回，由合约全额退还。若认购未达最低目标，所有人都将获得退款。",
     "q3": "应使用哪种钱包？",
-    "a3": "任何兼容 BNB Chain 的钱包（Binance Wallet、MetaMask、Rabby、Trust）。大额投资建议使用硬件钱包。",
+    "a3": "Binance Wallet、MetaMask、Rabby 或 Trust。大额投资建议使用硬件钱包。",
     "q4": "收益有保证吗？",
     "a4": "不保证。收益率是基于公开数据的模型预测，取决于发电量、电价和用户付款情况。",
     "q5": "如何确认报告真实？",
@@ -1097,7 +1097,7 @@ export const zh: Dict = {
     "q4": "如果认购未达目标怎么办？",
     "a4": "合约会向所有投资者全额退款。每笔投资后 5 天内也可撤回。",
     "q5": "需要加密钱包吗？",
-    "a5": "需要。登录和投资均使用 BNB Chain 钱包（Binance Wallet、MetaMask、Rabby 或 Trust）。我们绝不索要您的助记词。",
+    "a5": "需要。登录和投资均使用数字钱包（Binance Wallet、MetaMask、Rabby 或 Trust）。我们绝不索要您的助记词。",
     "more": "合约详情与保障措施见",
     "moreLink": "安全"
   },

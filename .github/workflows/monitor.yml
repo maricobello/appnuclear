@@ -1,7 +1,7 @@
 # Monitor de disponibilidade do site publicado (guia: ufv-invest/web/docs/qualidade.md).
 #
 # De hora em hora, um job curto (sem npm install): GETs com curl nas rotas-chave do espelho na
-# Cloudflare (bloqueante) e da Vercel (só informativo). Se o espelho cair, abre o issue
+# Cloudflare e na saúde da rede de teste (bloqueantes) e na Vercel (só informativo). Se algo cair, abre o issue
 # "Monitor: site fora do ar" (ou atualiza o que estiver aberto); quando volta, comenta e fecha.
 # Só leitura no site; o issue traz rotas, códigos HTTP e tempos — nunca o conteúdo das respostas.
 # O job fica verde mesmo com o site fora (o alerta é o issue) e vermelho só se não conseguir
@@ -45,6 +45,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MONITOR_ESPELHO: ${{ vars.CF_SITE_URL || 'https://aferi-capital.matheusricobello.workers.dev' }}
           MONITOR_VERCEL: ${{ vars.VERCEL_SITE_URL || 'https://ufv-invest.vercel.app' }}
+          MONITOR_REDE: https://aferi-testnet.matheusricobello.workers.dev
           CF_WORKERS_PLANO: ${{ vars.CF_WORKERS_PLANO || 'free' }}
           MONITOR_DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
         run: bash ufv-invest/web/scripts/monitor/uptime.sh

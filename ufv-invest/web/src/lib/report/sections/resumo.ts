@@ -406,12 +406,10 @@ export function renderResumoToken(ctx: ReportContext): void {
     { cols: 3, after: 6 },
   );
 
-  const tokenAddr = oc?.tokenAddress ?? tk.tokenAddress;
-  const offeringAddr = oc?.offeringAddress ?? tk.offeringAddress;
   const addrRows: Cell[][] = [];
   for (const [label, addr] of [
-    ["Contrato do token", tokenAddr],
-    ["Contrato da oferta", offeringAddr],
+    ["Contrato do token", ctx.contracts.token],
+    ["Contrato da oferta", ctx.contracts.offering],
   ] as [string, string | undefined][]) {
     if (!addr) continue;
     addrRows.push([

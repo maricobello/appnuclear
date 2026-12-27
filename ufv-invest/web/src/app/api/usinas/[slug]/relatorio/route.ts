@@ -4,7 +4,7 @@ import { readOnChainState } from "@/lib/web3/server";
 import { rateLimit } from "@/lib/rateLimit";
 import { publishedPdf } from "@/lib/publishedAnalysis";
 import { defaultReportId, parseReportVariant, renderAuditReport } from "@/lib/report";
-import { siteUrl } from "@/lib/web3/chains";
+import { IS_AFERI_TESTNET, siteUrl } from "@/lib/web3/chains";
 import { plantContracts } from "@/lib/web3/deployments";
 
 export const maxDuration = 60;
@@ -40,8 +40,9 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/usinas/[slug
     });
 
   // Sem oferta na blockchain, o PDF só depende da análise e já saiu pronto na publicação. Com contrato,
-  // ele leva a captação do momento e é feito na hora.
-  if (!plantContracts(slug)) {
+  // ele leva a captação do momento e é feito na hora, menos na rede de teste da Aferi: lá a captação é
+  // de mentira, e o PDF pronto aponta os contratos no explorador.
+  if (IS_AFERI_TESTNET || !plantContracts(slug)) {
     const reportId = defaultReportId(analysis, new Date(analysis.generatedAt));
     const ready = await publishedPdf(`${reportId}-${variant}.pdf`);
     if (ready) return respond(ready.body, reportId);

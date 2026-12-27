@@ -247,6 +247,15 @@ describe("Auditoria: dinheiro parado", () => {
     await expect(f.vault.releaseIdleCapital()).to.be.revertedWithCustomError(f.vault, "NothingSoldYet");
     expect(await f.vault.capital()).to.equal(SEED);
   });
+
+  it("programa parado antes da primeira rodada não emite token do fundador, e a rodada ainda abre", async () => {
+    // a tabela de rodadas soma o teto exato: um só token do fundador antes da hora impediria a venda para sempre
+    const f = await deployProgram({ open: false });
+    await time.increase(2n * YEAR);
+    await f.usdt.connect(f.donor).transfer(await f.vault.getAddress(), USDT(50_000));
+    await expect(f.vault.crystallize()).to.be.revertedWithCustomError(f.vault, "HurdleNotReached");
+    await expect(f.sale.connect(f.manager).openRound()).to.emit(f.sale, "RoundOpened");
+  });
 });
 
 describe("Auditoria: o VPT já desconta a taxa devida ao fundador", () => {

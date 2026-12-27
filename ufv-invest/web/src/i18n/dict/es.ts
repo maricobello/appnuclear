@@ -1061,7 +1061,7 @@ export const es: Dict = {
     "q2": "¿Puedo desistir de la inversión?",
     "a2": "Sí: hasta 5 días después de cada aporte, con devolución total por el contrato. Si la oferta no alcanza la meta mínima, todos reciben su dinero.",
     "q3": "¿Qué billetera debo usar?",
-    "a3": "Cualquier billetera compatible con BNB Chain (Binance Wallet, MetaMask, Rabby, Trust). Recomendamos una billetera de hardware para montos altos.",
+    "a3": "Binance Wallet, MetaMask, Rabby o Trust. Recomendamos una billetera de hardware para montos altos.",
     "q4": "¿Los rendimientos están garantizados?",
     "a4": "No. Las rentabilidades son proyecciones de modelos con datos abiertos y dependen de la generación, la tarifa y el pago de los suscriptores.",
     "q5": "¿Cómo sé que el informe es verdadero?",
@@ -1097,7 +1097,7 @@ export const es: Dict = {
     "q4": "¿Y si la oferta no alcanza la meta?",
     "a4": "El contrato devuelve íntegramente el valor a todos los inversores. También es posible desistir hasta 5 días después de cada aporte.",
     "q5": "¿Necesito una billetera cripto?",
-    "a5": "Sí. El inicio de sesión y los aportes usan una billetera de BNB Chain (Binance Wallet, MetaMask, Rabby o Trust). Nunca pedimos tu frase de recuperación.",
+    "a5": "Sí. El inicio de sesión y los aportes usan una billetera digital (Binance Wallet, MetaMask, Rabby o Trust). Nunca pedimos tu frase de recuperación.",
     "more": "Detalles de contratos y protecciones en",
     "moreLink": "Seguridad"
   },
