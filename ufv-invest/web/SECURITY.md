@@ -133,8 +133,8 @@ reavaliar a cada atualização (`npm audit --omit=dev`). O zod usado nas rotas d
 - [ ] `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` com *allowlist* de domínios no painel da Reown.
 - [ ] Webhooks `https://` de provedores conhecidos, com token; nada de IP/host interno.
 - [ ] Upstash configurado (ou regras de rate limiting na borda) antes de divulgar o site.
-- [ ] Relayer da testnet: saldo monitorado (`GET /api/kyc/relayer`), cotas revisadas; na rede
-      principal (`NEXT_PUBLIC_CHAIN_ID=56`) o relayer é desligado pelo próprio código.
+- [ ] Relayer da BSC testnet: saldo monitorado (`GET /api/kyc/relayer`), cotas revisadas; nas outras redes
+      (`NEXT_PUBLIC_CHAIN_ID` 56 ou 202612) o relayer é desligado pelo próprio código.
 - [ ] Atrás da Cloudflare: SSL Full (strict), `CLIENT_IP_HEADER` + `ORIGIN_AUTH_SECRET`, WAF,
       rate limiting, cache rules e Web Analytics sem injeção automática (docs/cloudflare.md §4.9).
 - [ ] HSTS preload enviado em <https://hstspreload.org> só depois de todos os subdomínios terem HTTPS.

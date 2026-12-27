@@ -1,7 +1,7 @@
-# UFV Invest — cotas tokenizadas de usinas solares na BNB Chain
+# UFV Invest — cotas tokenizadas de usinas solares
 
 Plataforma de investimento coletivo em **usinas fotovoltaicas (UFV)**: cada usina vira um token
-de cotas na **BNB Smart Chain**; o investidor compra cotas em USDT com a própria carteira
+de cotas em contratos feitos para a **BNB Smart Chain**; o investidor compra cotas em USDT com a própria carteira
 (Binance Wallet, MetaMask, Rabby, Trust, WalletConnect), acompanha a geração e recebe a receita
 líquida da usina em USDT, distribuída pro-rata pelo contrato.
 
@@ -11,15 +11,17 @@ sensibilidade, comparação com CDI/Poupança/Tesouro) e um **relatório de audi
 dados de origem anexados e hash SHA-256 que pode ser registrado no contrato e conferido por
 qualquer pessoa em `/verificar`.
 
-> **Demonstração.** As três usinas do catálogo são projetos ilustrativos (local, regras e recurso
-> solar reais; engenharia, CAPEX e tokenização hipotéticos) e o app roda na **testnet**. Ofertas
+> **Demonstração.** As usinas do catálogo são projetos ilustrativos (local, regras e recurso
+> solar reais; engenharia, CAPEX e tokenização hipotéticos) e o app roda na **rede de teste da própria
+> Aferi**, com dinheiro de mentira que qualquer pessoa pega na torneira. Ofertas
 > públicas de valores mobiliários no Brasil exigem registro ou dispensa na CVM (ex.: plataforma
 > de investimento participativo autorizada — Resolução CVM 88). Veja "Caminho para produção".
 
 ```
 ufv-invest/
 ├── web/         Next.js 16 (App Router) + wagmi/viem — site, APIs, modelos, PDF
-└── contracts/   Solidity 0.8.28 + OpenZeppelin v5 + Hardhat — token, KYC, oferta, distribuição
+├── contracts/   Solidity 0.8.28 + OpenZeppelin v5 + Hardhat — token, KYC, oferta, distribuição
+└── testnet/     rede de teste da Aferi num Cloudflare Worker: nó EVM, torneira, explorador e robô
 ```
 
 ## Como a equipe dividiu o trabalho
@@ -44,12 +46,17 @@ npm install
 npm run dev                     # http://localhost:3000
 npm test                        # modelos, fontes, PDF, auth
 npm run typecheck && npm run lint && npm run build
-npm run test:all                # a regressão inteira, contratos e navegador incluídos (≈ 6–10 min)
+npm run test:all                # a regressão inteira: contratos, rede de teste e navegador (guia: web/docs/qualidade.md)
 
 # contratos
 cd ../contracts
 npm install
 npm test                        # suíte Hardhat
+
+# rede de teste (Node 22.18 ou mais novo)
+cd ../testnet
+npm ci
+npm run dev                     # RPC, torneira e explorador em http://localhost:8787
 ```
 
 ## Implantar na BNB Chain Testnet
@@ -66,10 +73,11 @@ npm test                        # suíte Hardhat
 
 ## Deploy do site
 
-Hoje o site sai na **Cloudflare**: cada push no branch publicado passa pela regressão e, só se tudo
-estiver verde, vai ao ar. Guias em `web/docs/`: [cloudflare.md](web/docs/cloudflare.md) (publicação,
-plano e proteção), [qualidade.md](web/docs/qualidade.md) (o que roda sozinho e como ler uma falha) e
-[captacao.md](web/docs/captacao.md) (contatos de investidores, e-mails, painel e LGPD).
+Hoje o site e a rede de teste saem na **Cloudflare**: cada push no branch publicado passa pela regressão e, só
+se tudo estiver verde, vai ao ar, primeiro a rede e depois o site. Guias: [cloudflare.md](web/docs/cloudflare.md)
+(publicação, plano e proteção), [qualidade.md](web/docs/qualidade.md) (o que roda sozinho e como ler uma falha),
+[captacao.md](web/docs/captacao.md) (contatos de investidores, e-mails, painel e LGPD) e
+[testnet/README.md](testnet/README.md) (a rede de teste).
 
 Alternativa na Vercel:
 

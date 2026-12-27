@@ -8,11 +8,11 @@ nenhum teste ou monitor envia formulário, lead, KYC ou qualquer outra escrita p
 
 | Quando | Workflow | O que faz | Se falhar |
 | --- | --- | --- | --- |
-| a cada push que mexe em `ufv-invest/` (no `main` e nos branches de desenvolvimento) | **UFV Invest** (`ufv-invest.yml`) | lint, tipos, vitest e build; testes dos contratos; drift de ABI; E2E | ❌ no commit |
-| a cada push no branch publicado no espelho e toda segunda, 07:43 UTC (04:43 em Brasília) | **Cloudflare (espelho)** (`cloudflare.yml`) | vitest, `cf:build` com a [análise das usinas do dia](#análise-publicada) e, **no pacote que vai ao ar** (no Worker local), a **captação de investidores de ponta a ponta**, a análise publicada, a regressão ao vivo e a de acessibilidade; depois publica e confere o espelho, inclusive se os contatos estão sendo guardados e se página, arquivo e PDF trazem o mesmo código; com Workers Paid, a regressão ao vivo de novo no site publicado | ❌ no commit (falha antes da publicação mantém o espelho anterior) |
-| seg. a sáb., 06:17 UTC (03:17 em Brasília) | **Regressão (agendada)** — rotina (`regressao.yml`) | lint, tipos, vitest **com cobertura**, contratos, drift de ABI, E2E e `npm run build`; com Workers Paid, a regressão ao vivo no espelho (sem acessibilidade) | ❌ na execução, com resumo e artefatos |
-| domingo, 06:17 UTC | **Regressão (agendada)** — completa | tudo da rotina + capturas do E2E, `npm run cf:build`, captação de investidores, regressão ao vivo e acessibilidade (axe) no Worker local e no build local (com Workers Paid, também no espelho) e a regressão ao vivo na Vercel (só informativa) | idem |
-| de hora em hora (minuto 23) | **Monitor (uptime)** (`monitor.yml`) | `curl` nas rotas-chave do espelho (e da Vercel, informativo) | abre/atualiza o issue **"Monitor: site fora do ar"**; fecha sozinho quando volta |
+| a cada push que mexe em `ufv-invest/` (no `main` e nos branches de desenvolvimento) | **UFV Invest** (`ufv-invest.yml`) | lint, tipos, vitest e build; testes dos contratos; drift de ABI; E2E; a [rede de teste](../../testnet/README.md) e o site ligado a ela no navegador | ❌ no commit |
+| a cada push no branch publicado no espelho e toda segunda, 07:43 UTC (04:43 em Brasília) | **Cloudflare (espelho)** (`cloudflare.yml`) | primeiro a **rede de teste**: confere a gênese, testa, publica e verifica no ar, inclusive o robô. Depois o **site**: vitest, `cf:build` com a [análise das usinas do dia](#análise-publicada) e, **no pacote que vai ao ar** (no Worker local), a **captação de investidores de ponta a ponta**, a análise publicada, a regressão ao vivo e a de acessibilidade; depois publica e confere o espelho, inclusive se os contatos estão sendo guardados e se página, arquivo e PDF trazem o mesmo código; com Workers Paid, a regressão ao vivo de novo no site publicado | ❌ no commit (o que falha antes de publicar mantém o que estava no ar; sem a rede, o site não é publicado) |
+| seg. a sáb., 06:17 UTC (03:17 em Brasília) | **Regressão (agendada)** — rotina (`regressao.yml`) | lint, tipos, vitest **com cobertura**, contratos, drift de ABI, rede de teste, navegador ligado a ela, E2E e `npm run build`; com Workers Paid, a regressão ao vivo no espelho (sem acessibilidade) | ❌ na execução, com resumo e artefatos |
+| domingo, 06:17 UTC | **Regressão (agendada)** — completa | tudo da rotina + capturas do E2E, rede de teste no motor da Cloudflare, `npm run cf:build`, captação de investidores, regressão ao vivo e acessibilidade (axe) no Worker local e no build local (com Workers Paid, também no espelho) e a regressão ao vivo na Vercel (só informativa) | idem |
+| de hora em hora (minuto 23) | **Monitor (uptime)** (`monitor.yml`) | `curl` nas rotas-chave do espelho e na saúde da rede de teste (e na Vercel, informativo) | abre/atualiza o issue **"Monitor: site fora do ar"**; fecha sozinho quando volta |
 
 Disparo manual: GitHub → **Actions** → escolha o workflow → **Run workflow**. Na regressão, marque
 **completa** para a execução de domingo e use **ref** para testar outro branch/SHA; no monitor,
@@ -29,30 +29,34 @@ Disparo manual: GitHub → **Actions** → escolha o workflow → **Run workflow
 
 ## Rodar na sua máquina
 
-Uma vez: `npm ci` em `ufv-invest/web` e em `ufv-invest/contracts`, e
-`npx playwright install chromium` (no Linux, `--with-deps` instala as bibliotecas do sistema).
+Uma vez: `npm ci` em `ufv-invest/web`, `ufv-invest/contracts` e `ufv-invest/testnet` (que pede o Node
+22.18 ou mais novo), e `npx playwright install chromium` (no Linux, `--with-deps` instala as bibliotecas do sistema).
 Tudo abaixo roda em `ufv-invest/web`.
 
 ### `npm run test:all` — a regressão inteira, parando na primeira falha
 
-| Etapa | Comando | Tempo (2 núcleos) |
+| Etapa | Comando | Tempo |
 | --- | --- | --- |
-| `lint` | `npm run lint` | 13 s |
-| `typecheck` | `npm run typecheck` (`next typegen` + `tsc`) | 4–25 s |
-| `unit` | `npx vitest run --coverage` (menos o drift de ABI) | 1 min 15 s |
-| `contracts` | `npm test` em `../contracts` (Hardhat) | 1 min |
-| `abi` | drift de ABI com `ABI_DRIFT_REQUIRED=1` | 2–15 s |
-| `e2e` | `npm run test:e2e` com `E2E_SCREENSHOTS=1` (build próprio + nó Hardhat local) | 1 min 25 s |
-| `cf-build` | `npm run cf:build` (OpenNext para a Cloudflare) | 30 s–2 min |
-| `captacao` | `npm run test:worker` (captação de investidores e análise publicada, no pacote da etapa anterior e no motor da Cloudflare) | 15 s |
-| `live-worker` | `npm run test:live:worker` (regressão ao vivo + acessibilidade no pacote do `cf-build`, no motor da Cloudflare) | 50 s |
-| `build` | `npm run build` (com `NEXT_PUBLIC_CHAIN_ID=97` se não estiver definido) | 10 s–1 min |
+| `lint` | `npm run lint` | 30 s |
+| `typecheck` | `npm run typecheck` (`next typegen` + `tsc`) | 15 s |
+| `unit` | `npx vitest run --coverage` (menos o drift de ABI) | 55 s |
+| `contracts` | `npm test` em `../contracts` (Hardhat) | 2 min 50 s |
+| `abi` | drift de ABI com `ABI_DRIFT_REQUIRED=1` | 5 s |
+| `rede-tipos` | `npm run typecheck` em `../testnet` | 10 s |
+| `genese` | `npm run genese:conferir` em `../testnet`: a gênese versionada é a que os contratos de agora geram | 35 s |
+| `rede` | `npm test` em `../testnet` (cadeia, RPC, torneira, robô e explorador) | 1 min 20 s |
+| `rede-worker` | `npm run test:worker` em `../testnet` (a rede no motor da Cloudflare) | 10 s |
+| `e2e-rede` | `npm run test:rede` (navegador, com a rede de teste ligada: torneira e página do token) | 1 min 35 s |
+| `e2e` | `npm run test:e2e` com `E2E_SCREENSHOTS=1` (build próprio + nó Hardhat local) | 2 min 10 s |
+| `cf-build` | `npm run cf:build` (OpenNext para a Cloudflare) | 1 min 20 s |
+| `captacao` | `npm run test:worker` (captação, análise publicada e página do token, no pacote da etapa anterior e no motor da Cloudflare) | 35 s |
+| `live-worker` | `npm run test:live:worker` (regressão ao vivo + acessibilidade no pacote do `cf-build`, no motor da Cloudflare) | 45 s |
+| `build` | `npm run build` (com `NEXT_PUBLIC_CHAIN_ID=97` se não estiver definido) | 10 s |
 | `live-local` | `npm run test:live:local` (regressão ao vivo + acessibilidade contra o build da etapa anterior) | 40 s |
-| | **total** | **≈ 6–10 min** |
+| | **total** | **≈ 14 min** |
 
-Tempos medidos com 2 núcleos; os intervalos vão do cache quente (segunda execução) ao frio
-(primeira execução, sem `.next/cache` nem compilação dos contratos). No fim aparece um resumo com o
-tempo de cada etapa. Opções (depois de `--`):
+Tempos de 27/12/2026, com 4 núcleos e o cache quente. A primeira execução (sem `.next/cache` nem os
+contratos compilados) demora mais. No fim aparece um resumo com o tempo de cada etapa. Opções (depois de `--`):
 
 ```bash
 npm run test:all -- --listar             # as etapas, sem rodar
@@ -61,7 +65,7 @@ npm run test:all -- --so lint,unit       # só estas
 npm run test:all -- --pular cf-build     # todas menos estas
 ```
 
-A ordem importa: E2E, `cf:build` e `build` gravam builds diferentes em `.next/`, as etapas
+A ordem importa: `e2e-rede`, `e2e`, `cf-build` e `build` gravam builds diferentes em `.next/`, as etapas
 `captacao` e `live-worker` usam o pacote que o `cf:build` deixou em `.open-next/`, e a `live-local`
 precisa do build de produção comum (feito logo antes).
 
@@ -69,6 +73,9 @@ precisa do build de produção comum (feito logo antes).
 
 ```bash
 npm run test:coverage                    # vitest com cobertura; relatório em coverage/index.html
+
+# o site ligado à rede de teste: sobe os dois no computador (e2e/README.md)
+npm run test:rede
 
 # regressão ao vivo contra um site publicado (padrão: o espelho na Cloudflare)
 npm run test:live
@@ -148,7 +155,7 @@ Garantias da suíte:
 
 ## No motor da Cloudflare (`tests-worker/`)
 
-`npm run test:worker` roda dois arquivos no pacote que vai para a Cloudflare. **Nada sai para a
+`npm run test:worker` roda três arquivos no pacote que vai para a Cloudflare. **Nada sai para a
 internet**: os pedidos a serviços externos são interceptados e conferidos pelo teste.
 
 **Captação de investidores** (`captacao.test.ts`), com um KV de verdade em memória: o formulário grava (sem o e-mail aparecer na chave), o pedido repetido não
@@ -159,6 +166,11 @@ a base responde. Os detalhes da captação estão em [captacao.md](captacao.md).
 **Análise publicada** (`analise.test.ts`), com o servidor frio e todos os serviços externos fora do
 ar: as páginas do funil abrem sem um único pedido externo, e página, arquivo de dados e os dois PDFs
 trazem o mesmo SHA-256.
+
+**Página do token** (`token.test.ts`): sem o link de acesso, `/token` mostra só "Demonstração fechada", sem
+rodada, preço ou bônus, e fora dos buscadores; com o link, abre, e o código sai do endereço.
+
+A rede de teste tem a suíte dela no mesmo motor: `npm run test:worker` em `ufv-invest/testnet`.
 
 ### Análise publicada
 
@@ -179,7 +191,8 @@ baixado e que tira a espera pelas fontes de quem visita (`src/lib/publishedAnaly
 - **PVGIS** (a conferência independente da geração) ainda não tem resposta guardada: o serviço da Comissão
   Europeia está fora do ar desde pelo menos 23/12/2026, e a página sai sem essa comparação. Na primeira
   publicação depois que ele voltar, ela reaparece sozinha.
-- Usina com contrato na blockchain tem o PDF feito na hora, porque ele leva a captação do momento.
+- Usina com contrato na BSC tem o PDF feito na hora, porque ele leva a captação do momento. Na rede de teste
+  vale o PDF pronto, com o endereço dos contratos para conferir no explorador.
 
 ## Como ler uma falha
 
@@ -210,6 +223,9 @@ baixado e que tira a espera pelas fontes de quem visita (`src/lib/publishedAnaly
 | `captação: o Worker publicado não guarda os contatos no KV` | o site foi ao ar sem a base de contatos: confira `kv_namespaces` (binding `LEADS`) em `wrangler.jsonc` e se o namespace existe na conta |
 | `versão nova: um minuto depois de publicar, o site ainda responde com a versão anterior` | a conferência espera a versão nova aparecer antes de testar: veja no painel da Cloudflare (Workers → `aferi-capital` → Deployments) se a publicação valeu e rode o workflow de novo |
 | `impressão digital: o SHA-256 da página, do arquivo e do PDF não é o mesmo` | os três saíram de análises diferentes: veja se o `cf:build` terminou com "análise publicada: 7 usinas, 15 PDFs…" e se `analises/` foi no pacote (`.open-next/assets/`) |
+| `robô: ainda não rodou: o agendamento de 5 em 5 minutos não está valendo` ou `parado há N min` | a rede de teste está no ar sem o robô: veja no painel (Workers → `aferi-testnet` → Settings → Triggers) se o cron `*/5 * * * *` existe e, em **Logs**, por que a última volta parou |
+| `token: /token abriu para quem não tem o link de acesso` | a página do token ficou aberta: confira `AFERI_TOKEN_ACCESS_SHA256` no `wrangler.jsonc` e `src/lib/aferi/access.ts` antes de publicar de novo |
+| `A montagem de agora difere do que está versionado` | os contratos, as usinas ou o robô mudaram: rode `npm run genese` em `ufv-invest/testnet` e versione os três arquivos |
 | `conteúdo visível já na primeira pintura (sem JavaScript)` | alguma parte principal voltou a chegar escondida: procure `<Suspense>` ou `loading.tsx` novos na página |
 | `pré-carregamento de links` | um link usa `next/link` direto ou `prefetch`: troque por `@/components/Link` |
 | `Cache-Control de /_next/static/…` | o `public/_headers` não foi no pacote: o navegador reconferiria cada arquivo a cada página |
@@ -224,11 +240,13 @@ De hora em hora, sem instalar nada (só `curl` e `jq`, que o runner já tem):
 
 - **Espelho** (bloqueante): `/`, `/usinas`, `/simulador`, `/usinas/ufv-horizonte-azul` (200 e
   HTML), `/api/interesse/saude` (200: a base de contatos responde) e `/api/saude` (200 ou 503 com
-  JSON — 503 com `"status": "down"` é o diagnóstico dizendo que a integração com a BNB Chain caiu: o
+  JSON — 503 com `"status": "down"` é o diagnóstico dizendo que o site não alcança a rede dele: o
   site está no ar, vira só aviso).
 - **Captação fora do ar é falha, mesmo com o site no ar**: `/api/interesse/saude` com 503 abre o issue
   com a nota "os contatos de investidores podem estar se perdendo". Com `"status": "degraded"` (sem
   base própria, só a cópia no CRM) é aviso.
+- **Rede de teste** (bloqueante): `/saude` responde 200, e o robô rodou nas últimas 2 horas. Sem o robô a rede
+  responde, mas nenhuma compra é entregue e nenhuma usina paga. Robô com uma tarefa falhando é aviso.
 - **Vercel** (informativo, nunca abre issue): `/` e `/api/saude`.
 - Até 3 tentativas por rota, com 15 s entre elas, só em erro de rede ou 5xx (4xx é resposta
   final); 20 s de limite por pedido; rotas verificadas em paralelo.
@@ -259,7 +277,7 @@ O issue **"Monitor: site fora do ar"**:
 - O issue traz só rota, código HTTP, tipo de conteúdo, tempo e, quando houver, o código de erro
   da Cloudflare (`error code: NNNN`) — **nunca o conteúdo das respostas**.
 - Ajustes por variável de repositório: `CF_SITE_URL` (espelho), `VERCEL_SITE_URL` e
-  `CF_WORKERS_PLANO`. No script: `MONITOR_ROTAS`, `MONITOR_TENTATIVAS`, `MONITOR_ESPERA`,
+  `CF_WORKERS_PLANO`. No script: `MONITOR_REDE` (vazio desliga), `MONITOR_ROTAS`, `MONITOR_TENTATIVAS`, `MONITOR_ESPERA`,
   `MONITOR_TIMEOUT`, `MONITOR_DRY_RUN=1` (descritas no topo de `uptime.sh`).
 
 ## Orçamento de minutos do GitHub Actions

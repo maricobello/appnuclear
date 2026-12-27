@@ -17,6 +17,8 @@ são ligados por variáveis de ambiente; sem nenhuma delas o app se comporta exa
 | Turnstile | ligado na Vercel: widget Managed para `ufv-invest.vercel.app`; site key pública `0x4AAAAAAGtnHMH4pHFVGv46` e secret em Production |
 | Web Analytics | ligado na Vercel: site `ufv-invest.vercel.app`, `NEXT_PUBLIC_CF_BEACON_TOKEN` em Production/Preview |
 | Workers (espelho) | `aferi-capital.matheusricobello.workers.dev`, publicado pelo workflow a cada push (segredo `CLOUDFLARE_API_TOKEN` no GitHub) |
+| Rede de teste | `aferi-testnet.matheusricobello.workers.dev` (RPC, torneira e explorador), publicada antes do site; o site está ligado a ela (`NEXT_PUBLIC_CHAIN_ID` 202612 no `wrangler.jsonc`) |
+| Página do token (`/token`) | fechada: só abre pelo link de acesso. O `wrangler.jsonc` guarda o SHA-256 do código, nunca o código; trocar o valor encerra o acesso de todos |
 | Limite de CPU do espelho | **o Workers Free não aguenta o site; ligue o Workers Paid (US$ 5/mês) antes de divulgar.** O Free dá 10 ms de CPU por pedido e uma página já aquecida gasta 16–48 ms (a primeira de cada instância, centenas). Medido em 26/12/2026 com um único navegador percorrendo o espelho: 12 de 48 aberturas de página caíram com `error code: 1102`, enquanto o mesmo pacote no workerd local passou em tudo. Rotas pesadas (`/api/saude`) pioram o quadro: a instância interrompida no meio da carga passa a responder errado (405, 500) para o próximo visitante. Por isso, no Free, o monitor não pede `/api/saude`, a suíte ao vivo não abre o espelho e o smoke do deploy aceita o 1102 só nela e na conferência da página da usina. Depois de contratar (painel → Workers & Pages → Plans), crie a variável de repositório `CF_WORKERS_PLANO=paid` (GitHub → Settings → Secrets and variables → Actions → Variables): tudo volta a ser exigido e verificado |
 
 Links do painel usam o formato `https://dash.cloudflare.com/?to=/:account/...`: a Cloudflare troca
@@ -92,7 +94,7 @@ para contar navegações do App Router) e a CSP libera `cloudflareinsights.com` 
 ## 3. Publicar na Cloudflare Workers (OpenNext)
 
 Arquivos: `open-next.config.ts`, `wrangler.jsonc`, scripts `cf:build`, `cf:preview`, `cf:deploy`
-no `package.json` e o workflow manual `.github/workflows/cloudflare.yml`.
+no `package.json` e o workflow `.github/workflows/cloudflare.yml`.
 
 ### O que foi verificado localmente
 
@@ -124,7 +126,7 @@ no `package.json` e o workflow manual `.github/workflows/cloudflare.yml`.
 1. **PDFs no Worker — resolvido.** Os relatórios das usinas e o da carteira de demonstração já vão
    prontos no pacote (`.open-next/assets/analises/`, ver
    [Análise publicada](qualidade.md#análise-publicada)): a rota só entrega o arquivo. Os que dependem do
-   momento (carteira de quem está conectado, usina com contrato na blockchain, análise vencida) são
+   momento (carteira de quem está conectado, usina com contrato na BSC, análise vencida) são
    feitos na hora, com ~600–850 ms de CPU: **esses precisam do Workers Paid**. No Worker não há
    sistema de arquivos, então o `npm run cf:build` copia as fontes Geist para `public/report-fonts/`
    (`scripts/cloudflare/copiar-fontes.mjs`) e o gerador as lê pelo binding `ASSETS`. Na Vercel nada muda.
@@ -137,7 +139,9 @@ no `package.json` e o workflow manual `.github/workflows/cloudflare.yml`.
    CSP com nonce. Para persistir o Data Cache do `fetch`, crie um bucket R2
    (`npx wrangler r2 bucket create aferi-capital-opennext-cache`), use `r2IncrementalCache` no
    `open-next.config.ts` e declare `"r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "aferi-capital-opennext-cache" }]`.
-5. `NEXT_PUBLIC_*` são embutidas no build: defina-as no ambiente do `cf:build` (o workflow faz isso).
+5. `NEXT_PUBLIC_*` são embutidas no build: defina-as no ambiente do `cf:build` (o workflow faz isso). A
+   exceção é a rede: `NEXT_PUBLIC_CHAIN_ID` vem sempre do `vars` do `wrangler.jsonc`, e o `cf:build` ignora a
+   do ambiente. Assim as páginas e o Worker nunca ficam em redes diferentes.
 
 ### Primeira publicação (manual)
 
@@ -153,28 +157,31 @@ npx wrangler secret put RESEND_API_KEY              # e-mails da captação (doc
 npx wrangler secret put LEADS_FROM_EMAIL            # remetente verificado na Resend
 # públicas (embutidas no build):
 export NEXT_PUBLIC_SITE_URL=https://aferi-capital.<subdominio>.workers.dev
-export NEXT_PUBLIC_CHAIN_ID=97
 export NEXT_PUBLIC_TURNSTILE_SITE_KEY=...
 npm run cf:preview   # build + wrangler dev local
 npm run cf:deploy    # build + deploy
 ```
 
-> `SESSION_SECRET` também deriva a chave do relayer de KYC da testnet. Um segredo diferente no
-> espelho gera **outro** endereço de relayer, que precisa receber `COMPLIANCE_ROLE` e gás
-> (ou defina `KYC_RELAYER_PRIVATE_KEY` com `wrangler secret put`). Para sessões válidas nos dois
-> hosts não reutilize o segredo: cada domínio tem a própria sessão.
+> `SESSION_SECRET` também deriva a chave do relayer de KYC, que só existe na BSC testnet (rede 97): na rede
+> da Aferi quem cadastra é a torneira. Se o espelho voltar à 97, um segredo diferente gera **outro** endereço
+> de relayer, que precisa receber `COMPLIANCE_ROLE` e gás (ou defina `KYC_RELAYER_PRIVATE_KEY` com
+> `wrangler secret put`). Não reutilize o segredo entre os dois hosts: cada domínio tem a própria sessão.
 
 Para usar um domínio próprio no Worker: painel → Workers & Pages → `aferi-capital` → Settings →
 Domains & Routes → *Add Custom Domain* (o domínio precisa estar na Cloudflare).
 
 ### Workflow do GitHub (`.github/workflows/cloudflare.yml`)
 
-- Disparo **automático** a cada push no branch de desenvolvimento que mexa em `ufv-invest/web/**`
-  (publica em `https://aferi-capital.matheusricobello.workers.dev`), **toda segunda-feira** (o mesmo
-  branch, para renovar a análise das usinas; só depois que o workflow estiver no `main`) e **manual** (Actions →
-  *Cloudflare (espelho)* → *Run workflow*), modo `preview` (`opennextjs-cloudflare upload`: nova
-  versão com URL própria, sem trocar a produção) ou `producao`. Sem o segredo `CLOUDFLARE_API_TOKEN`
-  nada é publicado e o job falha com o motivo.
+- Disparo **automático** a cada push no branch de desenvolvimento que mexa em `ufv-invest/web/**` ou
+  `ufv-invest/testnet/**` (publica em `https://aferi-capital.matheusricobello.workers.dev`), **toda
+  segunda-feira** (o mesmo branch, para renovar a análise das usinas e a rede de teste; só depois que o
+  workflow estiver no `main`) e **manual** (Actions → *Cloudflare (espelho)* → *Run workflow*), modo `preview`
+  (`opennextjs-cloudflare upload`: nova versão com URL própria, sem trocar a produção) ou `producao`. Sem o
+  segredo `CLOUDFLARE_API_TOKEN` nada é publicado e o job falha com o motivo.
+- **Primeiro a rede de teste, depois o site.** O job *Rede de teste* confere a gênese, testa, publica o Worker
+  `aferi-testnet` e verifica no ar, inclusive se o robô rodou; o site só começa se ele terminar bem. A rede no
+  ar continua a mesma enquanto tiver menos de 21 dias e a gênese não mudar; para recomeçá-la à mão, marque
+  *Recomeçar a rede de teste do zero*. No modo `preview` ela só é testada. Guia: [testnet/README.md](../../testnet/README.md).
 - Usa `npm run cf:build`: copia as fontes dos PDFs para os assets, faz o build OpenNext e calcula a
   [análise publicada](qualidade.md#análise-publicada) com os PDFs prontos.
 - **Logs sem dados de visitante** (`observability` no `wrangler.jsonc`): o registro por acesso fica
@@ -199,8 +206,8 @@ Domains & Routes → *Add Custom Domain* (o domínio precisa estar na Cloudflare
   - `CLOUDFLARE_API_TOKEN`: crie em <https://dash.cloudflare.com/profile/api-tokens> → *Create Token* →
     modelo **Edit Cloudflare Workers**, restrito à conta da Aferi (e, se usar domínio, à zona).
   - `CLOUDFLARE_ACCOUNT_ID`: painel → Workers & Pages → *Account details*.
-- Variáveis (aba *Variables*): `CF_SITE_URL`, `NEXT_PUBLIC_CHAIN_ID`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`,
-  `NEXT_PUBLIC_CF_BEACON_TOKEN`, `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID`.
+- Variáveis (aba *Variables*): `CF_SITE_URL`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `NEXT_PUBLIC_CF_BEACON_TOKEN`,
+  `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID`.
 - Segredos de execução **não** passam pelo GitHub: cadastre com `wrangler secret put` (acima).
 
 ---

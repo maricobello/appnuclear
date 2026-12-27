@@ -59,8 +59,9 @@ const TYPICAL: GasQuotes = {
 
 /**
  * Fluxo de investimento em etapas: conectar → rede → login (SIWE) → KYC → valor → aprovação exata
- * de USDT → aporte → recibo. Na rede de teste da Aferi a torneira faz o papel do login e do KYC. Sem contratos publicados (deployments.json vazio para a rede alvo) vira
- * o modo demonstração: simulação do valor + captura de interesse.
+ * de USDT → aporte → recibo. Na rede de teste da Aferi a torneira faz o papel do login e do KYC. Sem
+ * contratos publicados (deployments.json vazio para a rede alvo) vira o modo demonstração: simulação do
+ * valor + captura de interesse.
  */
 export function InvestFlow(p: InvestFlowProps) {
   const c = plantContracts(p.slug);

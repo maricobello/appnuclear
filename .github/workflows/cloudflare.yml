@@ -25,6 +25,7 @@ on:
     paths:
       - "ufv-invest/web/**"
       - "ufv-invest/testnet/**" # mudar os contratos também muda a gênese, que é versionada aqui
+      - "!ufv-invest/**/*.md" # guia não vai para o ar
       - ".github/workflows/cloudflare.yml"
   schedule:
     - cron: "43 7 * * 1" # segunda, 04:43 em Brasília

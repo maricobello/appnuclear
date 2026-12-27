@@ -54,8 +54,10 @@ npm run fumaca -- https://aferi-testnet.matheusricobello.workers.dev
 agora: assim quem visita sempre acha a rodada pioneira aberta ou recém-fechada e usinas à venda. O que ele grava em
 `genese/` serve só para publicar, não para versionar. `npm run renovar -- --recomecar` força o recomeço.
 
-A fumaça confere saúde, chainId, bloco, execução de contrato, torneira e explorador. Só lê: não gasta a
-torneira nem cria transação, e roda só com o Node, sem `npm ci`.
+A fumaça confere saúde, chainId, bloco, execução de contrato, torneira, explorador e a volta mais recente do robô:
+numa rede que acabou de nascer, espera a primeira (até 7 minutos). Só lê: não gasta a torneira nem cria transação,
+e roda só com o Node, sem `npm ci`. Depois disso, o monitor do site olha `/saude` de hora em hora e avisa se a rede
+cair ou se o robô parar por mais de 2 horas.
 
 ## Mudar a gênese
 

@@ -1,5 +1,11 @@
 # Testes E2E (Playwright) — regressão de ponta a ponta
 
+São duas suítes, porque o site opera em uma rede por build:
+
+- **`npm run test:e2e`**, os arquivos deste diretório: o site na BSC, contra um nó local;
+- **`npm run test:rede`**, a pasta `rede/`: o site na [rede de teste da Aferi](../../testnet/README.md), como está
+  publicado. Ver [abaixo](#a-suíte-da-rede-de-teste-rede).
+
 Os testes deste diretório sobem **tudo localmente**: um nó Hardhat com `chainId` 97 (o mesmo da
 BNB Smart Chain Testnet), os contratos implantados pelo `contracts/scripts/deploy.ts` de verdade,
 o site em build de produção (`next build` + `next start`) apontando para esse nó, e um Chromium
@@ -95,9 +101,26 @@ conferidos **também na chain** (`support/chain.ts`), não só na tela. As conta
 giram entre execuções repetidas (`--repeat-each`), porque o cadastro de KYC do servidor é em
 memória e sobrevive ao `evm_revert`.
 
+## A suíte da rede de teste (`rede/`)
+
+```bash
+(cd ../contracts && npm ci) && (cd ../testnet && npm ci)   # uma vez; o ../testnet pede o Node 22.18 ou mais novo
+npm run test:rede
+```
+
+O `playwright.rede.config.ts` sobe a rede de verdade (`npm run local` de `../testnet`, porta 18602, com contratos,
+torneira e explorador) e o site em build de produção ligado a ela (porta 13200). O robô fica parado e o teste
+manda no relógio (`POST /local/avancar`). A rede é uma só e o tempo só anda para a frente: por isso cada teste usa
+uma carteira nova e eles rodam um de cada vez.
+
+| Arquivo | Cenário |
+| --- | --- |
+| `torneira.spec.ts` | (e) a carteira de teste criada no navegador, a torneira (gás, USDT de teste e cadastro numa ação só) e a compra de cotas de uma usina, do zero ao recibo |
+| `token.spec.ts` | (f) a página do token AFERI: fechada sem o link de acesso; comprar, ver para onde o dinheiro vai e desistir com tudo de volta; receber os tokens, o bônus pago pela energia e resgatar uma parte; nenhuma promessa de ganho no texto |
+
 ## CI
 
-O job `e2e` de `.github/workflows/ufv-invest.yml` instala as dependências de `web/` e
+O job `e2e-rede` de `.github/workflows/ufv-invest.yml` roda a suíte da rede de teste. O job `e2e` de `.github/workflows/ufv-invest.yml` instala as dependências de `web/` e
 `contracts/`, roda `npx playwright install --with-deps chromium` e `npm run test:e2e`. Em falha,
 publica `playwright-report/`, `test-results/` (traces e screenshots) e os logs de `e2e/.tmp/`
 como artefatos.
