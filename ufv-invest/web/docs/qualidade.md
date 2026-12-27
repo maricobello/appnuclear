@@ -225,6 +225,7 @@ baixado e que tira a espera pelas fontes de quem visita (`src/lib/publishedAnaly
 | `versão nova: um minuto depois de publicar, o site ainda responde com a versão anterior` | a conferência espera a versão nova aparecer antes de testar: veja no painel da Cloudflare (Workers → `aferi-capital` → Deployments) se a publicação valeu e rode o workflow de novo |
 | `impressão digital: o SHA-256 da página (…), do arquivo (…) e do PDF (…) não é o mesmo` | um minuto depois de publicar, os três ainda saem de análises diferentes. Nos primeiros segundos isso é normal, porque parte dos pedidos cai na versão anterior, e por isso a conferência repete por 1 minuto. Se continuar, veja se o `cf:build` terminou com "análise publicada: 7 usinas, 14 PDFs…" e se `analises/` foi no pacote (`.open-next/assets/`) |
 | `robô: ainda não rodou: o agendamento de 5 em 5 minutos não está valendo` ou `parado há N min` | a rede de teste está no ar sem o robô: veja no painel (Workers → `aferi-testnet` → Settings → Triggers) se o cron `*/5 * * * *` existe e, em **Logs**, por que a última volta parou |
+| `FALHOU  torneira: …`, `usina: …` ou `AFERI: …` (passo "Usar a rede no ar como um visitante") | a rede responde, mas um visitante não consegue usá-la: a mensagem traz o motivo do contrato. Repita no computador com `npm run local` e `npm run uso-real -- http://127.0.0.1:8787` em `ufv-invest/testnet` |
 | `token: /token abriu para quem não tem o link de acesso` | a página do token ficou aberta: confira `AFERI_TOKEN_ACCESS_SHA256` no `wrangler.jsonc` e `src/lib/aferi/access.ts` antes de publicar de novo |
 | `A montagem de agora difere do que está versionado` | os contratos, as usinas ou o robô mudaram: rode `npm run genese` em `ufv-invest/testnet` e versione os três arquivos |
 | `conteúdo visível já na primeira pintura (sem JavaScript)` | alguma parte principal voltou a chegar escondida: procure `<Suspense>` ou `loading.tsx` novos na página |
@@ -296,25 +297,25 @@ Pro** (≈ 3.000 minutos). Cada job é arredondado para cima, com no mínimo 1 m
 Por isso a regressão é um job só (cada job a mais repete checkout, `npm ci` e o Chromium) e o
 monitor é um job curto de hora em hora — a cada 30 minutos ele sozinho gastaria ~1.490 minutos.
 
-| Workflow | Por execução (cobrado) | Execuções/mês | Minutos/mês |
-| --- | --- | --- | --- |
-| Monitor (uptime) | 1 min (2 numa hora com queda, pelas novas tentativas) | 24 × 31 = 744 | **≈ 744** |
-| Regressão — rotina (seg. a sáb.) | ≈ 10–12 min | ≈ 26 | **≈ 260–310** |
-| Regressão — completa (domingo) | ≈ 14–17 min | ≈ 4–5 | **≈ 60–80** |
-| Cloudflare (espelho) — segunda-feira | ≈ 4 min | ≈ 4–5 | **≈ 16–20** |
-| **Subtotal agendado** | | | **≈ 1.080–1.160** |
-| UFV Invest (push) | ≈ 8 min (4 jobs, cada um arredondado) | por push | — |
-| Cloudflare (espelho) | ≈ 4 min | por push no branch publicado | — |
+A primeira coluna de minutos foi medida em 27/12/2026, em runners de repositório público (4 núcleos). No
+privado o runner padrão tem 2 núcleos: a segunda é uma estimativa, com 1,5× o tempo.
 
-Os números dos workflows de push vêm das execuções recentes (dez/2026), em runners de repositório
-público, que têm 4 núcleos; no privado o runner padrão tem 2, então conte com algo como 1,5× nos
-passos de CPU (as estimativas da regressão já consideram 2 núcleos). No Free sobram ≈ 840–920 minutos
-para os pushes: um push no branch publicado dispara os dois workflows de push (≈ 12 min hoje,
-≈ 17–20 min com 2 núcleos), ou seja, cerca de 45–55 pushes por mês. Se apertar: espaçar o monitor
-(`23 */2 * * *` = 372 min/mês), rodar a rotina em dias alternados ou deixar o job `e2e` do push só
-para o `main`. O inverso também vale: se sobrar orçamento, as etapas da completa podem ir para a
-rotina (condição `COMPLETA` em `regressao.yml`); o ganho seria pequeno, porque a captação, a regressão
-ao vivo e a acessibilidade já rodam no pacote a cada publicação do espelho. Artefatos (7 dias, poucos
+| Workflow | Medido (público) | Estimado (privado) | Execuções/mês | Minutos/mês no privado |
+| --- | --- | --- | --- | --- |
+| Monitor (uptime) | 1 min | 1 min (2 numa hora com queda, pelas novas tentativas) | 24 × 31 = 744 | **≈ 744** |
+| Regressão — rotina (seg. a sáb.) | 7 min | ≈ 11 min | ≈ 26 | **≈ 290** |
+| Regressão — completa (domingo) | 11 min | ≈ 16 min | ≈ 4–5 | **≈ 65–80** |
+| Cloudflare — segunda-feira (rede de teste e site) | 8 min (2 jobs) | ≈ 11 min | ≈ 4–5 | **≈ 45–55** |
+| **Subtotal agendado** | | | | **≈ 1.150** |
+| UFV Invest (push) | 15 min (6 jobs, cada um arredondado) | ≈ 21 min | por push | — |
+| Cloudflare (push no branch publicado) | 8 min | ≈ 11 min | por push | — |
+
+Um push no branch publicado dispara os dois workflows de push: 23 minutos hoje, ≈ 32 no privado. Descontado o
+agendado, sobram uns 850 minutos no Free (≈ 26 pushes por mês) e 1.850 no Pro (≈ 57). Se apertar: espaçar o
+monitor (`23 */2 * * *` = 372 min/mês), rodar a rotina em dias alternados ou deixar os jobs de navegador do
+push (`e2e` e `e2e-rede`) só para o `main`. O inverso também vale: se sobrar orçamento, as etapas da completa
+podem ir para a rotina (condição `COMPLETA` em `regressao.yml`); o ganho seria pequeno, porque a captação, a
+regressão ao vivo e a acessibilidade já rodam no pacote a cada publicação do espelho. Artefatos (7 dias, poucos
 MB por execução) contam no limite de armazenamento do plano (500 MB no Free, 1 GB no Pro).
 
 **Verificar com mais frequência que de hora em hora** não cabe no orçamento do Actions. Para isso,

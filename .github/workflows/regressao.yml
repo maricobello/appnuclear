@@ -47,7 +47,7 @@ concurrency:
 jobs:
   regressao:
     runs-on: ubuntu-latest
-    # teto de custo (rotina ≈ 14–16 min, completa ≈ 19–22 min num runner de 2 núcleos)
+    # teto de custo (medido com 4 núcleos: rotina ≈ 7 min, completa ≈ 11; com 2, conte 1,5×)
     timeout-minutes: 45
     defaults:
       run:
