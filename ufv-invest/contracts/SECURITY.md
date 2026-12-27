@@ -30,6 +30,9 @@ corrigidos — ver [README › Correções da auditoria independente](README.md#
 | `src/UFVOffering.sol` | ~590 | oferta primária com escrow, tranches, desistência, finalize/settle/cancel/refund |
 | `src/interfaces/*` | — | interfaces usadas entre os contratos |
 
+O programa do token AFERI (`src/aferi/*`) é posterior a esta revisão. As regras, o pior caso de cada papel
+e os limites conhecidos estão em [AFERI.md](AFERI.md); ele ainda não passou por auditoria externa.
+
 Fora do escopo (lidos só para contexto): `src/testnet/MockUSDT.sol` (somente testnet), `src/mocks/*`
 (somente testes), scripts de deploy/admin (revisados só nos pontos que afetam a segurança on-chain).
 
@@ -118,11 +121,12 @@ chamar `claim()` (a carteira ainda tem KYC) ou `transfer` para outra carteira co
 
 - **Mitigação (procedimento operacional, testado):** `pause()` (PAUSER/guardian) → `recover()` (ignora a
   pausa por desenho) → `unpause()`. Durante a pausa, `claim`/`transfer` revertem; o `recover` não.
-  Opcionalmente, o compliance chama `removeInvestor(perdida)` antes. Em mainnet, enviar o `recover`
+  Melhor ainda, o compliance chama `removeInvestor(perdida)` antes. Em mainnet, enviar o `recover`
   por RPC privado (ex.: bloXroute/48 Club na BSC) reduz a exposição.
 - **Prova:** `Audit.test.ts › A2-L03` reproduz o ataque num bundle de mesmo bloco e mostra que o
   procedimento o impede.
 - Não alteramos o código para não mudar a semântica de `recover` (exigida para valores mobiliários).
+  Desde dezembro de 2026 ele recusa contratos: só carteiras de pessoas podem ser recuperadas.
 
 ### A2-I01 — receita "just-in-time" (Informativo, aceito)
 
@@ -328,8 +332,8 @@ A correção de A2-L01 não alterou o gás de forma mensurável; a de A2-L02 só
    `WalletRecovered`, `Paused/Unpaused`, `TokensRescued`, `OfferingCancelled`, `OfferingFinalized`,
    `InvestorSet/InvestorRemoved` em volume anormal, `RevenueDistributed` fora do calendário, e saldo de
    USDT da oferta/token abaixo de `totalRaised` / `totalDistributed − totalClaimed` (invariante de solvência).
-6. **Procedimento de `recover`** (A2-L03): pausar → recover → despausar, por RPC privado, após verificação
-   de identidade documentada.
+6. **Procedimento de `recover`** (A2-L03): remover a carteira do cadastro → pausar → recover → despausar,
+   por RPC privado, após verificação de identidade documentada.
 7. **Nunca** definir `EXTRA_COMPLIANCE_ADDRESSES` na mainnet (A2-I07); chaves de compliance em HSM/KMS.
 8. Rodar a propriedade com muitas execuções antes de cada release
    (`FC_RUNS=1000`), Slither no CI e, idealmente, Echidna/Medusa com os mesmos invariantes e

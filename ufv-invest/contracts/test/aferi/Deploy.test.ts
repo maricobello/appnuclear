@@ -5,7 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { loadFixture, time } from "@nomicfoundation/hardhat-network-helpers";
 import { loadAferiConfig, parseDuration } from "../../scripts/lib/aferi-config";
-import { checkMainnetProgram, deployAferi, type AferiRoles } from "../../scripts/lib/deploy-aferi-core";
+import { distributeRevenue, loadAddresses } from "../../scripts/lib/admin";
+import { checkAdminTimelock, checkMainnetProgram, deployAferi, type AferiRoles } from "../../scripts/lib/deploy-aferi-core";
 import { deployAll } from "../../scripts/lib/deploy-core";
 import { DAY, ROLES, USDT } from "../helpers";
 import { AFERI, SEED_HOLDER, VAULT_ROLES } from "./helpers";
@@ -43,6 +44,13 @@ describe("Regras do programa AFERI (config/aferi.json)", () => {
     expect(withoutClock(fast)).to.deep.equal(withoutClock(real));
   });
 
+  it("o fundador apura a taxa no máximo uma vez por ano", () => {
+    for (const profile of ["mainnet", "testnet"] as const) {
+      const c = loadAferiConfig(profile, 18);
+      expect(c.vault.performancePeriod, profile).to.equal(c.year);
+    }
+  });
+
   it("durações: dias, horas e minutos; o resto é recusado", () => {
     expect([parseDuration("5d"), parseDuration("48h"), parseDuration("10m")]).to.deep.equal([432_000n, 172_800n, 600n]);
     for (const bad of ["5", "5 dias", "-1d", "", "1.5d"]) expect(() => parseDuration(bad), bad).to.throw("duração inválida");
@@ -50,22 +58,35 @@ describe("Regras do programa AFERI (config/aferi.json)", () => {
 });
 
 describe("Deploy do programa AFERI (scripts/lib/deploy-aferi-core)", () => {
-  async function plantsOnly() {
-    const s = await ethers.getSigners();
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aferi-deploy-"));
-    const plantsFile = path.join(dir, "plants.json");
-    const plant = (slug: string, symbol: string) => ({ slug, name: `Cota ${slug}`, symbol, maxSupply: 1000, softCapCotas: 100, startTime: "+0d", endTime: "+80d" });
-    fs.writeFileSync(plantsFile, JSON.stringify({ defaults: { pricePerCotaUSDT: "182", minCotas: 1, withdrawalWindowDays: 5 }, plants: [plant("ufv-um", "UM"), plant("ufv-dois", "DOIS")] }));
-    const files = { recordFile: path.join(dir, "record.json"), webFile: path.join(dir, "web.json") };
-    const [deployer, safe, manager, auditor, operator, treasury, founder] = s;
-    const roles: AferiRoles = { admin: safe.address, manager: manager.address, auditor: auditor.address, operator: operator.address, treasury: treasury.address, founder: founder.address };
-    // na primeira publicação o administrador das usinas ainda é quem implanta
-    await deployAll(hre, { treasury: treasury.address, plantsFile, ...files, log: quiet });
-    return { deployer, safe, manager, auditor, operator, treasury, founder, roles, files, dir };
+  const plant = (slug: string, symbol: string) => ({ slug, name: `Cota ${slug}`, symbol, maxSupply: 1000, softCapCotas: 100, startTime: "+0d", endTime: "+80d" });
+  const TWO = [plant("ufv-um", "UM"), plant("ufv-dois", "DOIS")];
+  const paths = (dir: string) => ({ recordFile: path.join(dir, "record.json"), webFile: path.join(dir, "web.json"), plantsFile: path.join(dir, "plants.json") });
+  async function publishPlants(dir: string, plants: typeof TWO) {
+    const treasury = (await ethers.getSigners())[5].address;
+    fs.writeFileSync(paths(dir).plantsFile, JSON.stringify({ defaults: { pricePerCotaUSDT: "182", minCotas: 1, withdrawalWindowDays: 5 }, plants }));
+    await deployAll(hre, { treasury, ...paths(dir), log: quiet });
   }
+  async function plantsOnly() {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aferi-deploy-"));
+    await publishPlants(dir, TWO); // na primeira publicação o administrador das usinas ainda é quem implanta
+    return dir;
+  }
+  /** Rede só com as usinas. A cada teste a rede volta no tempo, mas os arquivos não: por isso a cópia. */
+  async function setup() {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aferi-deploy-"));
+    fs.cpSync(await loadFixture(plantsOnly), dir, { recursive: true });
+    const [deployer, safe, manager, auditor, operator, treasury, founder] = await ethers.getSigners();
+    const roles: AferiRoles = { admin: safe.address, manager: manager.address, auditor: auditor.address, operator: operator.address, treasury: treasury.address, founder: founder.address };
+    const { recordFile, webFile } = paths(dir);
+    return { deployer, safe, manager, auditor, operator, treasury, founder, roles, files: { recordFile, webFile }, dir };
+  }
+  const plantToken = async (files: { webFile: string }, slug: string) => {
+    const web = JSON.parse(fs.readFileSync(files.webFile, "utf8"))["31337"];
+    return ethers.getContractAt("UFVPlantToken", web.plants[slug].token);
+  };
 
   it("liga token, cofre, venda, repasse e trava, dá cada papel a uma pessoa e grava os endereços", async () => {
-    const f = await loadFixture(plantsOnly);
+    const f = await setup();
     const config = loadAferiConfig("mainnet", 18);
     const record = await deployAferi(hre, { config, roles: f.roles, ...f.files, log: quiet });
     const web = JSON.parse(fs.readFileSync(f.files.webFile, "utf8"))["31337"];
@@ -105,7 +126,8 @@ describe("Deploy do programa AFERI (scripts/lib/deploy-aferi-core)", () => {
     // cada papel com a sua pessoa, e quem implantou sem nenhum papel de operação
     const holders: [typeof vault | typeof sale | typeof router, string, string][] = [
       [vault, VAULT_ROLES.MANAGER, f.roles.manager], [vault, VAULT_ROLES.AUDITOR, f.roles.auditor],
-      [sale, VAULT_ROLES.MANAGER, f.roles.manager], [sale, ROLES.PAUSER, f.safe.address], [router, OPERATOR, f.roles.operator],
+      [sale, VAULT_ROLES.MANAGER, f.roles.manager], [router, OPERATOR, f.roles.operator],
+      [sale, ROLES.PAUSER, f.roles.manager], [sale, ROLES.PAUSER, f.roles.auditor], // quem consegue agir na hora
     ];
     for (const [c, role, who] of holders) {
       expect(await c.hasRole(role, who)).to.equal(true);
@@ -129,8 +151,67 @@ describe("Deploy do programa AFERI (scripts/lib/deploy-aferi-core)", () => {
     await expect(sale.connect(f.manager).openRound()).to.emit(sale, "RoundOpened").withArgs(0n, 0n, USDT("1.05"), AFERI(1_000_000), AFERI(666_700), closesAt);
   });
 
+  it("a receita das usinas só entra pelo repasse, inclusive na usina publicada depois do programa", async () => {
+    const f = await setup();
+    const record = await deployAferi(hre, { config: loadAferiConfig("mainnet", 18), roles: f.roles, ...f.files, log: quiet });
+    await publishPlants(f.dir, [...TWO, plant("ufv-tres", "TRES")]);
+    for (const slug of ["ufv-um", "ufv-dois", "ufv-tres"]) {
+      const plant = await plantToken(f.files, slug);
+      expect(await plant.hasRole(ROLES.DISTRIBUTOR, record.aferi!.router.address), slug).to.equal(true);
+      expect(await plant.hasRole(ROLES.DISTRIBUTOR, f.deployer.address), slug).to.equal(false); // senão a taxa e o bônus seriam pulados
+    }
+  });
+
+  it("o script de receita usa o repasse, e pede a receita bruta", async () => {
+    const f = await setup();
+    await deployAferi(hre, { config: loadAferiConfig("mainnet", 18), roles: f.roles, ...f.files, log: quiet });
+    const a = await loadAddresses(hre, f.files);
+    expect((await loadAddresses(hre, { recordFile: path.join(f.dir, "vazio.json"), webFile: f.files.webFile })).router).to.equal(a.router);
+    const usdt = await ethers.getContractAt("MockUSDT", a.paymentToken);
+    const registry = await ethers.getContractAt("IdentityRegistry", a.identityRegistry);
+    const buyer = f.founder; // já tem cadastro
+    expect(await registry.isVerified(buyer.address)).to.equal(true);
+    const offering = await ethers.getContractAt("UFVOffering", a.plants["ufv-um"].offering);
+    await usdt.mint(buyer.address, USDT(1_000_000));
+    await usdt.connect(buyer).approve(a.plants["ufv-um"].offering, ethers.MaxUint256);
+    await offering.connect(buyer).commit(100n);
+    await time.increaseTo((await offering.withdrawalsCloseAt()) + 1n);
+    await offering.finalize();
+    await offering.settle(10n);
+    await usdt.mint(f.operator.address, USDT(1_000));
+
+    const run = (o: { gross?: string; signer?: typeof f.operator }) =>
+      distributeRevenue(hre, a, { plant: "ufv-um", amount: "700", period: "2027-03", signer: f.operator, log: quiet, ...o });
+    await expect(run({})).to.be.rejectedWith("GROSS");
+    await expect(run({ gross: "1000", signer: f.deployer })).to.be.rejectedWith("OPERATOR_ROLE");
+    const before = await usdt.balanceOf(f.treasury.address);
+    await run({ gross: "1000" });
+    expect(await (await plantToken(f.files, "ufv-um")).claimable(buyer.address)).to.equal(USDT(700));
+    expect((await usdt.balanceOf(f.treasury.address)) - before).to.equal(USDT(80)); // 8 % do bruto; ainda não há pioneiros
+    await expect(run({ gross: "1000" })).to.be.rejectedWith("já recebeu");
+  });
+
+  it("rodar de novo com regras diferentes das publicadas para, em vez de fingir que mudou", async () => {
+    const f = await setup();
+    const config = loadAferiConfig("mainnet", 18);
+    const first = await deployAferi(hre, { config, roles: f.roles, ...f.files, log: quiet });
+    const nonce = await ethers.provider.getTransactionCount(f.deployer.address);
+    const changed: [string, typeof config, AferiRoles][] = [
+      ["AferiVault", { ...config, vault: { ...config.vault, exitFeeBps: 200n } }, f.roles],
+      ["AferiSale", { ...config, rounds: config.rounds.map((r, i) => (i === 4 ? { ...r, premiumBps: 1_900n } : r)) }, f.roles],
+      ["AferiRevenueRouter", { ...config, router: { ...config.router, pioneerBps: 40n } }, f.roles],
+      ["AferiFounderLock", config, { ...f.roles, founder: f.operator.address }],
+      ["AferiToken", { ...config, maxSupply: AFERI(9_000_000) }, f.roles],
+    ];
+    for (const [name, c, roles] of changed) {
+      await expect(deployAferi(hre, { config: c, roles, ...f.files, log: quiet }), name).to.be.rejectedWith(`${name} já foi publicado com outras regras`);
+    }
+    expect(await ethers.provider.getTransactionCount(f.deployer.address)).to.equal(nonce); // nenhuma transação saiu
+    expect((await deployAferi(hre, { config, roles: f.roles, ...f.files, log: quiet })).aferi).to.deep.equal(first.aferi);
+  });
+
   it("precisa das usinas já publicadas na mesma rede", async () => {
-    const f = await loadFixture(plantsOnly);
+    const f = await setup();
     const config = loadAferiConfig("mainnet", 18);
     await expect(deployAferi(hre, { config, roles: f.roles, recordFile: path.join(f.dir, "vazio.json"), webFile: null, log: quiet })).to.be.rejectedWith("rode antes o deploy das usinas");
   });
@@ -157,13 +238,24 @@ describe("Trava da rede principal", () => {
     expect(() => checkMainnetProgram({ config: short({ minRoundInterval: 119n * DAY }), roles, deployer, legal })).to.throw("120 dias");
     expect(() => checkMainnetProgram({ config: short({ maxRoundDuration: 181n * DAY }), roles, deployer, legal })).to.throw("180 dias");
     expect(() => checkMainnetProgram({ config: { ...config, vault: { ...config.vault, approvalDelay: DAY } }, roles, deployer, legal })).to.throw("48 horas");
-    expect(() => checkMainnetProgram({ config: { ...config, vault: { ...config.vault, performancePeriod: 179n * DAY } }, roles, deployer, legal })).to.throw("a cada 180 dias");
+    expect(() => checkMainnetProgram({ config: { ...config, vault: { ...config.vault, performancePeriod: 364n * DAY } }, roles, deployer, legal })).to.throw("uma vez por ano");
   });
 
   it("não aceita meta menor que 2/3 nem entrega antes de a rodada fechar", () => {
     const sale = (change: Partial<typeof config.sale>) => ({ ...config, sale: { ...config.sale, ...change } });
     expect(() => checkMainnetProgram({ config: sale({ minTargetBps: 6_666n }), roles, deployer, legal })).to.throw("2/3");
     expect(() => checkMainnetProgram({ config: sale({ deliverOnTarget: true }), roles, deployer, legal })).to.throw("antes de a rodada fechar");
+  });
+
+  it("o administrador é um timelock de 48 horas, nunca a conta que publica nem uma carteira comum", async () => {
+    expect(() => checkMainnetProgram({ config, roles: { ...roles, admin: deployer }, deployer, legal })).to.throw("a conta que publica");
+    const [safe] = await ethers.getSigners();
+    const timelock = async (delay: bigint) => (await ethers.deployContract("TimelockController", [delay, [safe.address], [safe.address], ethers.ZeroAddress])).getAddress();
+    await checkAdminTimelock(hre, await timelock(2n * DAY));
+    const usdt = await ethers.deployContract("MockUSDT", [safe.address]);
+    for (const bad of [safe.address, await usdt.getAddress(), await timelock(2n * DAY - 1n)]) {
+      await expect(checkAdminTimelock(hre, bad), bad).to.be.rejectedWith("48 horas");
+    }
   });
 
   it("o auditor é independente: não acumula com nenhum outro papel", () => {

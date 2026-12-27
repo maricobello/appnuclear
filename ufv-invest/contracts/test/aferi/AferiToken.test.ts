@@ -1,7 +1,7 @@
 import { expect } from "chai";
 import { ethers } from "hardhat";
 import { loadFixture, time } from "@nomicfoundation/hardhat-network-helpers";
-import { DAY, USDT } from "../helpers";
+import { DAY, USDT, now } from "../helpers";
 import { AFERI, SEED_HOLDER, tokenFixture } from "./helpers";
 
 describe("AferiToken", () => {
@@ -35,7 +35,7 @@ describe("AferiToken", () => {
       await token.connect(vault).mintSeed(AFERI(100));
       expect(await token.balanceOf(SEED_HOLDER)).to.equal(AFERI(100));
       await expect(token.connect(vault).mintSeed(1n)).to.be.revertedWithCustomError(token, "AlreadySeeded");
-      await expect(token.connect(admin).recover(SEED_HOLDER, bob.address)).to.be.revertedWithCustomError(token, "InvalidRecovery");
+      await expect(token.connect(admin).announceRecovery(SEED_HOLDER, bob.address)).to.be.revertedWithCustomError(token, "InvalidRecovery");
       await token.connect(sale).mint(alice.address, AFERI(1), false);
       await expect(token.connect(vault).mintSeed(1n)).to.be.revertedWithCustomError(token, "AlreadySeeded");
     });
@@ -43,7 +43,7 @@ describe("AferiToken", () => {
     it("a trava do fundador recebe, libera para carteira verificada e não pode ser furada pelo administrador", async () => {
       const { token, admin, vault, founderLock, bob, outsider } = await loadFixture(tokenFixture);
       await token.connect(vault).mintPerformance(AFERI(5));
-      await expect(token.connect(admin).recover(founderLock.address, bob.address)).to.be.revertedWithCustomError(token, "InvalidRecovery");
+      await expect(token.connect(admin).announceRecovery(founderLock.address, bob.address)).to.be.revertedWithCustomError(token, "InvalidRecovery");
       await expect(token.connect(founderLock).transfer(outsider.address, 1n)).to.be.revertedWithCustomError(token, "NotVerified").withArgs(outsider.address);
       await token.connect(founderLock).transfer(bob.address, AFERI(2));
       expect(await token.balanceOf(bob.address)).to.equal(AFERI(2));
@@ -254,14 +254,21 @@ describe("AferiToken", () => {
 
   describe("carteira perdida e tokens enviados por engano", () => {
     it("o administrador move saldo, pontos e bônus pendente para a carteira nova verificada", async () => {
-      const { token, usdt, admin, sale, payer, alice, bob, carol } = await loadFixture(tokenFixture);
+      const { token, usdt, admin, sale, payer, alice, bob, carol, registry, compliance } = await loadFixture(tokenFixture);
       await token.connect(sale).mint(alice.address, AFERI(100), true);
       await token.connect(sale).mint(bob.address, AFERI(100), true);
       await token.connect(payer).distributeBonus(USDT(200));
       await token.connect(alice).claimBonus();
       await token.connect(payer).distributeBonus(USDT(100));
 
-      await expect(token.connect(admin).recover(alice.address, carol.address))
+      const readyAt = (await now()) + 1n + 7n * DAY;
+      await time.setNextBlockTimestamp(readyAt - 7n * DAY);
+      await expect(token.connect(admin).announceRecovery(alice.address, carol.address))
+        .to.emit(token, "RecoveryAnnounced")
+        .withArgs(alice.address, carol.address, readyAt, admin.address);
+      await registry.connect(compliance).removeInvestor(alice.address);
+      await time.increaseTo(readyAt);
+      await expect(token.connect(admin).recover(alice.address))
         .to.emit(token, "WalletRecovered")
         .withArgs(alice.address, carol.address, AFERI(100), AFERI(100), USDT(50), admin.address);
       expect(await token.balanceOf(alice.address)).to.equal(0);
@@ -276,18 +283,51 @@ describe("AferiToken", () => {
       expect(await token.bonusOf(carol.address)).to.equal(USDT(50));
     });
 
-    it("funciona com a carteira perdida sem cadastro, e recusa destinos inválidos", async () => {
+    it("precisa de duas chaves e de tempo: aviso de 7 dias e a carteira perdida fora do cadastro", async () => {
+      const { token, admin, sale, alice, bob, registry, compliance } = await loadFixture(tokenFixture);
+      await token.connect(sale).mint(alice.address, AFERI(100), true);
+      await expect(token.connect(admin).recover(alice.address)).to.be.revertedWithCustomError(token, "RecoveryNotReady").withArgs(0n);
+      await token.connect(admin).announceRecovery(alice.address, bob.address);
+      const readyAt = (await now()) + 7n * DAY;
+      await time.setNextBlockTimestamp(readyAt - 1n);
+      await expect(token.connect(admin).recover(alice.address)).to.be.revertedWithCustomError(token, "RecoveryNotReady").withArgs(readyAt);
+      // o administrador sozinho não basta: quem cuida do cadastro precisa ter tirado a carteira
+      await expect(token.connect(admin).recover(alice.address)).to.be.revertedWithCustomError(token, "StillVerified").withArgs(alice.address);
+      await registry.connect(compliance).removeInvestor(alice.address);
+      await token.connect(admin).recover(alice.address);
+      expect(await token.balanceOf(bob.address)).to.equal(AFERI(100));
+      await expect(token.connect(admin).recover(alice.address)).to.be.revertedWithCustomError(token, "RecoveryNotReady").withArgs(0n);
+    });
+
+    it("aviso velho não vale, e anunciar de novo recomeça o prazo", async () => {
+      const { token, admin, sale, alice, bob, carol, registry, compliance } = await loadFixture(tokenFixture);
+      await token.connect(sale).mint(alice.address, AFERI(100), true);
+      await registry.connect(compliance).removeInvestor(alice.address);
+      await token.connect(admin).announceRecovery(alice.address, bob.address);
+      const expiresAt = (await now()) + 37n * DAY;
+      await time.setNextBlockTimestamp(expiresAt + 1n);
+      await expect(token.connect(admin).recover(alice.address)).to.be.revertedWithCustomError(token, "RecoveryExpired").withArgs(expiresAt);
+      await token.connect(admin).announceRecovery(alice.address, carol.address);
+      await expect(token.connect(admin).recover(alice.address)).to.be.revertedWithCustomError(token, "RecoveryNotReady");
+      await time.increase(37n * DAY - 10n);
+      await token.connect(admin).recover(alice.address);
+      expect(await token.balanceOf(carol.address)).to.equal(AFERI(100));
+    });
+
+    it("só o administrador anuncia e recupera, para destino válido e com algo a recuperar", async () => {
       const { token, admin, sale, alice, bob, outsider, registry, compliance } = await loadFixture(tokenFixture);
       await token.connect(sale).mint(alice.address, AFERI(100), true);
       await registry.connect(compliance).removeInvestor(alice.address);
-      await expect(token.connect(alice).recover(alice.address, bob.address)).to.be.revertedWithCustomError(token, "AccessControlUnauthorizedAccount");
-      await expect(token.connect(admin).recover(alice.address, outsider.address)).to.be.revertedWithCustomError(token, "NotVerified");
-      await expect(token.connect(admin).recover(alice.address, alice.address)).to.be.revertedWithCustomError(token, "InvalidRecovery");
-      await expect(token.connect(admin).recover(ethers.ZeroAddress, bob.address)).to.be.revertedWithCustomError(token, "ZeroAddress");
-      await expect(token.connect(admin).recover(alice.address, ethers.ZeroAddress)).to.be.revertedWithCustomError(token, "ZeroAddress");
-      await expect(token.connect(admin).recover(outsider.address, bob.address)).to.be.revertedWithCustomError(token, "NothingToRecover");
-      await token.connect(admin).recover(alice.address, bob.address);
-      expect(await token.balanceOf(bob.address)).to.equal(AFERI(100));
+      await expect(token.connect(alice).announceRecovery(alice.address, bob.address)).to.be.revertedWithCustomError(token, "AccessControlUnauthorizedAccount");
+      await expect(token.connect(admin).announceRecovery(alice.address, alice.address)).to.be.revertedWithCustomError(token, "InvalidRecovery");
+      await expect(token.connect(admin).announceRecovery(ethers.ZeroAddress, bob.address)).to.be.revertedWithCustomError(token, "ZeroAddress");
+      await expect(token.connect(admin).announceRecovery(alice.address, ethers.ZeroAddress)).to.be.revertedWithCustomError(token, "ZeroAddress");
+      await token.connect(admin).announceRecovery(alice.address, outsider.address);
+      await token.connect(admin).announceRecovery(outsider.address, bob.address);
+      await time.increase(7n * DAY);
+      await expect(token.connect(alice).recover(alice.address)).to.be.revertedWithCustomError(token, "AccessControlUnauthorizedAccount");
+      await expect(token.connect(admin).recover(alice.address)).to.be.revertedWithCustomError(token, "NotVerified").withArgs(outsider.address);
+      await expect(token.connect(admin).recover(outsider.address)).to.be.revertedWithCustomError(token, "NothingToRecover");
     });
 
     it("devolve tokens enviados por engano sem nunca tocar o bônus reservado", async () => {

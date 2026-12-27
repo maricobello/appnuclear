@@ -12,13 +12,13 @@ const DAY = 86_400n;
 const COUNTRY_BR = 76;
 const KYC_SECONDS = 36_500n * DAY;
 
-/** Quem faz o quê. Na rede principal, `admin` é a Safe e `auditor` é um terceiro independente. */
+/** Quem faz o quê. Na rede principal, `admin` é o timelock da Safe e `auditor`, um terceiro independente. */
 export interface AferiRoles {
-  /** aprova ofertas, distribui papéis e pausa a venda */
+  /** aprova ofertas e distribui papéis */
   admin: string;
-  /** abre rodadas e compra cotas de ofertas aprovadas */
+  /** abre rodadas, compra cotas de ofertas aprovadas e pausa a venda */
   manager: string;
-  /** reduz o valor de uma usina, com relatório, e pausa o resgate numa emergência */
+  /** reduz o valor de uma usina, com relatório, e pausa a venda ou o resgate numa emergência */
   auditor: string;
   /** repassa a receita das usinas */
   operator: string;
@@ -52,10 +52,31 @@ export function checkMainnetProgram(o: { config: AferiConfig; roles: AferiRoles;
   if (c.sale.minRoundInterval < 120n * DAY) fail("entre uma rodada e outra precisa haver pelo menos 120 dias");
   if (c.sale.minTargetBps < 6_667n) fail("a meta mínima de uma rodada precisa ser de pelo menos 2/3");
   if (c.sale.deliverOnTarget) fail("nada pode ser entregue antes de a rodada fechar (deliverOnTarget é só da rede de teste)");
-  if (c.vault.performancePeriod < 180n * DAY) fail("a taxa de desempenho pode ser apurada no máximo a cada 180 dias");
+  if (c.vault.performancePeriod < 365n * DAY) fail("a taxa de desempenho pode ser apurada no máximo uma vez por ano");
   if (c.vault.approvalDelay < 2n * DAY) fail("a aprovação de ofertas precisa ficar à vista por pelo menos 48 horas");
+  if (getAddress(roles.admin) === getAddress(o.deployer)) fail("o administrador não pode ser a conta que publica");
   const others = [o.deployer, roles.admin, roles.manager, roles.operator, roles.treasury, roles.founder].map((a) => getAddress(a));
   if (others.includes(getAddress(roles.auditor))) fail("o auditor precisa ser independente: não pode acumular outro papel");
+}
+
+/**
+ * Na rede principal o administrador é um `TimelockController` (OpenZeppelin) com a Safe por trás: tudo o
+ * que ele faz fica 48 horas à vista antes de valer. Pausar não passa por ele: é do gestor e do auditor.
+ */
+export async function checkAdminTimelock({ ethers }: HardhatRuntimeEnvironment, admin: string) {
+  const timelock = new ethers.Contract(admin, ["function getMinDelay() view returns (uint256)"], ethers.provider);
+  const delay: bigint = await timelock.getMinDelay().catch(() => 0n);
+  if (delay < 2n * DAY) throw new Error(`mainnet: o administrador ${admin} precisa ser um TimelockController com atraso de pelo menos 48 horas e a Safe por trás`);
+}
+
+/** Argumentos de construtor em texto, sem o que muda a cada execução (`skip`: posições ou campos). */
+function rulesOf(args: unknown, skip: string[]): string {
+  const clean = (v: unknown): unknown => {
+    if (typeof v !== "object" || v === null) return String(v);
+    const entries = Object.entries(v).filter(([k]) => !skip.includes(k)).map(([k, x]) => [k, clean(x)] as const);
+    return entries.sort(([a], [b]) => (a < b ? -1 : 1));
+  };
+  return JSON.stringify(clean(args));
 }
 
 export interface AferiDeployOptions {
@@ -81,25 +102,30 @@ export async function deployAferi(hre: HardhatRuntimeEnvironment, opts: AferiDep
   const [deployer] = await ethers.getSigners();
   if (!deployer) throw new Error("nenhuma conta para deploy: defina DEPLOYER_PRIVATE_KEY no .env");
   const chainId = Number((await ethers.provider.getNetwork()).chainId);
-  if (chainId === 56) checkMainnetProgram({ config: c, roles, deployer: deployer.address, legal: opts.legal });
+  if (chainId === 56) {
+    checkMainnetProgram({ config: c, roles, deployer: deployer.address, legal: opts.legal });
+    await checkAdminTimelock(hre, roles.admin);
+  }
 
   const recordFile = opts.recordFile ?? recordPath(chainId);
   const record = readRecord(recordFile);
   if (!record?.identityRegistry || !record.paymentToken) throw new Error(`sem registro de identidade e moeda nesta rede (chainId ${chainId}): rode antes o deploy das usinas`);
-  const { save, hasCode, wait, deploy, grant, handOff, isOurs, warnPendingTransfers } = createDeployer(hre, {
+  const { save, hasCode, wait, deploy, grant, revoke, handOff, isOurs, warnPendingTransfers } = createDeployer(hre, {
     deployer: deployer.address, admin: roles.admin, record, recordFile, confirmations: opts.confirmations ?? 1, log,
   });
   const [registryAddress, usdt] = [record.identityRegistry.address, record.paymentToken.address];
 
   log("Programa AFERI");
   const parts: Partial<AferiRecord> = record.aferi ?? {};
-  const ensure = async (key: Exclude<keyof AferiRecord, "legal">, name: string, args: () => unknown[] | Promise<unknown[]>): Promise<BaseContract> => {
+  const ensure = async (key: Exclude<keyof AferiRecord, "legal">, name: string, args: unknown[], skip: string[] = []): Promise<BaseContract> => {
     const known = parts[key];
     if (known && (await hasCode(known.address))) {
+      // as regras ficam gravadas no contrato: seguir com outras seria prometer o que não vale
+      if (rulesOf(known.args, skip) !== rulesOf(args, skip)) throw new Error(`${name} já foi publicado com outras regras (${known.address}): elas não mudam. Volte a configuração ao que foi publicado`);
       log(`  = ${name} reaproveitado ${known.address}`);
       return ethers.getContractAt(name, known.address);
     }
-    const d = await deploy(name, await args());
+    const d = await deploy(name, args);
     parts[key] = d.rec;
     record.aferi = parts as AferiRecord;
     save();
@@ -108,17 +134,17 @@ export async function deployAferi(hre: HardhatRuntimeEnvironment, opts: AferiDep
 
   // o prazo do bônus pioneiro conta do lançamento
   const launch = async () => BigInt((await ethers.provider.getBlock("latest"))!.timestamp);
-  const token = await ensure("token", "AferiToken", () => [c.maxSupply, registryAddress, usdt, deployer.address]);
+  const token = await ensure("token", "AferiToken", [c.maxSupply, registryAddress, usdt, deployer.address], ["3"]);
   const tokenAddress = await token.getAddress();
-  const vault = await ensure("vault", "AferiVault", () => [{ token: tokenAddress, usdt, registry: registryAddress, admin: deployer.address, yearLength: c.year, ...c.vault }]);
+  const vault = await ensure("vault", "AferiVault", [{ token: tokenAddress, usdt, registry: registryAddress, admin: deployer.address, yearLength: c.year, ...c.vault }], ["admin"]);
   const vaultAddress = await vault.getAddress();
-  const lock = await ensure("founderLock", "AferiFounderLock", () => [tokenAddress, roles.founder, c.founder.cliffYears * c.year, c.founder.batchYears * c.year]);
+  const lock = await ensure("founderLock", "AferiFounderLock", [tokenAddress, roles.founder, c.founder.cliffYears * c.year, c.founder.batchYears * c.year]);
   const lockAddress = await lock.getAddress();
-  const sale = await ensure("sale", "AferiSale", () => [{ token: tokenAddress, vault: vaultAddress, usdt, registry: registryAddress, treasury: roles.treasury, admin: deployer.address, ...c.sale }, c.rounds]);
+  const sale = await ensure("sale", "AferiSale", [{ token: tokenAddress, vault: vaultAddress, usdt, registry: registryAddress, treasury: roles.treasury, admin: deployer.address, ...c.sale }, c.rounds], ["admin"]);
   const saleAddress = await sale.getAddress();
-  const router = await ensure("router", "AferiRevenueRouter", async () => [
+  const router = await ensure("router", "AferiRevenueRouter", [
     tokenAddress, usdt, roles.treasury, c.router.feeBps, c.router.pioneerBps, (await launch()) + c.router.pioneerYears * c.year, deployer.address,
-  ]);
+  ], ["5", "6"]);
   const routerAddress = await router.getAddress();
   if (opts.legal) record.aferi!.legal = opts.legal;
   save();
@@ -134,13 +160,17 @@ export async function deployAferi(hre: HardhatRuntimeEnvironment, opts: AferiDep
   }
   if (await isOurs(sale)) {
     await grant(sale, "Venda", "MANAGER_ROLE", roles.manager);
-    await grant(sale, "Venda", "PAUSER_ROLE", roles.admin);
+    for (const who of [roles.manager, roles.auditor]) await grant(sale, "Venda", "PAUSER_ROLE", who);
   }
   if (await isOurs(router)) await grant(router, "Repasse", "OPERATOR_ROLE", roles.operator);
   for (const [slug, p] of Object.entries(record.plants)) {
     const plant = await ethers.getContractAt("UFVPlantToken", p.token.address);
-    if (await isOurs(plant)) await grant(plant, slug, "DISTRIBUTOR_ROLE", routerAddress);
-    else log(`  ⚠ ${slug}: a Safe precisa dar DISTRIBUTOR_ROLE ao repasse ${routerAddress}`);
+    // quem distribuía direto deixa de poder: por fora do repasse, a taxa e o bônus dos pioneiros seriam pulados
+    const direct = [...new Set([record.distributor, record.admin, roles.operator, deployer.address])].map((a) => getAddress(a));
+    if (await isOurs(plant)) {
+      await grant(plant, slug, "DISTRIBUTOR_ROLE", routerAddress);
+      for (const who of direct) await revoke(plant, slug, "DISTRIBUTOR_ROLE", who);
+    } else log(`  ⚠ ${slug}: a Safe precisa dar DISTRIBUTOR_ROLE ao repasse ${routerAddress} e tirar de ${direct.join(", ")}`);
   }
 
   // o cofre guarda cotas e o fundador recebe tokens: os dois precisam de cadastro

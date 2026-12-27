@@ -274,7 +274,9 @@ em todo mint/transferência de v cotas de A para B (ajuste para a receita passad
 - `recover(perdida, nova)`: move o saldo (a receita até ali fica na carteira perdida) e em seguida
   transfere a correção magnificada de modo que a carteira perdida fique com `acumulado == sacado`
   (histórico preservado) e todo o pendente vá para a nova — a soma das correções não muda, então o
-  invariante continua valendo.
+  invariante continua valendo. Recusa contratos (mais de 23 bytes de código): eles não perdem chave, e sem
+  essa recusa as cotas do cofre AFERI ou de uma oferta sairiam por aqui. Remova a carteira perdida do
+  `IdentityRegistry` antes: isso já impede quem a roubou de transferir.
 - Overflow: `amount·M` reverte acima de 2¹²⁸ unidades por distribuição (≈ 3,4·10²⁰ USDT); correções usam `SafeCast`.
 
 O teste `Revenue.test.ts › invariante` compara, a cada passo de uma sequência aleatória
@@ -360,7 +362,7 @@ parâmetros por variáveis de ambiente (`hardhat run` não aceita argumentos):
 | Comando | Para quê | Papel exigido |
 |---|---|---|
 | `ADDRESSES=0x..,0x.. COUNTRY=76 DAYS=365 npm run admin:kyc -- --network bscTestnet` | aprovar KYC (`REMOVE=true` remove) | COMPLIANCE |
-| `PLANT=ufv-janauba-1 AMOUNT=31234.56 PERIOD=2027-03 npm run admin:distribute -- --network …` | depositar receita do mês (recusa período repetido sem `ALLOW_DUPLICATE_PERIOD=true`) | DISTRIBUTOR |
+| `PLANT=ufv-janauba-1 AMOUNT=31234.56 PERIOD=2027-03 npm run admin:distribute -- --network …` | depositar receita do mês (recusa período repetido sem `ALLOW_DUPLICATE_PERIOD=true`). Com o programa AFERI publicado, some `GROSS=<receita bruta>`: o depósito passa pelo repasse | DISTRIBUTOR, ou OPERATOR no repasse |
 | `PLANT=… NAME=AUDIT-2027-Q1 URI=ipfs://… FILE=./relatorio.pdf npm run admin:document -- --network …` | publicar relatório com SHA-256 do PDF (se a chave local não tiver `DOCUMENT_ROLE`, o script recusa e imprime o hash para a Safe) | DOCUMENT_ROLE (Safe) |
 | `PLANT=… BATCH=100 npm run admin:finalize -- --network …` | finalizar e entregar as cotas em lotes | admin (finalize) |
 | `npm run admin:accept -- --network …` | lote do Transaction Builder para a Safe aceitar o admin | — |

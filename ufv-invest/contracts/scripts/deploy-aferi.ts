@@ -5,10 +5,10 @@
  *   npm run deploy:aferi:testnet    # BSC testnet (97), com o relógio acelerado
  *   npm run deploy:aferi:mainnet    # BSC (56): só com registro ou dispensa na CVM e parecer jurídico
  *
- * Variáveis: ADMIN_ADDRESS (Safe), AFERI_MANAGER_ADDRESS, AFERI_AUDITOR_ADDRESS, DISTRIBUTOR_ADDRESS
- * (quem repassa a receita), TREASURY_ADDRESS, AFERI_FOUNDER_ADDRESS. Na rede principal todas são
- * obrigatórias, mais AFERI_CVM_REFERENCE e AFERI_LEGAL_OPINION_SHA256. Nas outras, o que faltar fica
- * com quem implanta.
+ * Variáveis: ADMIN_ADDRESS (na rede principal, um TimelockController de 48 h ou mais com a Safe por
+ * trás), AFERI_MANAGER_ADDRESS, AFERI_AUDITOR_ADDRESS, DISTRIBUTOR_ADDRESS (quem repassa a receita),
+ * TREASURY_ADDRESS, AFERI_FOUNDER_ADDRESS. Na rede principal todas são obrigatórias, mais
+ * AFERI_CVM_REFERENCE e AFERI_LEGAL_OPINION_SHA256. Nas outras, o que faltar fica com quem implanta.
  */
 import hre from "hardhat";
 import { loadAferiConfig } from "./lib/aferi-config";

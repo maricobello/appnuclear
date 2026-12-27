@@ -370,7 +370,12 @@ contract UFVPlantToken is ERC20, AccessControlDefaultAdminRules, Pausable, Reent
      *      e só deve agir após verificação off-chain da identidade do investidor (processo de
      *      compliance documentado). `newWallet` precisa estar verificada. Ignora pausa e a restrição
      *      de KYC de `lostWallet`. A receita já sacada continua registrada na carteira antiga.
-     *      Recomenda-se remover `lostWallet` do `IdentityRegistry` em seguida.
+     *      Recomenda-se remover `lostWallet` do `IdentityRegistry` antes: isso já impede quem roubou a
+     *      carteira de transferir.
+     *
+     *      Contrato não perde chave, então não pode ser "recuperado": sem essa recusa, as cotas do
+     *      `AferiVault` e as que a oferta guarda sairiam por aqui. Carteira comum com delegação EIP-7702
+     *      tem 23 bytes de código e continua podendo ser recuperada; investidor que usa multisig, não.
      */
     function recover(address lostWallet, address newWallet)
         external
@@ -378,7 +383,7 @@ contract UFVPlantToken is ERC20, AccessControlDefaultAdminRules, Pausable, Reent
         returns (uint256 balance, uint256 pendingRevenue)
     {
         if (lostWallet == address(0) || newWallet == address(0)) revert ZeroAddress();
-        if (lostWallet == newWallet) revert InvalidRecovery();
+        if (lostWallet == newWallet || lostWallet.code.length > 23) revert InvalidRecovery();
         if (!identityRegistry.isVerified(newWallet)) revert NotVerified(newWallet);
 
         balance = balanceOf(lostWallet);

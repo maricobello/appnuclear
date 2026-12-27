@@ -25,10 +25,10 @@ import {PioneerBonus} from "./PioneerBonus.sol";
  *
  * @dev PRESSUPOSTOS DE CONFIANÇA:
  *      - `DEFAULT_ADMIN_ROLE` define venda, cofre e trava UMA única vez, pode `recover` (mover saldo,
- *        pontos e bônus de uma carteira perdida para outra verificada: exigência de valor mobiliário,
- *        mas é um poder de custódia, então o admin precisa ser uma Safe multisig) e devolver tokens
- *        enviados por engano. NÃO emite, não queima, não pausa e não alcança a trava do fundador nem
- *        a semente.
+ *        pontos e bônus de uma carteira perdida para outra verificada, exigência de valor mobiliário) e
+ *        devolver tokens enviados por engano. Recuperar é poder de custódia, por isso precisa de duas
+ *        chaves e de tempo: aviso público 7 dias antes, e a carteira perdida já fora do cadastro, que é
+ *        de outro papel. NÃO emite, não queima, não pausa e não alcança a trava do fundador nem a semente.
  *      - Quem controla o `COMPLIANCE_ROLE` do `IdentityRegistry` decide quem transfere e saca bônus.
  *      - Emissão pela venda não exige cadastro vigente: ele foi conferido na compra, e a liquidação
  *        não pode travar porque o cadastro venceu no meio do caminho.
@@ -41,6 +41,10 @@ contract AferiToken is ERC20, AccessControlDefaultAdminRules, PioneerBonus {
     uint48 public constant ADMIN_TRANSFER_DELAY = 2 days;
     /// @notice Endereço sem dono que guarda a semente do cofre. Ninguém move nem resgata esses tokens.
     address public constant SEED_HOLDER = 0x000000000000000000000000000000000000dEaD;
+    /// @notice Tempo entre anunciar e fazer uma recuperação de carteira…
+    uint256 public constant RECOVERY_DELAY = 7 days;
+    /// @notice …e prazo para fazê-la depois disso. Aviso velho não vale: é preciso anunciar de novo.
+    uint256 public constant RECOVERY_WINDOW = 30 days;
 
     /// @notice Máximo de tokens que podem ser emitidos em toda a vida do programa.
     uint256 public immutable maxSupply;
@@ -56,7 +60,18 @@ contract AferiToken is ERC20, AccessControlDefaultAdminRules, PioneerBonus {
     /// @notice Trava que recebe os tokens da taxa de desempenho.
     address public founderLock;
 
+    struct Recovery {
+        address newWallet;
+        uint64 readyAt;
+    }
+
+    /// @notice Recuperações anunciadas e ainda não feitas.
+    mapping(address lostWallet => Recovery) public recoveries;
+
     event ProgramSet(address indexed sale, address indexed vault, address indexed founderLock);
+    event RecoveryAnnounced(
+        address indexed lostWallet, address indexed newWallet, uint256 readyAt, address indexed operator
+    );
     event WalletRecovered(
         address indexed lostWallet,
         address indexed newWallet,
@@ -76,6 +91,9 @@ contract AferiToken is ERC20, AccessControlDefaultAdminRules, PioneerBonus {
     error MaxSupplyExceeded(uint256 requested, uint256 maxSupply);
     error NotVerified(address account);
     error InvalidRecovery();
+    error RecoveryNotReady(uint256 readyAt);
+    error RecoveryExpired(uint256 expiredAt);
+    error StillVerified(address account);
     error NothingToRecover();
     error InsufficientSurplus(uint256 requested, uint256 available);
 
@@ -145,16 +163,32 @@ contract AferiToken is ERC20, AccessControlDefaultAdminRules, PioneerBonus {
     // ─── Administração ──────────────────────────────────────────────────────────────────────
 
     /**
-     * @notice Passa saldo, pontos e bônus pendente de uma carteira perdida para `newWallet`.
-     * @dev PODER DE CUSTÓDIA: só depois de conferir a identidade do investidor fora da rede. Não
-     *      alcança a trava do fundador nem a semente. Remova `lostWallet` do cadastro em seguida.
+     * @notice Anuncia que os tokens de `lostWallet` vão passar para `newWallet`. Só depois de conferir a
+     *         identidade do investidor fora da rede. Anunciar de novo troca o destino e reinicia o prazo.
      */
-    function recover(address lostWallet, address newWallet) external onlyRole(DEFAULT_ADMIN_ROLE) {
+    function announceRecovery(address lostWallet, address newWallet) external onlyRole(DEFAULT_ADMIN_ROLE) {
         if (lostWallet == address(0) || newWallet == address(0)) revert ZeroAddress();
         if (lostWallet == newWallet || lostWallet == founderLock || lostWallet == SEED_HOLDER) {
             revert InvalidRecovery();
         }
+        uint256 readyAt = block.timestamp + RECOVERY_DELAY;
+        recoveries[lostWallet] = Recovery({newWallet: newWallet, readyAt: uint64(readyAt)});
+        emit RecoveryAnnounced(lostWallet, newWallet, readyAt, msg.sender);
+    }
+
+    /**
+     * @notice Passa saldo, pontos e bônus pendente de uma carteira perdida para a carteira anunciada.
+     * @dev Exige que `lostWallet` já tenha saído do cadastro, por quem cuida dele. É uma segunda chave
+     *      contra abuso do administrador, e impede quem roubou a carteira de transferir enquanto o prazo
+     *      corre. Quem ainda controla a carteira tem esse prazo para reclamar e voltar ao cadastro.
+     */
+    function recover(address lostWallet) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        (address newWallet, uint256 readyAt) = (recoveries[lostWallet].newWallet, recoveries[lostWallet].readyAt);
+        if (readyAt == 0 || block.timestamp < readyAt) revert RecoveryNotReady(readyAt);
+        if (block.timestamp > readyAt + RECOVERY_WINDOW) revert RecoveryExpired(readyAt + RECOVERY_WINDOW);
+        if (identityRegistry.isVerified(lostWallet)) revert StillVerified(lostWallet);
         _requireVerified(newWallet);
+        delete recoveries[lostWallet];
 
         uint256 balance = balanceOf(lostWallet);
         if (balance == 0 && bonusOf(lostWallet) == 0) revert NothingToRecover();

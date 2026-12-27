@@ -102,6 +102,7 @@ describe("páginas", () => {
       [/^Cadastro de teste de 40 carteiras$/, /^Test registration of 40 wallets$/],
       [/^Reserva inicial do cofre da Aferi: 1\.000 tUSDT$/, /^Initial reserve of the Aferi vault: 1,000 tUSDT$/],
       [new RegExp(`^${usina} aprovada para o cofre da Aferi$`), new RegExp(`^${usina} approved for the Aferi vault$`)],
+      [/^Permissão de distribuição de rendimentos em Cotas da U.+ retirada de operador da rede$/, /^Permission for income distribution on U.+ shares removed from network operator$/],
       [/^Resgate do AFERI aberto$/, /^AFERI redemptions opened$/],
       [/^Rodada 1 do AFERI aberta: 1\.000\.000 AFERI a 1,05 tUSDT cada$/, /^AFERI round 1 opened: 1,000,000 AFERI at 1\.05 tUSDT each$/],
       [/^Compra de 20\.000 AFERI por 21\.000 tUSDT$/, /^Purchase of 20,000 AFERI for 21,000 tUSDT$/],
@@ -114,6 +115,24 @@ describe("páginas", () => {
     for (const [emPt, emEn] of esperadas) {
       expect(frases.pt.some((f) => emPt.test(f)), String(emPt)).toBe(true);
       expect(frases.en.some((f) => emEn.test(f)), String(emEn)).toBe(true);
+    }
+  });
+
+  it("o que quase nunca acontece no programa também tem frase, nos dois idiomas", () => {
+    const { token, vault, sale } = REDE.implantacao.aferi;
+    const [perdida, nova, tesouraria] = [contaDeRotulo("investidor simulado 1"), contaDeRotulo("investidor simulado 2"), contaDeRotulo("tesouraria da Aferi")];
+    const acoes: [Address, string, string, unknown[], string, string][] = [
+      [token, "aferi/AferiToken", "announceRecovery", [perdida, nova], "Aviso: em 7 dias, os tokens de investidor simulado 1 poderão ir para investidor simulado 2", "Notice: in 7 days, the tokens of simulated investor 1 may move to simulated investor 2"],
+      [token, "aferi/AferiToken", "recover", [perdida], "Tokens da carteira perdida investidor simulado 1 levados para a nova", "Tokens of the lost wallet simulated investor 1 moved to the new one"],
+      [vault, "aferi/AferiVault", "releaseIdleCapital", [], "Dinheiro parado no cofre da Aferi liberado para resgates", "Idle money in the Aferi vault released for redemptions"],
+      [sale, "aferi/AferiSale", "withdrawPremium", [tesouraria], "Ágio que a venda guardava, enviado para tesouraria da Aferi", "Premium the sale was holding, sent to Aferi treasury"],
+    ];
+    const modelo = r.cadeia.registro.bloco(1)!;
+    for (const [para, caminho, functionName, args, pt, en] of acoes) {
+      const input = encodeFunctionData({ abi: artefato(caminho).abi, functionName, args });
+      const bloco = { ...modelo, tx: { ...modelo.tx!, to: para.toLowerCase() as Hex, input }, recibo: { ...modelo.recibo!, logs: [], contrato: null } };
+      expect(new Leitor(REDE, "pt").frase(bloco)).toBe(pt);
+      expect(new Leitor(REDE, "en").frase(bloco)).toBe(en);
     }
   });
 

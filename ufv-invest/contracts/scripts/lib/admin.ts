@@ -13,6 +13,8 @@ export interface Addresses {
   paymentToken: string;
   paymentDecimals: number;
   plants: Record<string, { token: string; offering: string }>;
+  /** repasse do programa AFERI, se ele foi publicado */
+  router?: string;
   pendingAdminTransfers: { contract: string; address: string; newAdmin: string; acceptAfter: number }[];
 }
 
@@ -32,6 +34,7 @@ export async function loadAddresses(
       plants: Object.fromEntries(
         Object.entries(rec.plants).map(([k, p]) => [k, { token: p.token.address, offering: p.offering.address }]),
       ),
+      router: rec.aferi?.router.address,
       pendingAdminTransfers: rec.pendingAdminTransfers ?? [],
     };
   }
@@ -49,6 +52,7 @@ export async function loadAddresses(
         .filter(([, p]) => p.token && p.offering)
         .map(([k, p]) => [k, { token: p.token!, offering: p.offering! }]),
     ),
+    router: n.aferi?.router,
     pendingAdminTransfers: [],
   };
 }
@@ -114,18 +118,26 @@ export async function kycRemove(hre: HardhatRuntimeEnvironment, a: Addresses, ad
 export async function distributeRevenue(
   hre: HardhatRuntimeEnvironment,
   a: Addresses,
-  opts: { plant?: string; amount: string; period: string; allowDuplicate?: boolean; log?: (m: string) => void },
+  opts: { plant?: string; amount: string; gross?: string; period: string; allowDuplicate?: boolean; signer?: Signer; log?: (m: string) => void },
 ) {
   const log = opts.log ?? console.log;
   const p = plantOf(a, opts.plant);
-  const [signer] = await hre.ethers.getSigners();
-  const token = await hre.ethers.getContractAt("UFVPlantToken", p.token);
-  const pay = await hre.ethers.getContractAt("MockUSDT", a.paymentToken); // interface ERC-20
-  const amount = parseUnits(opts.amount, a.paymentDecimals);
+  const signer = opts.signer ?? (await hre.ethers.getSigners())[0];
+  const who = await signer.getAddress();
+  const token = (await hre.ethers.getContractAt("UFVPlantToken", p.token)).connect(signer);
+  const pay = (await hre.ethers.getContractAt("MockUSDT", a.paymentToken)).connect(signer); // interface ERC-20
+  const units = (v: string) => parseUnits(v, a.paymentDecimals);
+  const amount = units(opts.amount);
   const periodRef = toBytes32(opts.period);
 
-  if (!(await token.hasRole(await token.DISTRIBUTOR_ROLE(), signer.address))) {
-    throw new Error(`${signer.address} não tem DISTRIBUTOR_ROLE (se o distribuidor é uma Safe, use o Transaction Builder)`);
+  // com o programa AFERI publicado, a receita passa pelo repasse, que separa a taxa e o bônus dos pioneiros
+  const distributor = await token.DISTRIBUTOR_ROLE();
+  const router = a.router && (await token.hasRole(distributor, a.router))
+    ? (await hre.ethers.getContractAt("AferiRevenueRouter", a.router)).connect(signer)
+    : undefined;
+  if (router && !opts.gross) throw new Error(`a receita de ${opts.plant} passa pelo repasse: informe também GROSS, a receita bruta do período`);
+  if (router ? !(await router.hasRole(await router.OPERATOR_ROLE(), who)) : !(await token.hasRole(distributor, who))) {
+    throw new Error(`${who} não tem ${router ? "OPERATOR_ROLE no repasse" : "DISTRIBUTOR_ROLE"} (se quem distribui é uma Safe, use o Transaction Builder)`);
   }
   const already = await token.revenueByPeriod(periodRef);
   if (already > 0n && !opts.allowDuplicate) {
@@ -133,13 +145,14 @@ export async function distributeRevenue(
       `período "${opts.period}" já recebeu ${formatUnits(already, a.paymentDecimals)}; use ALLOW_DUPLICATE_PERIOD=true se for intencional`,
     );
   }
-  const allowance = await pay.allowance(signer.address, p.token);
-  if (allowance < amount) {
-    const tx = await pay.approve(p.token, amount);
+  const gross = router ? units(opts.gross!) : 0n;
+  const [spender, needed] = router ? [a.router!, amount + (await router.preview(gross)).fee] : [p.token, amount];
+  if ((await pay.allowance(who, spender)) < needed) {
+    const tx = await pay.approve(spender, needed);
     await tx.wait();
-    log(`approve ${opts.amount} (tx ${tx.hash})`);
+    log(`approve ${formatUnits(needed, a.paymentDecimals)} (tx ${tx.hash})`);
   }
-  const tx = await token.distribute(amount, periodRef);
+  const tx = router ? await router.route(p.token, gross, amount, periodRef) : await token.distribute(amount, periodRef);
   await tx.wait();
   log(`distribuído ${opts.amount} em ${opts.plant} período ${opts.period} (tx ${tx.hash})`);
   return tx.hash;

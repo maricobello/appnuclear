@@ -1,5 +1,5 @@
 import { ethers } from "hardhat";
-import { time } from "@nomicfoundation/hardhat-network-helpers";
+import { setBalance, time } from "@nomicfoundation/hardhat-network-helpers";
 import type { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/signers";
 import type { AferiFounderLock, AferiSale, AferiToken, AferiVault, MockUSDT, UFVOffering, UFVPlantToken } from "../../typechain-types";
 import { DAY, ROLES, USDT, deployBase, kyc, now } from "../helpers";
@@ -242,8 +242,18 @@ export async function deployProgram(
     await sale.settle(id);
     return id;
   };
+  /** O cofre só investe depois da primeira venda entregue. Aqui ela é de 1 wei, para não mexer nas contas. */
+  const firstWei = async () => {
+    const asSale = await ethers.getImpersonatedSigner(saleAddress);
+    await setBalance(saleAddress, WAD);
+    await f.usdt.connect(f.admin).mint(saleAddress, 1n);
+    await f.usdt.connect(asSale).approve(vaultAddress, 1n);
+    await vault.connect(asSale).deposit(1n);
+    await token.connect(asSale).mint(f.erin.address, 1n, false);
+  };
   /** Faz o VPT subir com receita de verdade: uma usina entregue que distribui `amount` ao cofre. */
   const earn = async (amount: bigint) => {
+    if ((await vault.capitalUsedAt()) === 0n) await firstWei();
     const p = await deployPlant(f, { symbol: "EARN", price: USDT(1), maxSupply: 10n });
     await vault.connect(f.admin).approveOffering(p.address, p.endTime + 540n * DAY);
     await time.increase(2n * DAY + 1n);
@@ -254,14 +264,17 @@ export async function deployProgram(
     await p.offering.connect(f.admin).finalize();
     await p.offering.settle(10n);
     await p.plant.connect(f.distributor).distribute(amount * 2n, ethers.ZeroHash);
+    await vault.collect(p.address); // receita por recolher só conta até o custo da posição
     return p;
   };
-  return { ...f, token, vault, vaultAddress, lock, sale, saleAddress, manager, auditor, founder, donor, buyAndSettle, earn };
+  return { ...f, token, vault, vaultAddress, lock, sale, saleAddress, manager, auditor, founder, donor, buyAndSettle, firstWei, earn };
 }
 export type ProgramFixture = Awaited<ReturnType<typeof deployProgram>>;
+/** Sem taxa de desempenho, para as contas dos testes ficarem redondas (a taxa tem testes próprios). */
+export const NO_FEE = { performanceFeeBps: 0n };
 export async function programFixture() {
-  return deployProgram();
+  return deployProgram({ rules: NO_FEE });
 }
 export async function quickFixture() {
-  return deployProgram({ sale: QUICK_DELIVERY });
+  return deployProgram({ rules: NO_FEE, sale: QUICK_DELIVERY });
 }

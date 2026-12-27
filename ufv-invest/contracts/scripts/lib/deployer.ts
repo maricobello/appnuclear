@@ -15,6 +15,7 @@ export function normalizeAddress(a: string | undefined, label: string): string |
 type AccessControlled = {
   hasRole(r: string, a: string): Promise<boolean>;
   grantRole(r: string, a: string): Promise<ContractTransactionResponse>;
+  revokeRole(r: string, a: string): Promise<ContractTransactionResponse>;
   defaultAdmin(): Promise<string>;
   pendingDefaultAdmin(): Promise<[string, bigint]>;
   beginDefaultAdminTransfer(a: string): Promise<ContractTransactionResponse>;
@@ -59,6 +60,11 @@ export function createDeployer(
     if (await ac.hasRole(ROLE(role), account)) return;
     await wait(ac.grantRole(ROLE(role), account), `${label}: ${role} → ${account}`);
   };
+  const revoke = async (c: BaseContract, label: string, role: string, account: string) => {
+    const ac = c as unknown as AccessControlled;
+    if (!(await ac.hasRole(ROLE(role), account))) return;
+    await wait(ac.revokeRole(ROLE(role), account), `${label}: ${role} retirado de ${account}`);
+  };
   /** Inicia a entrega da administração à Safe (ela aceita depois do atraso de 2 dias). */
   const handOff = async (c: BaseContract, label: string) => {
     if (o.admin === o.deployer || !(await isOurs(c))) return; // nada a entregar, ou já entregue
@@ -80,5 +86,5 @@ export function createDeployer(
         `Até lá o deployer continua admin: guarde a chave com cuidado.`,
     );
   };
-  return { save, hasCode, wait, deploy, grant, handOff, isOurs, warnPendingTransfers };
+  return { save, hasCode, wait, deploy, grant, revoke, handOff, isOurs, warnPendingTransfers };
 }

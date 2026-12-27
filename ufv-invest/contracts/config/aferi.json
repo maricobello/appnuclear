@@ -17,7 +17,7 @@
       "redemptionWindow": "30d",
       "hurdleBps": 750,
       "performanceFeeBps": 2000,
-      "performancePeriod": "180d",
+      "performancePeriod": "365d",
       "performanceCap": "799000"
     },
     "sale": {
@@ -41,7 +41,7 @@
   },
   "testnet": {
     "year": "12d",
-    "vault": { "maxConstruction": "18d", "approvalDelay": "10m", "redemptionWindow": "1d", "performancePeriod": "6d" },
+    "vault": { "maxConstruction": "18d", "approvalDelay": "10m", "redemptionWindow": "1d", "performancePeriod": "12d" },
     "sale": { "withdrawalWindow": "10m", "maxRoundDuration": "6d", "minRoundInterval": "1h", "deliverOnTarget": true }
   }
 }

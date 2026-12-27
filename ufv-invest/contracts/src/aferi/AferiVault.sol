@@ -19,14 +19,17 @@ import {IAferiToken} from "./interfaces/IAferiToken.sol";
  * @notice Guarda USDT e cotas de usinas, e diz quanto vale cada token:
  *
  *             VPT = (USDT + cotas de usinas a custo amortizado + receita creditada e não sacada)
- *                   ÷ tokens em circulação
+ *                   ÷ (tokens em circulação + tokens de desempenho já devidos ao fundador)
  *
  *         O USDT fica em DOIS CAIXAS, e cada um só tem um destino:
  *         - `capital` (o que os compradores pagaram): só compra cotas de usinas, em ofertas aprovadas e
  *           nas mesmas condições de qualquer investidor. Nunca paga quem já estava dentro.
  *         - `energy` (a receita das usinas): paga os resgates e, no que sobra, compra mais usinas.
- *         Não existe função que mande dinheiro de nenhum dos dois para a Aferi, para o gestor ou para
- *         o administrador. Se ninguém novo comprar tokens, nada muda para quem já tem.
+ *         Se passar um ano inteiro sem venda entregue nem compra de usina, o capital que sobrou deixa
+ *         de esperar e passa a pagar resgates (`releaseIdleCapital`).
+ *         O dinheiro dos dois só sai para quem resgata ou para uma oferta aprovada. Quando a oferta é
+ *         concluída, ela paga a tesouraria daquela usina, como com qualquer investidor. Se ninguém
+ *         novo comprar tokens, nada muda para quem já tem.
  *
  *         - VENDA NÃO DILUI: cada token novo entra com o VPT do dia, arredondado a favor do cofre.
  *           Ninguém ganha nem perde porque outra pessoa comprou.
@@ -38,13 +41,15 @@ import {IAferiToken} from "./interfaces/IAferiToken.sol";
  *
  * @dev PRESSUPOSTOS DE CONFIANÇA:
  *      - `DEFAULT_ADMIN_ROLE` (Safe): aprova ofertas, com atraso público; distribui papéis; devolve
- *        o que foi enviado por engano. Aprovar uma oferta falsa seria o jeito de desviar dinheiro: por
- *        isso o atraso, o limite por usina e a conferência de que a usina é emitida por aquela oferta.
+ *        o que foi enviado por engano. Aprovar uma oferta falsa é o jeito de desviar dinheiro: por isso
+ *        o atraso, em que o auditor também pode retirar a aprovação, o limite por usina, a usina fixada
+ *        no dia da aprovação e o teto da receita que ela pode declarar. O limite é por oferta: várias
+ *        ofertas falsas aprovadas juntas levariam o caixa.
  *      - `MANAGER_ROLE`: escolhe quanto comprar em ofertas JÁ aprovadas, dentro dos limites.
  *      - `AUDITOR_ROLE` (terceiro independente): reduz o valor de uma usina, com o hash do relatório.
  *        Nunca coloca valor acima do custo amortizado.
- *      - A administração dos `UFVPlantToken` pode mover cotas (`recover`). Se tirar cotas do cofre, o
- *        VPT mostra a perda na hora.
+ *      - A receita é o que o repasse deposita nas usinas. O contrato não tem como saber se ela veio mesmo
+ *        de energia vendida: isso é trabalho da auditoria das usinas.
  *
  *      ROBUSTEZ DO VPT: o USDT é contado pelos dois caixas, não pelo saldo, e as cotas pelo que o cofre
  *      comprou. Dinheiro ou cotas mandados direto não mexem no preço, e um reembolso pedido por
@@ -62,7 +67,7 @@ contract AferiVault is AccessControlDefaultAdminRules, ReentrancyGuard {
 
     uint48 public constant ADMIN_TRANSFER_DELAY = 2 days;
     /// @notice Limite de usinas em carteira, para o cálculo do VPT ter custo previsível.
-    uint256 public constant MAX_POSITIONS = 40;
+    uint256 public constant MAX_POSITIONS = 100;
     /// @notice Menor semente aceita.
     uint256 public constant MIN_SEED = 100 ether;
     /// @notice Pausa de emergência do resgate: dura no máximo isto…
@@ -133,17 +138,25 @@ contract AferiVault is AccessControlDefaultAdminRules, ReentrancyGuard {
 
     /// @notice USDT vindo de compradores (e da semente) que ainda não virou usina.
     uint256 public capital;
-    /// @notice USDT vindo de usinas que ainda não foi pago nem reinvestido.
+    /// @notice USDT que pode pagar resgates: receita de usinas ainda não paga nem reinvestida, mais o
+    ///         capital que ficou parado um ano.
     uint256 public energy;
     /// @notice Toda a receita de usinas já recolhida, desde o lançamento.
     uint256 public totalEnergyReceived;
-    /// @notice Todo o USDT já pago em resgates. Nunca passa de `totalEnergyReceived`.
+    /// @notice Todo o capital que ficou parado um ano e passou a pagar resgates.
+    uint256 public totalCapitalReleased;
+    /// @notice Todo o USDT já pago em resgates. Nunca passa de `totalEnergyReceived` mais
+    ///         `totalCapitalReleased`.
     uint256 public totalRedeemed;
+    /// @notice Última venda entregue ou compra de usina (0 = nada foi vendido ainda).
+    uint256 public capitalUsedAt;
 
     struct Approval {
         /// quando a compra passa a ser permitida (0 = não aprovada)
         uint64 readyAt;
         uint64 amortizationStart;
+        /// a usina conferida na aprovação é a que vale na compra
+        UFVPlantToken plant;
     }
 
     mapping(UFVOffering offering => Approval) public approvals;
@@ -193,6 +206,7 @@ contract AferiVault is AccessControlDefaultAdminRules, ReentrancyGuard {
     event RefundCollected(address indexed offering, uint256 amount, uint256 toEnergy);
     event AppraisalSet(address indexed offering, uint256 bps, bytes32 reportHash);
     event Redeemed(address indexed account, uint256 tokens, uint256 amount, uint256 fee);
+    event IdleCapitalReleased(uint256 amount);
     event RedemptionsOpened(bytes32 opinionHash);
     event RedemptionsPausedChanged(uint256 until, address indexed operator);
     event PerformanceMinted(uint256 tokens, uint256 assets, uint256 hurdle);
@@ -203,6 +217,8 @@ contract AferiVault is AccessControlDefaultAdminRules, ReentrancyGuard {
     error InvalidRules();
     error SeedTooSmall(uint256 tokens, uint256 minimum);
     error OnlySale();
+    error NothingSoldYet();
+    error CapitalNotIdle(uint256 idleAt);
     error NotAllowed();
     error NotVerified(address account);
     error InvalidOffering();
@@ -280,26 +296,24 @@ contract AferiVault is AccessControlDefaultAdminRules, ReentrancyGuard {
         }
     }
 
-    /// @notice VPT: USDT por 1 AFERI.
+    /// @notice VPT: USDT por 1 AFERI, já descontada a taxa de desempenho devida até agora.
     function sharePrice() external view returns (uint256) {
-        uint256 supply = token.totalSupply();
-        return supply == 0 ? initialSharePrice : Math.mulDiv(totalAssets(), ONE_TOKEN, supply);
+        (uint256 assets, uint256 tokens) = _value();
+        return tokens == 0 ? initialSharePrice : Math.mulDiv(assets, ONE_TOKEN, tokens);
     }
 
     /// @notice Quanto o cofre precisa receber para emitir `tokens` sem diluir ninguém.
-    function costOf(uint256 tokens) public view returns (uint256) {
-        uint256 supply = token.totalSupply();
+    function costOf(uint256 tokens) external view returns (uint256) {
+        (uint256 assets, uint256 supply) = _value();
         return supply == 0
             ? Math.mulDiv(tokens, initialSharePrice, ONE_TOKEN, Math.Rounding.Ceil)
-            : Math.mulDiv(tokens, totalAssets(), supply, Math.Rounding.Ceil);
+            : Math.mulDiv(tokens, assets, supply, Math.Rounding.Ceil);
     }
 
     /// @notice Quantos tokens `amount` de USDT paga pelo VPT de agora.
     function tokensFor(uint256 amount) external view returns (uint256) {
-        uint256 supply = token.totalSupply();
-        return supply == 0
-            ? Math.mulDiv(amount, ONE_TOKEN, initialSharePrice)
-            : Math.mulDiv(amount, supply, totalAssets());
+        (uint256 assets, uint256 supply) = _value();
+        return supply == 0 ? Math.mulDiv(amount, ONE_TOKEN, initialSharePrice) : Math.mulDiv(amount, supply, assets);
     }
 
     // ─── Entrada de dinheiro ────────────────────────────────────────────────────────────────
@@ -320,6 +334,7 @@ contract AferiVault is AccessControlDefaultAdminRules, ReentrancyGuard {
     function deposit(uint256 amount) external nonReentrant {
         if (msg.sender != token.sale()) revert OnlySale();
         if (amount == 0) revert ZeroAmount();
+        capitalUsedAt = block.timestamp;
         _receive(amount);
         emit Deposited(amount);
     }
@@ -343,19 +358,25 @@ contract AferiVault is AccessControlDefaultAdminRules, ReentrancyGuard {
             revert InvalidAmortizationStart(earliest, latest);
         }
         uint256 readyAt = block.timestamp + approvalDelay;
-        approvals[offering] = Approval({readyAt: readyAt.toUint64(), amortizationStart: amortizationStart});
+        approvals[offering] =
+            Approval({readyAt: readyAt.toUint64(), amortizationStart: amortizationStart, plant: plant});
         emit OfferingApproved(address(offering), readyAt, amortizationStart);
     }
 
-    /// @notice Retira a aprovação: impede compras novas. Posições existentes continuam.
-    function revokeOffering(UFVOffering offering) external onlyRole(DEFAULT_ADMIN_ROLE) {
+    /// @notice Retira a aprovação: impede compras novas. Posições existentes continuam. O auditor também
+    ///         pode, para barrar uma aprovação errada antes de o dinheiro sair.
+    function revokeOffering(UFVOffering offering) external {
+        _onlyAuditorOrAdmin();
         if (approvals[offering].readyAt == 0) revert OfferingNotApproved(0);
         delete approvals[offering];
         emit OfferingRevoked(address(offering));
     }
 
-    /// @notice Compra `cotas` de uma oferta aprovada, pelo mesmo preço de qualquer investidor.
+    /// @notice Compra `cotas` de uma oferta aprovada, pelo mesmo preço de qualquer investidor. Só depois da
+    ///         primeira venda entregue: com a semente sozinha investida, qualquer receita mexeria no VPT o
+    ///         bastante para travar a primeira rodada.
     function invest(UFVOffering offering, uint256 cotas) external onlyRole(MANAGER_ROLE) nonReentrant {
+        if (capitalUsedAt == 0) revert NothingSoldYet();
         Approval memory a = approvals[offering];
         if (a.readyAt == 0 || block.timestamp < a.readyAt) revert OfferingNotApproved(a.readyAt);
         if (cotas == 0) revert ZeroAmount();
@@ -374,16 +395,17 @@ contract AferiVault is AccessControlDefaultAdminRules, ReentrancyGuard {
         if (p.cotas == 0) {
             if (_offerings.length == MAX_POSITIONS) revert TooManyPositions();
             _offerings.push(offering);
-            p.plant = UFVPlantToken(address(offering.token()));
+            p.plant = a.plant;
             p.amortizationStart = a.amortizationStart;
             p.appraisalBps = uint16(BPS);
-            _offeringOf[address(p.plant)] = offering;
+            _offeringOf[address(a.plant)] = offering;
         }
         p.cotas = newCotas.toUint128();
         p.cost = newCost.toUint128();
         p.fromEnergy += fromEnergy.toUint128();
         capital -= cost - fromEnergy;
         energy -= fromEnergy;
+        capitalUsedAt = block.timestamp;
 
         // interação, conferindo que a oferta cobrou exatamente o que anuncia
         uint256 balanceBefore = usdt.balanceOf(address(this));
@@ -438,6 +460,24 @@ contract AferiVault is AccessControlDefaultAdminRules, ReentrancyGuard {
         emit AppraisalSet(address(offering), bps, reportHash);
     }
 
+    /**
+     * @notice Um ano sem venda entregue nem compra de usina: o capital que sobrou passa a pagar resgates,
+     *         que se abrem se ainda estavam fechados. Qualquer um pode acionar. É a saída de quem tem
+     *         tokens se a Aferi parar de oferecer usinas.
+     */
+    function releaseIdleCapital() external {
+        if (capitalUsedAt == 0) revert NothingSoldYet();
+        uint256 idleAt = capitalUsedAt + yearLength;
+        if (block.timestamp < idleAt) revert CapitalNotIdle(idleAt);
+        uint256 amount = capital;
+        if (amount == 0) revert ZeroAmount();
+        capital = 0;
+        energy += amount;
+        totalCapitalReleased += amount;
+        if (redemptionsOpenedAt == 0) redemptionsOpenedAt = block.timestamp;
+        emit IdleCapitalReleased(amount);
+    }
+
     // ─── Resgate ────────────────────────────────────────────────────────────────────────────
 
     /// @notice Abre o resgate, de uma vez por todas. Daí em diante só a pausa de emergência o para.
@@ -450,12 +490,11 @@ contract AferiVault is AccessControlDefaultAdminRules, ReentrancyGuard {
     }
 
     /// @notice Devolve `tokens` e recebe o VPT deles menos a taxa de saída, no mínimo `minUsdt`. O
-    ///         pagamento sai só da receita das usinas.
+    ///         pagamento sai só do caixa `energy`.
     function redeem(uint256 tokens, uint256 minUsdt) external nonReentrant returns (uint256 amount) {
         if (!registry.isVerified(msg.sender)) revert NotVerified(msg.sender);
         if (redemptionsOpenedAt == 0) revert RedemptionsClosed();
         if (block.timestamp < redemptionsPausedUntil) revert RedemptionsPaused(redemptionsPausedUntil);
-        uint256 supply = token.totalSupply();
         uint256 fee;
         (amount, fee) = previewRedeem(tokens);
         if (amount == 0) revert ZeroAmount();
@@ -465,15 +504,15 @@ contract AferiVault is AccessControlDefaultAdminRules, ReentrancyGuard {
         // efeitos
         if (block.timestamp >= _windowStart + redemptionWindow) {
             _windowStart = block.timestamp;
-            _windowCap = Math.mulDiv(supply, redemptionCapBps, BPS);
+            _windowCap = Math.mulDiv(token.totalSupply(), redemptionCapBps, BPS);
             _windowUsed = 0;
         }
         uint256 available = _windowCap - _windowUsed;
         if (tokens > available) revert RedemptionCapExceeded(tokens, available);
         _windowUsed += tokens;
-        // o piso do desempenho sai com os tokens e sobe com a taxa que ficou: ela não vira rendimento
-        uint256 hurdle = _accrueHurdle();
-        _hurdleBasis = hurdle - Math.mulDiv(hurdle, tokens, supply) + fee;
+        // o piso do desempenho desce com o que sai, como sobe com o que entra: a taxa de saída não vira
+        // rendimento, e a taxa que o fundador já ganhou continua devida (quem sai pagou a parte dele)
+        _hurdleBasis = Math.saturatingSub(_accrueHurdle(), amount);
         energy -= amount;
         totalRedeemed += amount;
 
@@ -485,19 +524,21 @@ contract AferiVault is AccessControlDefaultAdminRules, ReentrancyGuard {
 
     /// @notice USDT que `redeem(tokens)` paga agora, e a taxa de saída que fica no cofre.
     function previewRedeem(uint256 tokens) public view returns (uint256 amount, uint256 fee) {
-        uint256 supply = token.totalSupply();
+        (uint256 assets, uint256 supply) = _value();
         if (supply == 0) return (0, 0);
-        uint256 gross = Math.mulDiv(tokens, totalAssets(), supply);
+        uint256 gross = Math.mulDiv(tokens, assets, supply);
         fee = Math.mulDiv(gross, exitFeeBps, BPS, Math.Rounding.Ceil);
         amount = gross - fee;
     }
 
-    /// @notice Máximo de tokens que `redeem` aceita agora: o que cabe na janela e na energia em caixa.
+    /// @notice Quantos tokens `redeem` aceita agora: o que cabe na janela e na energia em caixa.
+    /// @dev Usa o VPT sem o desconto da taxa do fundador. Ele só cai com o tempo, enquanto o líquido pode
+    ///      subir um pouco por segundo: assim o que cabe agora ainda cabe quando a transação entrar.
     function redeemableNow() external view returns (uint256) {
         if (redemptionsOpenedAt == 0 || block.timestamp < redemptionsPausedUntil) return 0;
-        uint256 supply = token.totalSupply();
         uint256 assets = totalAssets();
         if (assets == 0) return 0;
+        uint256 supply = token.totalSupply();
         uint256 room = block.timestamp >= _windowStart + redemptionWindow
             ? Math.mulDiv(supply, redemptionCapBps, BPS)
             : _windowCap - _windowUsed;
@@ -531,20 +572,18 @@ contract AferiVault is AccessControlDefaultAdminRules, ReentrancyGuard {
     /**
      * @notice Apura a taxa de desempenho: `performanceFeeBps` do que o patrimônio passou do piso vira
      *         tokens novos na trava do fundador. Qualquer um pode acionar, no máximo uma vez por
-     *         `performancePeriod`. Sem ganho acima do piso, nada é emitido e o piso segue subindo.
+     *         `performancePeriod`. Sem ganho acima do piso, nada é emitido e o piso segue subindo. Não
+     *         muda o VPT, que já desconta esses tokens antes de eles existirem.
      */
     function crystallize() external nonReentrant returns (uint256 minted) {
         uint256 nextAt = lastPerformanceAt + performancePeriod;
         if (block.timestamp < nextAt) revert PerformanceTooSoon(nextAt);
-        uint256 room = performanceCap - performanceMinted;
-        if (room == 0) revert PerformanceCapReached();
+        if (performanceMinted == performanceCap) revert PerformanceCapReached();
         uint256 assets = totalAssets();
         uint256 hurdle = _accrueHurdle();
         if (assets <= hurdle) revert HurdleNotReached(assets, hurdle);
 
-        // tokens que, depois de emitidos, valem exatamente a taxa: n ÷ (oferta + n) = taxa ÷ patrimônio
-        uint256 fee = Math.mulDiv(assets - hurdle, performanceFeeBps, BPS);
-        minted = Math.min(Math.mulDiv(fee, token.totalSupply(), assets - fee), room);
+        minted = _performanceDue(assets, hurdle);
         performanceMinted += minted;
         lastPerformanceAt = block.timestamp;
         _hurdleBasis = assets;
@@ -619,6 +658,20 @@ contract AferiVault is AccessControlDefaultAdminRules, ReentrancyGuard {
 
     // ─── Interno ────────────────────────────────────────────────────────────────────────────
 
+    /// @dev Patrimônio e por quantos tokens ele se divide: os que existem mais os que o fundador já
+    ///      ganhou e `crystallize` ainda não emitiu. Assim ninguém ganha escolhendo a hora da apuração.
+    function _value() private view returns (uint256 assets, uint256 tokens) {
+        assets = totalAssets();
+        tokens = token.totalSupply() + _performanceDue(assets, hurdleAssets());
+    }
+
+    /// @dev Tokens que, depois de emitidos, valem exatamente a taxa: n ÷ (oferta + n) = taxa ÷ patrimônio.
+    function _performanceDue(uint256 assets, uint256 hurdle) private view returns (uint256) {
+        if (assets <= hurdle) return 0;
+        uint256 fee = Math.mulDiv(assets - hurdle, performanceFeeBps, BPS);
+        return Math.min(Math.mulDiv(fee, token.totalSupply(), assets - fee), performanceCap - performanceMinted);
+    }
+
     function _receive(uint256 amount) private {
         _hurdleBasis = _accrueHurdle() + amount;
         capital += amount;
@@ -634,7 +687,9 @@ contract AferiVault is AccessControlDefaultAdminRules, ReentrancyGuard {
      *      - oferta ainda não finalizada: o que foi pago (está em custódia e é reembolsável, ou já foi
      *        reembolsado e só falta recolher);
      *      - finalizada: custo das cotas que o cofre realmente tem, amortizado em linha reta, vezes a
-     *        avaliação do auditor, mais a receita já creditada.
+     *        avaliação do auditor, mais a receita já creditada. Ela conta até o custo da posição: uma
+     *        usina de verdade leva anos para juntar isso sem ninguém recolher, e uma falsa poderia
+     *        declarar qualquer número.
      */
     function _positionValue(UFVOffering offering) private view returns (uint256) {
         Position storage p = _positions[offering];
@@ -654,7 +709,7 @@ contract AferiVault is AccessControlDefaultAdminRules, ReentrancyGuard {
         uint256 elapsed = Math.saturatingSub(block.timestamp, p.amortizationStart);
         uint256 remaining = Math.saturatingSub(amortizationPeriod, elapsed);
         uint256 book = Math.mulDiv(cost, remaining * appraisal, amortizationPeriod * BPS);
-        return book + p.plant.claimable(address(this));
+        return book + Math.min(p.plant.claimable(address(this)), p.cost);
     }
 
     /// @dev Limites por usina, por oferta e de caixa. O capital pode ser usado até o fim; da energia, só o

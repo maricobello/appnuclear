@@ -222,7 +222,8 @@ export async function deployAll(hre: HardhatRuntimeEnvironment, opts: DeployOpti
     const offeringD = await deploy("UFVOffering", [config]);
 
     await setMinter(tokenD.contract, `${p.symbol}`, offeringD.rec.address);
-    await grant(tokenD.contract, `${p.symbol}`, "DISTRIBUTOR_ROLE", distributor);
+    // com o programa AFERI publicado, a receita entra pelo repasse, que separa a taxa e o bônus dos pioneiros
+    await grant(tokenD.contract, `${p.symbol}`, "DISTRIBUTOR_ROLE", record.aferi?.router.address ?? distributor);
     await grant(tokenD.contract, `${p.symbol}`, "PAUSER_ROLE", admin);
     // M-03: documentos (hash dos relatórios de auditoria) só com o admin/Safe — nunca com o KYC
     await grant(tokenD.contract, `${p.symbol}`, "DOCUMENT_ROLE", admin);

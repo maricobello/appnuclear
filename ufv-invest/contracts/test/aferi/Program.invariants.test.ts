@@ -10,7 +10,8 @@
  *     dele; resgate só sai da energia, e nunca passa do que as usinas renderam; a custódia da venda é
  *     a soma das compras em aberto; todo USDT do sistema continua existindo em alguma carteira.
  *   - META: na mesma abertura todos pagam o mesmo preço; só há entrega em rodada que valeu e só há
- *     devolução em rodada que falhou.
+ *     devolução em rodada que falhou. Tudo que o contrato diz estar pronto sai no mesmo lote, e no fim
+ *     toda compra tem saída sem que a Aferi faça nada.
  *   - ESCASSEZ: emitido ≤ teto; em circulação = emitido − queimado; vendido ≤ tabela de cada rodada,
  *     somando todas as tentativas.
  *   - PIONEIROS: pontos ≤ saldo; soma dos pontos = total; sacado + a sacar ≤ depositado.
@@ -26,14 +27,15 @@ import type { ContractTransactionResponse, EventLog } from "ethers";
 import type { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/signers";
 import type { AferiRevenueRouter } from "../../typechain-types";
 import { DAY, ROLES, State, USDT } from "../helpers";
-import { AFERI, APPROVALS, BPS, SEED, SEED_HOLDER, WAD, YEAR, deployPlant, deployProgram, kycForever, mulDivUp, type Plant } from "./helpers";
+import { AFERI, APPROVALS, BPS, SEED, SEED_HOLDER, VAULT_RULES, WAD, YEAR, deployPlant, deployProgram, kycForever, mulDivUp, type Plant } from "./helpers";
 
 const RUNS = Number(process.env.FC_RUNS ?? 12);
 const FC_SEED = process.env.FC_SEED ? Number(process.env.FC_SEED) : undefined;
 const GAS = { gasLimit: 8_000_000 };
 const REPORT = ethers.id("relatorio");
 const [PENDING, SETTLED, REFUNDED] = [0n, 1n, 3n];
-const [SUCCEEDED, FAILED] = [2n, 3n];
+const [OPEN, SUCCEEDED, FAILED] = [0n, 2n, 3n];
+const { performanceFeeBps: FEE_BPS, hurdleBps: HURDLE_BPS } = VAULT_RULES;
 
 /** `quick`: entrega assim que a meta é atingida (rede de teste); senão, só depois de fechar a rodada. */
 async function setup(quick: boolean) {
@@ -45,7 +47,7 @@ async function setup(quick: boolean) {
   const f = await deployProgram({
     rounds,
     sale: {
-      maxWalletBps: 5_000n, minTargetBps: 3_000n, withdrawalWindow: 2n * DAY, maxRoundDuration: 60n * DAY, minRoundInterval: 2n * DAY,
+      maxWalletBps: 5_000n, minTargetBps: 3_000n, withdrawalWindow: 2n * DAY, maxRoundDuration: 60n * DAY, minRoundInterval: 2n * DAY + 1n,
       deliverOnTarget: quick,
     },
     // sem amortização no horizonte do teste: assim o tempo não mexe no VPT e a comparação é exata
@@ -97,6 +99,8 @@ const action = fc.oneof(
   { weight: 1, arbitrary: fc.record({ k: fc.constant("donate" as const), amount: fc.integer({ min: 1, max: 5_000 }) }) },
   { weight: 2, arbitrary: fc.record({ k: fc.constant("round" as const) }) },
   { weight: 1, arbitrary: fc.record({ k: fc.constant("openRedemptions" as const) }) },
+  { weight: 1, arbitrary: fc.record({ k: fc.constant("releaseIdle" as const) }) },
+  { weight: 1, arbitrary: fc.record({ k: fc.constant("recover" as const), who, to: who }) },
   { weight: 5, arbitrary: fc.record({ k: fc.constant("wait" as const), hours: fc.integer({ min: 1, max: 24 * 12 }) }) },
 );
 type Action = typeof action extends fc.Arbitrary<infer T> ? T : never;
@@ -115,8 +119,15 @@ const MATURE: Action[] = [
 ];
 
 /** Ações que não podem mexer em nada do valor: nem no patrimônio, nem nos tokens em circulação. */
-const NEUTRAL = new Set<Action["k"]>(["buy", "cancel", "transfer", "claimBonus", "invest", "collect", "finishOffering", "cancelOffering", "refundFor", "donate", "round", "openRedemptions", "wait"]);
-const done: Partial<Record<Action["k"], number>> = {};
+const NEUTRAL = new Set<Action["k"]>([
+  "buy", "cancel", "transfer", "claimBonus", "invest", "collect", "finishOffering", "cancelOffering", "refundFor", "donate", "round", "openRedemptions", "wait",
+  "releaseIdle", "recover",
+]);
+/** Falha que nunca é "ação impossível agora". */
+class Broken extends Error {}
+
+const done: Record<string, number> = {};
+const count = (what: string) => { done[what] = (done[what] ?? 0) + 1; };
 
 async function execute(f: Fx, a: Action): Promise<ContractTransactionResponse | null> {
   const person = "who" in a ? f.people[a.who] : f.alice;
@@ -132,7 +143,11 @@ async function execute(f: Fx, a: Action): Promise<ContractTransactionResponse | 
     case "settle": {
       const ids = await f.sale.settleable(0n, 10n);
       if (ids.length === 0) throw new Error("nada a liquidar");
-      return f.sale.connect(f.outsider).settleMany([...ids], GAS);
+      try {
+        return await f.sale.connect(f.outsider).settleMany([...ids], GAS);
+      } catch (e) {
+        throw new Broken(`o lote que estava pronto não saiu: ${e}`);
+      }
     }
     case "redeem": return f.vault.connect(person).redeem(await share(person, a.pct), 0n, GAS);
     case "transfer": return f.token.connect(person).transfer(f.people[a.to].address, await share(person, a.pct), GAS);
@@ -156,6 +171,20 @@ async function execute(f: Fx, a: Action): Promise<ContractTransactionResponse | 
       return running ? f.sale.connect(f.manager).closeRound(GAS) : f.sale.connect(f.manager).openRound(GAS);
     }
     case "openRedemptions": return f.vault.connect(f.admin).openRedemptions(REPORT, GAS);
+    case "releaseIdle": {
+      await time.increase(YEAR);
+      return f.vault.connect(f.outsider).releaseIdleCapital(GAS);
+    }
+    case "recover": { // a carteira perdida sai do cadastro; depois da mudança, volta para continuar no jogo
+      await f.token.connect(f.admin).announceRecovery(person.address, f.people[a.to].address, GAS);
+      await f.registry.connect(f.compliance).removeInvestor(person.address);
+      await time.increase(7n * DAY);
+      try {
+        return await f.token.connect(f.admin).recover(person.address, GAS);
+      } finally {
+        await kycForever(f, [person.address]);
+      }
+    }
     case "wait": await time.increase(BigInt(a.hours) * 3_600n); return null;
   }
 }
@@ -164,10 +193,12 @@ class Books {
   capital = SEED; // VPT inicial 1,00
   energy = 0n;
   energyReceived = 0n;
+  released = 0n;
   redeemed = 0n;
   burned = 0n;
-  donated = 0n;
   treasury = 0n;
+  /** Compras devolvidas porque o VPT caiu e não voltou, embora a rodada tenha valido. */
+  droppedRefunds = new Set<bigint>();
 }
 
 /** Aplica ao livro-caixa o que os EVENTOS contam, para comparar com o que os contratos guardam. */
@@ -180,6 +211,15 @@ async function record(f: Fx, b: Books, tx: ContractTransactionResponse) {
     if (e.name === "Invested") { b.capital -= (e.args.cost as bigint) - (e.args.fromEnergy as bigint); b.energy -= e.args.fromEnergy; }
     if (e.name === "EnergyCollected") { b.energy += e.args.amount; b.energyReceived += e.args.amount; }
     if (e.name === "RefundCollected") { b.capital += (e.args.amount as bigint) - (e.args.toEnergy as bigint); b.energy += e.args.toEnergy; }
+    if (e.name === "IdleCapitalReleased") { b.capital -= e.args.amount; b.energy += e.args.amount; b.released += e.args.amount; }
+    if (e.name === "PurchaseRefunded" && e.args.reason === REFUNDED) {
+      const { opening } = await f.sale.purchase(e.args.id);
+      if ((await f.sale.stateOf(opening)) === SUCCEEDED) {
+        expect(await f.sale.deliveryPaused(opening), "devolução em rodada que valeu só com o VPT caído").to.equal(true);
+        b.droppedRefunds.add(e.args.id);
+        count("devolução por queda do cofre");
+      }
+    }
     if (e.name === "Redeemed") { b.energy -= e.args.amount; b.redeemed += e.args.amount; b.burned += e.args.tokens; }
     if (e.name === "PurchaseSettled") { b.capital += e.args.toVault; b.treasury += e.args.premium; }
     if (e.name === "RevenueRouted") b.treasury += (e.args.fee as bigint) - (e.args.toPioneers as bigint);
@@ -196,9 +236,19 @@ async function recomputeAssets(f: Fx): Promise<bigint> {
     const c = await p.offering.commitmentOf(f.vaultAddress);
     const held = (await p.plant.balanceOf(f.vaultAddress)) + (c.settled ? 0n : c.cotas);
     const cotas = held < pos.cotas ? held : pos.cotas;
-    total += (((pos.cost * cotas) / pos.cotas) * pos.appraisalBps) / BPS + (await p.plant.claimable(f.vaultAddress));
+    const claimable = await p.plant.claimable(f.vaultAddress);
+    total += (((pos.cost * cotas) / pos.cotas) * pos.appraisalBps) / BPS + (claimable < pos.cost ? claimable : pos.cost);
   }
   return total;
+}
+
+/** Tokens por que o patrimônio se divide: os que existem mais os que o fundador já ganhou e ainda não nasceram. */
+async function shares(f: Fx, assets: bigint, supply: bigint): Promise<bigint> {
+  const [hurdle, minted, cap] = await Promise.all([f.vault.hurdleAssets(), f.vault.performanceMinted(), f.vault.performanceCap()]);
+  if (assets <= hurdle) return supply;
+  const fee = ((assets - hurdle) * FEE_BPS) / BPS;
+  const due = (fee * supply) / (assets - fee);
+  return supply + (due < cap - minted ? due : cap - minted);
 }
 
 async function check(f: Fx, b: Books, supplyOfUsdt: bigint, treasuryStart: bigint) {
@@ -208,7 +258,8 @@ async function check(f: Fx, b: Books, supplyOfUsdt: bigint, treasuryStart: bigin
   expect(await f.vault.energy(), "energia").to.equal(b.energy);
   expect(cash, "caixa do cofre").to.equal(b.capital + b.energy);
   expect([await f.vault.totalEnergyReceived(), await f.vault.totalRedeemed()], "contadores").to.deep.equal([b.energyReceived, b.redeemed]);
-  expect(b.redeemed, "resgate pago só com energia").to.be.at.most(b.energyReceived);
+  expect(b.redeemed, "resgate pago só com energia e capital que ficou parado um ano").to.be.at.most(b.energyReceived + b.released);
+  expect(await f.vault.totalCapitalReleased(), "capital liberado").to.equal(b.released);
   expect(await f.usdt.balanceOf(f.vaultAddress), "USDT do cofre").to.be.at.least(cash);
   expect(await f.usdt.totalSupply(), "USDT do sistema").to.equal(supplyOfUsdt);
   expect((await f.usdt.balanceOf(f.treasury.address)) - treasuryStart, "receita da Aferi").to.equal(b.treasury);
@@ -233,11 +284,13 @@ async function check(f: Fx, b: Books, supplyOfUsdt: bigint, treasuryStart: bigin
       expect(states[o], "entrega só em rodada que valeu").to.equal(SUCCEEDED);
       delivered[Number(openings[o].round)] += p.tokens;
     }
-    if (p.status === REFUNDED) expect(states[o], "devolução só em rodada que falhou").to.equal(FAILED);
+    if (p.status === REFUNDED && !b.droppedRefunds.has(id)) expect(states[o], "devolução só em rodada que falhou").to.equal(FAILED);
   }
   expect(await f.sale.escrowed(), "custódia").to.equal(pending);
   expect(await f.usdt.balanceOf(f.saleAddress), "USDT da venda").to.equal(pending);
   for (const [i, o] of openings.entries()) expect(o.sold, `vendido na abertura ${i}`).to.equal(sold[i]);
+  const running = states.lastIndexOf(OPEN);
+  if (running >= 0) expect([running, await f.sale.isOpen()], "só a última abertura, e dentro do prazo, está aberta").to.deep.equal([openings.length - 1, true]);
   for (const [i, d] of delivered.entries()) expect(d, `entregue da rodada ${i}`).to.be.at.most(f.rounds[i].tokens);
 
   // escassez
@@ -272,46 +325,51 @@ describe("Programa AFERI: propriedades sob ações aleatórias", () => {
         const treasuryStart = await f.usdt.balanceOf(f.treasury.address);
         let before = await check(f, books, supplyOfUsdt, treasuryStart);
         for (const a of [...PROLOGUE, ...(mature ? MATURE : []), ...actions]) {
-          const writtenOff = a.k === "collect" && (await f.vault.positions()).some((p) => p.offering === f.plants[a.plant].address && p.appraisalBps === 0n);
-          const hurdleBefore = a.k === "performance" ? await f.vault.hurdleAssets() : 0n;
+          // recolher de uma usina baixada a zero, ou que juntou mais receita do que custou, é dinheiro que não estava na conta
+          const found = a.k === "collect"
+            && (await f.vault.positions()).some((p) => p.offering === f.plants[a.plant].address && (p.appraisalBps === 0n || p.claimable > p.cost));
+          const [hurdle, start, sharesBefore] = [await f.vault.hurdleAssets(), await time.latest(), await shares(f, before.assets, before.supply)];
           let tx: ContractTransactionResponse | null = null;
           try {
             tx = await execute(f, a);
             if (tx) await record(f, books, tx);
           } catch (e) {
             // ação impossível agora (fora do prazo, sem saldo…): não pode ter deixado rastro
-            if (!/revert|nada a liquidar|out-of-bounds|reverted/i.test(String(e))) throw e;
+            if (e instanceof Broken || !/revert|nada a liquidar|out-of-bounds|reverted/i.test(String(e))) throw e;
             const same = await check(f, books, supplyOfUsdt, treasuryStart);
             expect(same, `ação recusada mudou o estado: ${a.k}`).to.deep.equal(before);
             continue;
           }
-          done[a.k] = (done[a.k] ?? 0) + 1;
+          count(a.k);
+          if (found) count("receita que não estava na conta");
           const after = await check(f, books, supplyOfUsdt, treasuryStart);
           const label = JSON.stringify(a);
-          if (NEUTRAL.has(a.k) && !writtenOff) expect(after, label).to.deep.equal(before);
-          // valor por token: compara A'/S' com A/S sem dividir
-          const gain = after.assets * before.supply - before.assets * after.supply;
-          if (a.k === "settle") {
-            expect(gain, label).to.be.at.least(0n);
-            const dust = (before.supply > before.assets ? before.supply : before.assets) * 11n;
-            expect(gain, "venda só sobra poeira de arredondamento").to.be.at.most(dust);
+          if (NEUTRAL.has(a.k) && !found) expect(after, label).to.deep.equal(before);
+
+          // VPT líquido, o que cada um recebe de verdade: compara A'/T' com A/T sem dividir
+          const sharesAfter = await shares(f, after.assets, after.supply);
+          const gain = after.assets * sharesBefore - before.assets * sharesAfter;
+          const dust = (sharesAfter > after.assets ? sharesAfter : after.assets) * 16n; // arredondamento de até 10 entregas
+          // a única ação que baixa o valor do token de alguém é o auditor reconhecer uma perda
+          if (a.k !== "appraise") expect(gain, label).to.be.at.least(-dust);
+          if (a.k === "settle" || a.k === "performance") {
+            // o piso sobe a cada segundo, e a taxa devida encolhe um pouco: fora isso, nem venda nem apuração mexem no VPT
+            const drift = (hurdle * HURDLE_BPS * BigInt((await time.latest()) - start)) / (BPS * YEAR) + 1n;
+            expect(gain, label).to.be.at.most(dust + drift * sharesAfter);
           }
-          // recolher de uma usina já baixada a zero é dinheiro recuperado
-          if (a.k === "redeem" || a.k === "revenue" || writtenOff) expect(gain, label).to.be.at.least(0n);
           if (a.k === "performance") {
             // quem já estava fica com o piso inteiro mais 80 % do que passou dele
             const kept = (after.assets * before.supply) / after.supply;
-            const floor = hurdleBefore + ((before.assets - hurdleBefore) * 8n) / 10n;
-            expect(kept, label).to.be.at.least(floor - before.assets / 10n ** 12n);
+            expect(kept, label).to.be.at.least(hurdle + ((before.assets - hurdle) * (BPS - FEE_BPS)) / BPS - before.assets / 10n ** 12n);
           }
           before = after;
         }
-        // no fim, tudo que está em custódia tem saída: tokens se a rodada valeu, devolução se falhou
-        const last = (await f.sale.openingCount()) - 1n;
-        if ((await f.sale.opening(last)).closedAt === 0n) await f.sale.connect(f.manager).closeRound();
-        await time.increase(3n * DAY);
-        const ids = await f.sale.settleable(0n, 1_000n);
-        if (ids.length > 0) await record(f, books, await f.sale.settleMany([...ids], { gasLimit: 25_000_000 }));
+        // no fim, tudo que está em custódia tem saída: tokens se a rodada valeu, devolução se falhou ou se o cofre caiu e não voltou
+        for (const days of [61n, 3n, 30n]) { // o prazo da rodada, o de desistência e o de entrega
+          await time.increase(days * DAY);
+          const ids = await f.sale.settleable(0n, 1_000n);
+          if (ids.length > 0) await record(f, books, await f.sale.settleMany([...ids], { gasLimit: 25_000_000 }));
+        }
         expect(await f.sale.escrowed()).to.equal(0n);
         await check(f, books, supplyOfUsdt, treasuryStart);
       }),

@@ -54,7 +54,8 @@ export const ABI = {
   ]),
   cofre: parseAbi([
     "struct PositionView { address offering; address plant; uint256 cotas; uint256 cost; uint256 value; uint256 claimable; uint256 amortizationStart; uint256 appraisalBps; bool finalized; }",
-    "function approvals(address offering) view returns (uint64 readyAt, uint64 amortizationStart)",
+    "function approvals(address offering) view returns (uint64 readyAt, uint64 amortizationStart, address plant)",
+    "function capitalUsedAt() view returns (uint256)",
     "function redemptionsOpenedAt() view returns (uint256)",
     "function capital() view returns (uint256)",
     "function energy() view returns (uint256)",

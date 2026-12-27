@@ -91,11 +91,17 @@ const ERROS: Record<string, Record<Idioma, string>> = {
   NotYourPurchase: { pt: "a compra é de outra carteira", en: "the purchase belongs to another wallet" },
   NotPending: { pt: "a compra já foi concluída ou devolvida", en: "the purchase was already delivered or refunded" },
   CancelWindowClosed: { pt: "o prazo de desistência acabou", en: "the cancellation period is over" },
+  SharePriceDropped: { pt: "o cofre vale menos do que na abertura da rodada: a entrega espera, e dá para desistir", en: "the vault is worth less than when the round opened: delivery waits, and the purchase can be cancelled" },
   StillCancellable: { pt: "a compra ainda está no prazo de desistência", en: "the purchase can still be cancelled" },
   RedemptionsClosed: { pt: "o resgate ainda não foi aberto", en: "redemptions are not open yet" },
   RedemptionsPaused: { pt: "o resgate está pausado", en: "redemptions are paused" },
   RedemptionCapExceeded: { pt: "passa do limite de resgates do período", en: "exceeds the redemption limit for this period" },
   InsufficientEnergy: { pt: "o cofre não tem tanta energia em caixa", en: "the vault does not hold that much energy income" },
+  NothingSoldYet: { pt: "o cofre ainda não recebeu nenhuma compra", en: "the vault has not received any purchase yet" },
+  CapitalNotIdle: { pt: "o dinheiro do cofre ainda não ficou parado pelo tempo exigido", en: "the vault's money has not been idle for long enough" },
+  RecoveryNotReady: { pt: "falta cumprir o aviso prévio desta recuperação", en: "the notice period for this recovery is not over" },
+  RecoveryExpired: { pt: "o aviso desta recuperação venceu", en: "the notice for this recovery has expired" },
+  StillVerified: { pt: "a carteira ainda está no cadastro de verificadas", en: "the wallet is still registered as verified" },
   NothingToCollect: { pt: "não há nada a receber desta usina agora", en: "nothing to collect from this plant now" },
   HurdleNotReached: { pt: "o cofre ainda não rendeu o mínimo", en: "the vault has not earned the minimum yet" },
   NothingToRelease: { pt: "nada venceu ainda", en: "nothing has vested yet" },
@@ -179,6 +185,18 @@ const FRASES: Record<string, Record<Idioma, Escrita>> = {
     pt: ({ evento }, t) => `Saque de ${t.usdt(evento("BonusClaimed")?.amount)} de bônus de pioneiro`,
     en: ({ evento }, t) => `Withdrawal of ${t.usdt(evento("BonusClaimed")?.amount)} of pioneer bonus`,
   },
+  "AferiToken.announceRecovery": {
+    pt: ({ args }, t) => `Aviso: em 7 dias, os tokens de ${t.quem(args[0])} poderão ir para ${t.quem(args[1])}`,
+    en: ({ args }, t) => `Notice: in 7 days, the tokens of ${t.quem(args[0])} may move to ${t.quem(args[1])}`,
+  },
+  "AferiToken.recover": {
+    pt: ({ args }, t) => `Tokens da carteira perdida ${t.quem(args[0])} levados para a nova`,
+    en: ({ args }, t) => `Tokens of the lost wallet ${t.quem(args[0])} moved to the new one`,
+  },
+  "AferiSale.withdrawPremium": {
+    pt: ({ args }, t) => `Ágio que a venda guardava, enviado para ${t.quem(args[0])}`,
+    en: ({ args }, t) => `Premium the sale was holding, sent to ${t.quem(args[0])}`,
+  },
   "AferiSale.openRound": {
     pt: ({ evento }, t) => t.abertura(evento("RoundOpened")),
     en: ({ evento }, t) => t.abertura(evento("RoundOpened")),
@@ -218,6 +236,7 @@ const FRASES: Record<string, Record<Idioma, Escrita>> = {
     pt: ({ args }, t) => `Avaliação da ${t.usina(args[0])}: ${numero(args[1], 2, "pt")} % do valor contábil`,
     en: ({ args }, t) => `Appraisal of ${t.usina(args[0])}: ${numero(args[1], 2, "en")}% of book value`,
   },
+  "AferiVault.releaseIdleCapital": { pt: () => "Dinheiro parado no cofre da Aferi liberado para resgates", en: () => "Idle money in the Aferi vault released for redemptions" },
   "AferiVault.openRedemptions": { pt: () => "Resgate do AFERI aberto", en: () => "AFERI redemptions opened" },
   "AferiVault.pauseRedemptions": { pt: () => "Resgate do AFERI pausado", en: () => "AFERI redemptions paused" },
   "AferiVault.resumeRedemptions": { pt: () => "Resgate do AFERI retomado", en: () => "AFERI redemptions resumed" },
@@ -240,6 +259,10 @@ const FRASES: Record<string, Record<Idioma, Escrita>> = {
   "*.grantRole": {
     pt: ({ args, para }, t) => `Permissão de ${t.papel(args[0])} em ${t.quem(para)} para ${t.quem(args[1])}`,
     en: ({ args, para }, t) => `Permission for ${t.papel(args[0])} on ${t.quem(para)} granted to ${t.quem(args[1])}`,
+  },
+  "*.revokeRole": {
+    pt: ({ args, para }, t) => `Permissão de ${t.papel(args[0])} em ${t.quem(para)} retirada de ${t.quem(args[1])}`,
+    en: ({ args, para }, t) => `Permission for ${t.papel(args[0])} on ${t.quem(para)} removed from ${t.quem(args[1])}`,
   },
 };
 

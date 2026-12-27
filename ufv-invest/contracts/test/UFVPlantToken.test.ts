@@ -1,6 +1,6 @@
 import { expect } from "chai";
 import { ethers } from "hardhat";
-import { loadFixture, time } from "@nomicfoundation/hardhat-network-helpers";
+import { loadFixture, setCode, time } from "@nomicfoundation/hardhat-network-helpers";
 import { COUNTRY_BR, DAY, ROLES, USDT, deployBase, deployTokenFixture, kyc, now } from "./helpers";
 
 const NAME = ethers.encodeBytes32String("AUDIT-2027-Q1");
@@ -379,6 +379,15 @@ describe("UFVPlantToken", () => {
         token,
         "NothingToRecover",
       );
+    });
+
+    it("contrato não perde chave e não é recuperado; carteira comum com delegação (EIP-7702) continua podendo", async () => {
+      const { token, admin, alice, bob, carol, usdt } = await loadFixture(mintedFixture);
+      await setCode(alice.address, `0xef0100${(await usdt.getAddress()).slice(2)}`); // é assim que a carteira delegada aparece na rede
+      await token.connect(admin).recover(alice.address, carol.address);
+      expect(await token.balanceOf(carol.address)).to.equal(600n);
+      await setCode(bob.address, `0x${"00".repeat(24)}`); // qualquer coisa maior já é um contrato
+      await expect(token.connect(admin).recover(bob.address, carol.address)).to.be.revertedWithCustomError(token, "InvalidRecovery");
     });
 
     it("só DEFAULT_ADMIN_ROLE", async () => {

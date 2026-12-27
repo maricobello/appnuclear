@@ -20,7 +20,7 @@ async function lockFixture() {
   /** Emite um lote, como o cofre faz, e devolve o instante em que ele começou. */
   const batch = async (amount: bigint) => {
     await token.connect(vault).mintPerformance(amount);
-    await lock.register();
+    await lock.connect(vault).register();
     return BigInt(await time.latest());
   };
   return { ...f, token, lock, vault, founder, batch };
@@ -74,9 +74,14 @@ describe("AferiFounderLock", () => {
     const start = await f.batch(AFERI(400));
     await time.increaseTo(start + 2n * YEAR);
     await f.lock.release();
-    await f.lock.connect(f.outsider).register();
+    await f.lock.connect(f.vault).register();
     expect((await f.lock.batches()).length).to.equal(1);
     expect(await f.lock.releasable()).to.be.lessThan(AFERI("0.01"));
+  });
+
+  it("só o cofre registra lotes: ninguém enche a lista para encarecer a liberação", async () => {
+    const f = await loadFixture(lockFixture);
+    for (const w of [f.outsider, f.founder, f.admin]) await expect(f.lock.connect(w).register()).to.be.revertedWithCustomError(f.lock, "OnlyVault");
   });
 
   it("não libera para carteira sem cadastro vigente", async () => {

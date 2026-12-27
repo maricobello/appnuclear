@@ -6,7 +6,8 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 /**
  * @dev SOMENTE TESTES. Oferta e usina falsas, no mesmo contrato, que passam pela conferência de
  *      aprovação do cofre mas não cobram o preço que anunciam. Também quebra de propósito
- *      (`setBroken`) para provar que uma usina defeituosa não trava o cofre.
+ *      (`setBroken`), declara receita que não existe (`setClaimable`), entrega menos cotas do que
+ *      vendeu (`setDelivered`) e troca de usina depois de aprovada (`setToken`).
  */
 contract GreedyOffering {
     IERC20 public immutable paymentToken;
@@ -16,6 +17,9 @@ contract GreedyOffering {
     uint64 public endTime = uint64(block.timestamp + 30 days);
     bool public broken;
     bool public finalized;
+    address public token = address(this);
+    uint256 private _claimable;
+    uint256 private _delivered;
 
     constructor(IERC20 paymentToken_) {
         paymentToken = paymentToken_;
@@ -30,8 +34,23 @@ contract GreedyOffering {
         finalized = true;
     }
 
-    function token() external view returns (address) {
-        return address(this);
+    function setPrice(uint256 price) external {
+        pricePerCota = price;
+        charge = price;
+    }
+
+    function setClaimable(uint256 claimable_) external {
+        _claimable = claimable_;
+        finalized = true;
+    }
+
+    function setDelivered(uint256 cotas) external {
+        _delivered = cotas;
+        finalized = true;
+    }
+
+    function setToken(address token_) external {
+        token = token_;
     }
 
     function minter() external view returns (address) {
@@ -53,11 +72,11 @@ contract GreedyOffering {
 
     function balanceOf(address) external view returns (uint256) {
         require(!broken, "quebrada");
-        return 0;
+        return _delivered;
     }
 
     function claimable(address) external view returns (uint256) {
         require(!broken, "quebrada");
-        return 0;
+        return _claimable;
     }
 }

@@ -27,14 +27,17 @@ const VAULT = "AferiVault";
 const SALE = "AferiSale";
 const ROUTER = "AferiRevenueRouter";
 const LOCK = "AferiFounderLock";
+const PLANT = "UFVPlantToken";
+const AUDIT = "aferi/Auditoria";
 /** Testes que cada contrato precisa convencer, do mais direto ao mais indireto. */
 const TESTS = {
-  [TOKEN]: [TOKEN, SALE],
-  [BONUS]: [TOKEN, ROUTER],
-  [VAULT]: [VAULT, SALE],
-  [SALE]: [SALE],
-  [ROUTER]: [ROUTER],
-  [LOCK]: [LOCK],
+  [TOKEN]: ["aferi/AferiToken", "aferi/AferiSale"],
+  [BONUS]: ["aferi/AferiToken", "aferi/AferiRevenueRouter"],
+  [VAULT]: ["aferi/AferiVault", AUDIT, "aferi/AferiSale"],
+  [SALE]: ["aferi/AferiSale", AUDIT],
+  [ROUTER]: ["aferi/AferiRevenueRouter"],
+  [LOCK]: ["aferi/AferiFounderLock"],
+  [PLANT]: ["UFVPlantToken", AUDIT],
 };
 
 /** [contrato, regra que some, trecho original, trecho sabotado] */
@@ -53,6 +56,13 @@ const MUTATIONS = [
   [TOKEN, "token: recuperação não alcança a trava", "lostWallet == newWallet || lostWallet == founderLock || lostWallet == SEED_HOLDER", "lostWallet == newWallet || lostWallet == SEED_HOLDER"],
   [TOKEN, "token: recuperação não alcança a semente", "lostWallet == newWallet || lostWallet == founderLock || lostWallet == SEED_HOLDER", "lostWallet == newWallet || lostWallet == founderLock"],
   [TOKEN, "token: recuperação só para carteira verificada", "        _requireVerified(newWallet);\n", ""],
+  [TOKEN, "recuperação: só o administrador anuncia", "function announceRecovery(address lostWallet, address newWallet) external onlyRole(DEFAULT_ADMIN_ROLE) {", "function announceRecovery(address lostWallet, address newWallet) external {"],
+  [TOKEN, "recuperação: só o administrador faz", "function recover(address lostWallet) external onlyRole(DEFAULT_ADMIN_ROLE) {", "function recover(address lostWallet) external {"],
+  [TOKEN, "recuperação: sem aviso não há", "if (readyAt == 0 || block.timestamp < readyAt)", "if (block.timestamp < readyAt)"],
+  [TOKEN, "recuperação: espera os 7 dias", "if (readyAt == 0 || block.timestamp < readyAt)", "if (readyAt == 0)"],
+  [TOKEN, "recuperação: aviso velho não vale", "if (block.timestamp > readyAt + RECOVERY_WINDOW) revert RecoveryExpired(readyAt + RECOVERY_WINDOW);", ""],
+  [TOKEN, "recuperação: a segunda chave é o cadastro", "if (identityRegistry.isVerified(lostWallet)) revert StillVerified(lostWallet);", ""],
+  [TOKEN, "recuperação: um aviso vale uma vez", "        delete recoveries[lostWallet];\n", ""],
   [TOKEN, "token: envio por engano não toca o bônus", "if (amount > surplus) revert InsufficientSurplus(amount, surplus);", ""],
   [TOKEN, "token: quem envia precisa de cadastro", "if (from != founderLock) _requireVerified(from);", ""],
   [TOKEN, "token: quem recebe precisa de cadastro", "            _requireVerified(to);\n", ""],
@@ -72,13 +82,15 @@ const MUTATIONS = [
   [BONUS, "bônus: carteira nova é acertada antes de receber", "        _accrue(to);\n", ""],
 
   // ─── cofre: valor ───────────────────────────────────────────────────────────────────────────
-  [VAULT, "cofre: preço de emissão arredonda a favor do cofre", ": Math.mulDiv(tokens, totalAssets(), supply, Math.Rounding.Ceil);", ": Math.mulDiv(tokens, totalAssets(), supply);"],
+  [VAULT, "cofre: preço de emissão arredonda a favor do cofre", ": Math.mulDiv(tokens, assets, supply, Math.Rounding.Ceil);", ": Math.mulDiv(tokens, assets, supply);"],
+  [VAULT, "cofre: o VPT já desconta a taxa do fundador", "tokens = token.totalSupply() + _performanceDue(assets, hurdleAssets());", "tokens = token.totalSupply();"],
   [VAULT, "cofre: taxa de saída arredonda a favor do cofre", "fee = Math.mulDiv(gross, exitFeeBps, BPS, Math.Rounding.Ceil);", "fee = Math.mulDiv(gross, exitFeeBps, BPS);"],
   [VAULT, "cofre: oferta em andamento vale o que foi pago", "if (!offering.finalized()) return cost;", "if (!offering.finalized()) return 0;"],
   [VAULT, "cofre: amortiza", "uint256 remaining = Math.saturatingSub(amortizationPeriod, elapsed);", "uint256 remaining = amortizationPeriod;"],
   [VAULT, "cofre: perda de cotas aparece no valor", "if (held < cotas) cost = Math.mulDiv(cost, held, cotas);", ""],
   [VAULT, "cofre: vale igual antes da entrega das cotas", "if (!settled) held += committed;", ""],
-  [VAULT, "cofre: receita creditada conta na hora", "return book + p.plant.claimable(address(this));", "return book;"],
+  [VAULT, "cofre: receita creditada conta na hora", "return book + Math.min(p.plant.claimable(address(this)), p.cost);", "return book;"],
+  [VAULT, "cofre: receita declarada tem teto", "return book + Math.min(p.plant.claimable(address(this)), p.cost);", "return book + p.plant.claimable(address(this));"],
   [VAULT, "cofre: avaliação do auditor conta", "remaining * appraisal, amortizationPeriod * BPS", "remaining * BPS, amortizationPeriod * BPS"],
   [VAULT, "cofre: usina baixada a zero não é consultada", "if (appraisal == 0) return 0;", ""],
   // ─── cofre: entrada ─────────────────────────────────────────────────────────────────────────
@@ -96,6 +108,10 @@ const MUTATIONS = [
   [VAULT, "cofre: aprovação espera o atraso", "a.readyAt == 0 || block.timestamp < a.readyAt", "a.readyAt == 0"],
   [VAULT, "cofre: só compra oferta aprovada", "a.readyAt == 0 || block.timestamp < a.readyAt", "block.timestamp < a.readyAt"],
   [VAULT, "cofre: aprovação retirada vale", "        delete approvals[offering];\n", ""],
+  [VAULT, "cofre: só auditor ou administrador retira aprovação", "        _onlyAuditorOrAdmin();\n        if (approvals[offering].readyAt == 0)", "        if (approvals[offering].readyAt == 0)"],
+  [VAULT, "cofre: vale a usina conferida na aprovação", "p.plant = a.plant;", "p.plant = UFVPlantToken(address(offering.token()));"],
+  [VAULT, "cofre: as cotas protegidas são as da usina aprovada", "_offeringOf[address(a.plant)] = offering;", "_offeringOf[address(offering.token())] = offering;"],
+  [VAULT, "cofre: nada é investido antes da primeira venda", "        if (capitalUsedAt == 0) revert NothingSoldYet();\n        Approval memory a", "        Approval memory a"],
   [VAULT, "cofre: só o gestor compra", "uint256 cotas) external onlyRole(MANAGER_ROLE) nonReentrant {", "uint256 cotas) external nonReentrant {"],
   [VAULT, "cofre: não reforça usina baixada", "if (p.cotas != 0 && p.appraisalBps != BPS) revert PositionImpaired();", ""],
   [VAULT, "cofre: máximo por usina", "if (newCost > maxCost) revert PlantLimitExceeded(newCost, maxCost);", ""],
@@ -129,19 +145,29 @@ const MUTATIONS = [
   [VAULT, "resgate: só com dinheiro de energia", "if (amount > energy) revert InsufficientEnergy(amount, energy);", ""],
   [VAULT, "resgate: sai do caixa da energia", "        energy -= amount;\n", "        capital -= amount;\n"],
   [VAULT, "resgate: conta tudo que pagou", "        totalRedeemed += amount;\n", ""],
+  [VAULT, "resgate: o máximo de agora ainda cabe depois", "uint256 assets = totalAssets();\n        if (assets == 0) return 0;\n        uint256 supply = token.totalSupply();", "(uint256 assets, uint256 supply) = _value();\n        if (assets == 0) return 0;"],
   [VAULT, "resgate: o máximo de agora respeita a energia", "return Math.min(room, Math.mulDiv(energy, supply * BPS, assets * (BPS - exitFeeBps)));", "return room;"],
   [VAULT, "resgate: fechado ou pausado, o máximo é zero", "if (redemptionsOpenedAt == 0 || block.timestamp < redemptionsPausedUntil) return 0;", ""],
   [VAULT, "resgate: limite por janela", "if (tokens > available) revert RedemptionCapExceeded(tokens, available);", ""],
   [VAULT, "resgate: a janela acumula", "        _windowUsed += tokens;\n", ""],
   [VAULT, "resgate: a janela nova zera", "            _windowUsed = 0;\n", ""],
   [VAULT, "resgate: queima os tokens", "        token.burn(msg.sender, tokens);\n", ""],
-  [VAULT, "resgate: taxa de saída não vira rendimento", "Math.mulDiv(hurdle, tokens, supply) + fee;", "Math.mulDiv(hurdle, tokens, supply);"],
-  [VAULT, "resgate: o piso sai junto com os tokens", "hurdle - Math.mulDiv(hurdle, tokens, supply) + fee;", "hurdle + fee;"],
+  [VAULT, "resgate: o piso desce com o que sai", "_hurdleBasis = Math.saturatingSub(_accrueHurdle(), amount);", "_accrueHurdle();"],
+  [VAULT, "resgate: taxa de saída não vira rendimento", "_hurdleBasis = Math.saturatingSub(_accrueHurdle(), amount);", "_hurdleBasis = Math.saturatingSub(_accrueHurdle(), amount + fee);"],
   [VAULT, "pausa: só auditor ou administrador", "if (!hasRole(AUDITOR_ROLE, msg.sender) && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAllowed();", ""],
   [VAULT, "pausa: não se repete", "if (block.timestamp < nextPauseAt) revert PauseNotAvailable(nextPauseAt);", ""],
+  // ─── cofre: dinheiro parado ─────────────────────────────────────────────────────────────────
+  [VAULT, "parado: espera um ano inteiro", "if (block.timestamp < idleAt) revert CapitalNotIdle(idleAt);", ""],
+  [VAULT, "parado: a semente não conta antes da primeira venda", "        if (capitalUsedAt == 0) revert NothingSoldYet();\n        uint256 idleAt", "        uint256 idleAt"],
+  [VAULT, "parado: venda recomeça a contagem", "        capitalUsedAt = block.timestamp;\n        _receive(amount);", "        if (capitalUsedAt == 0) capitalUsedAt = block.timestamp;\n        _receive(amount);"],
+  [VAULT, "parado: compra de usina recomeça a contagem", "        energy -= fromEnergy;\n        capitalUsedAt = block.timestamp;\n", "        energy -= fromEnergy;\n"],
+  [VAULT, "parado: abre o resgate", "        if (redemptionsOpenedAt == 0) redemptionsOpenedAt = block.timestamp;\n", ""],
+  [VAULT, "parado: não muda a data de um resgate já aberto", "if (redemptionsOpenedAt == 0) redemptionsOpenedAt = block.timestamp;", "redemptionsOpenedAt = block.timestamp;"],
+  [VAULT, "parado: o capital sai de um caixa e entra no outro", "        capital = 0;\n        energy += amount;", "        energy += amount;"],
+  [VAULT, "parado: sem capital não há o que liberar", "        if (amount == 0) revert ZeroAmount();\n        capital = 0;", "        capital = 0;"],
   // ─── cofre: desempenho ──────────────────────────────────────────────────────────────────────
   [VAULT, "desempenho: intervalo mínimo", "if (block.timestamp < nextAt) revert PerformanceTooSoon(nextAt);", ""],
-  [VAULT, "desempenho: teto do fundador", "performanceFeeBps, BPS);\n        minted = Math.min(Math.mulDiv(fee, token.totalSupply(), assets - fee), room);", "performanceFeeBps, BPS);\n        minted = Math.mulDiv(fee, token.totalSupply(), assets - fee);"],
+  [VAULT, "desempenho: teto do fundador", "return Math.min(Math.mulDiv(fee, token.totalSupply(), assets - fee), performanceCap - performanceMinted);", "return Math.mulDiv(fee, token.totalSupply(), assets - fee);"],
   [VAULT, "desempenho: só acima do piso", "uint256 fee = Math.mulDiv(assets - hurdle, performanceFeeBps, BPS);", "uint256 fee = Math.mulDiv(assets, performanceFeeBps, BPS);"],
   [VAULT, "desempenho: recomeça do novo patamar", "        _hurdleBasis = assets;\n", ""],
   [VAULT, "desempenho: dinheiro novo não é rendimento", "_hurdleBasis = _accrueHurdle() + amount;", "_accrueHurdle();"],
@@ -162,7 +188,8 @@ const MUTATIONS = [
   [SALE, "venda: exigência de valor nunca cai", " || r.minSharePrice < rounds_[i - 1].minSharePrice", ""],
   [SALE, "venda: a meta existe", " || c.minTargetBps == 0", ""],
   [SALE, "venda: a meta cabe na rodada", "|| c.minTargetBps > BPS ", ""],
-  [SALE, "venda: intervalo cobre o prazo de desistência", " || c.minRoundInterval < c.withdrawalWindow", ""],
+  [SALE, "venda: intervalo cobre o prazo de desistência", " || c.minRoundInterval <= c.withdrawalWindow", ""],
+  [SALE, "venda: intervalo maior, nunca igual, ao prazo de desistência", "c.minRoundInterval <= c.withdrawalWindow", "c.minRoundInterval < c.withdrawalWindow"],
   [SALE, "venda: só o gestor abre", "function openRound() external onlyRole(MANAGER_ROLE) returns", "function openRound() external returns"],
   [SALE, "venda: uma rodada por vez", "if (last.closedAt == 0) revert RoundAlreadyOpen();", ""],
   [SALE, "venda: acabou a tabela, acabou a venda", "if (index == _rounds.length) revert SaleFinished();", ""],
@@ -173,23 +200,23 @@ const MUTATIONS = [
   [SALE, "venda: só o gestor fecha antes da hora", "block.timestamp <= deadline && !hasRole(MANAGER_ROLE, msg.sender)", "false"],
   [SALE, "venda: rodada vencida qualquer um fecha", "block.timestamp <= deadline && !hasRole(MANAGER_ROLE, msg.sender)", "!hasRole(MANAGER_ROLE, msg.sender)"],
   [SALE, "venda: fechar tarde conta o prazo, não o dia", "o.closedAt = uint64(Math.min(block.timestamp, deadline));", "o.closedAt = uint64(block.timestamp);"],
-  [SALE, "venda: rodada vencida não vende", "return last.closedAt == 0 && block.timestamp <= last.openedAt + maxRoundDuration;", "return last.closedAt == 0;"],
-  [SALE, "venda: rodada fechada não vende", "return last.closedAt == 0 && block.timestamp <= last.openedAt + maxRoundDuration;", "return block.timestamp <= last.openedAt + maxRoundDuration;"],
+  [SALE, "venda: rodada vencida está encerrada", "return block.timestamp > deadline ? deadline : 0;", "return 0;"],
+  [SALE, "venda: rodada fechada está encerrada", "        if (o.closedAt != 0) return o.closedAt;\n", ""],
   [SALE, "venda: só a venda do token abre", "if (token.sale() != address(this)) revert NotTheProgramSale();", ""],
   [SALE, "venda: só com o cofre semeado", "if (needed == 0) revert NotSeeded();", ""],
   [SALE, "venda: a tabela inteira cabe no teto", "if (needed > token.maxSupply()) revert ScheduleExceedsCap(needed, token.maxSupply());", ""],
   [SALE, "venda: a conta do teto inclui o fundador", "        needed += vault.performanceCap();\n", ""],
   // ─── venda: meta ────────────────────────────────────────────────────────────────────────────
   [SALE, "meta: sem ela a rodada falha", "if (!reached) return OpeningState.Failed;", ""],
-  [SALE, "meta: espera o último prazo de desistência", "return block.timestamp > o.closedAt + withdrawalWindow ? OpeningState.Succeeded : OpeningState.Confirming;", "return OpeningState.Succeeded;"],
+  [SALE, "meta: espera o último prazo de desistência", "return block.timestamp > end + withdrawalWindow ? OpeningState.Succeeded : OpeningState.Confirming;", "return OpeningState.Succeeded;"],
   [SALE, "meta: nada é entregue com a rodada aberta", "if (deliverOnTarget && reached) return OpeningState.Succeeded;", "if (reached) return OpeningState.Succeeded;"],
   [SALE, "meta: a primeira entrega fixa o resultado", "        o.confirmed = true;\n", ""],
   [SALE, "meta: rodada que falhou devolve o dinheiro", "if (state == OpeningState.Failed) return _refund(id, p, Status.Refunded);", ""],
   [SALE, "meta: só entrega rodada confirmada", "if (state != OpeningState.Succeeded) revert RoundNotConfirmed();", ""],
-  [SALE, "meta: a tabela só avança se a rodada valeu", "bool done = last.closedAt != 0 && stateOf(n - 1) == OpeningState.Succeeded;", "bool done = last.closedAt != 0;"],
-  [SALE, "meta: a tabela só avança com a rodada fechada", "bool done = last.closedAt != 0 && stateOf(n - 1) == OpeningState.Succeeded;", "bool done = stateOf(n - 1) == OpeningState.Succeeded;"],
+  [SALE, "meta: a tabela só avança se a rodada valeu", "bool done = _endedAt(last) != 0 && stateOf(n - 1) == OpeningState.Succeeded;", "bool done = _endedAt(last) != 0;"],
+  [SALE, "meta: a tabela só avança com a rodada fechada", "bool done = _endedAt(last) != 0 && stateOf(n - 1) == OpeningState.Succeeded;", "bool done = stateOf(n - 1) == OpeningState.Succeeded;"],
   // ─── venda: compra ──────────────────────────────────────────────────────────────────────────
-  [SALE, "venda: preço fixo do começo ao fim da rodada", "total = _cost(tokens, _openings[_openings.length - 1].price);", "total = _cost(tokens, _priceNow(currentRound()));"],
+  [SALE, "venda: preço fixo do começo ao fim da rodada", "total = _cost(tokens, _openings[_openings.length - 1].price);", "total = _cost(tokens, _withPremium(vault.costOf(ONE_TOKEN), currentRound()));"],
   [SALE, "venda: preço vencido não vende", "if (toVault > cost) revert PriceOutdated();", ""],
   [SALE, "venda: custo arredonda para cima", "return Math.mulDiv(tokens, price, ONE_TOKEN, Math.Rounding.Ceil);", "return Math.mulDiv(tokens, price, ONE_TOKEN);"],
   [SALE, "venda: exige cadastro", "if (!registry.isVerified(msg.sender)) revert NotVerified(msg.sender);", ""],
@@ -207,7 +234,8 @@ const MUTATIONS = [
   // ─── venda: desistência ─────────────────────────────────────────────────────────────────────
   [SALE, "desistência: só o dono da compra", "if (p.buyer != msg.sender) revert NotYourPurchase();", ""],
   [SALE, "desistência: uma vez só", "revert NotYourPurchase();\n        if (p.status != Status.Pending) revert NotPending();\n", "revert NotYourPurchase();\n"],
-  [SALE, "desistência: prazo", "if (block.timestamp > until && block.timestamp <= _lastDelivery(p.opening)) revert CancelWindowClosed(until);", ""],
+  [SALE, "desistência: prazo", "            revert CancelWindowClosed(until);\n", ""],
+  [SALE, "desistência: também com a entrega parada", " && !deliveryPaused(p.opening)", ""],
   [SALE, "desistência: proteção se ninguém liquidar", "block.timestamp > until && block.timestamp <= _lastDelivery(p.opening)", "block.timestamp > until"],
   [SALE, "desistência: a proteção conta do fechamento", "uint256 end = o.closedAt == 0 ? o.openedAt + maxRoundDuration : o.closedAt;", "uint256 end = o.openedAt + maxRoundDuration;"],
   [SALE, "desistência: a proteção não depende de alguém fechar", "uint256 end = o.closedAt == 0 ? o.openedAt + maxRoundDuration : o.closedAt;", "uint256 end = o.closedAt == 0 ? type(uint64).max : o.closedAt;"],
@@ -221,10 +249,21 @@ const MUTATIONS = [
   [SALE, "entrega: uma vez só", "        p.status = Status.Settled;\n", ""],
   [SALE, "entrega: nunca dilui (entrega menos tokens)", "            tokens = affordable;\n", ""],
   [SALE, "entrega: sobra do VPT alto volta à rodada", "            o.sold -= uint128(tokens - affordable);\n", ""],
-  [SALE, "entrega: paga o menor dos dois preços", "uint256 due = Math.min(paid, _cost(tokens, _priceNow(o.round)));", "uint256 due = paid;"],
+  [SALE, "entrega: paga o menor dos dois preços", "uint256 due = Math.min(paid, _cost(tokens, _withPremium(unit, o.round)));", "uint256 due = paid;"],
+  [SALE, "entrega: para com o cofre caído", "if (_priceDropped(p.opening, unit)) {", "if (false) {"],
+  [SALE, "entrega: espera o cofre voltar antes de devolver", "if (block.timestamp <= _lastDelivery(p.opening)) revert SharePriceDropped();", ""],
+  [SALE, "entrega: queda de até 3 % passa", "o.price * (BPS - MAX_PRICE_DROP_BPS)", "o.price * BPS"],
+  [SALE, "entrega em lote: pula o que já foi concluído", "if (_purchases[ids[i]].status == Status.Pending) _settle(ids[i]);", "_settle(ids[i]);"],
+  [SALE, "ágio: tesouraria bloqueada não para a entrega", "if (premium > 0 && !usdt.trySafeTransfer(treasury, premium)) premiumOwed += premium;", "if (premium > 0) usdt.safeTransfer(treasury, premium);"],
+  [SALE, "ágio: o que não foi pago fica anotado", "if (premium > 0 && !usdt.trySafeTransfer(treasury, premium)) premiumOwed += premium;", "if (premium > 0) usdt.trySafeTransfer(treasury, premium);"],
+  [SALE, "ágio retido: só o administrador saca", "function withdrawPremium(address to) external onlyRole(DEFAULT_ADMIN_ROLE) nonReentrant {", "function withdrawPremium(address to) external nonReentrant {"],
+  [SALE, "ágio retido: não sai duas vezes", "        premiumOwed = 0;\n", ""],
+  [SALE, "ágio retido: não é sobra", " - escrowed - premiumOwed;", " - escrowed;"],
   [SALE, "entrega: só a primeira rodada é pioneira", "token.mint(buyer, tokens, o.round == 0);", "token.mint(buyer, tokens, true);"],
   [SALE, "entrega: devolve a diferença", "        if (refunded > 0) usdt.safeTransfer(buyer, refunded);\n", ""],
-  [SALE, "lista do que concluir: respeita os prazos", "            if (!ready) break;\n", ""],
+  [SALE, "lista do que concluir: respeita os prazos", "if (state != OpeningState.Succeeded || block.timestamp <= p.boughtAt + withdrawalWindow) break;", ""],
+  [SALE, "lista do que concluir: deixa de fora a entrega parada", "if (_priceDropped(p.opening, unit) && block.timestamp <= _lastDelivery(p.opening)) continue;", ""],
+  [SALE, "lista do que concluir: a parada não esconde as outras", "if (_priceDropped(p.opening, unit) && block.timestamp <= _lastDelivery(p.opening)) continue;", "if (_priceDropped(p.opening, unit) && block.timestamp <= _lastDelivery(p.opening)) break;"],
   [SALE, "lista do que concluir: pula o que já foi", "            if (p.status != Status.Pending) continue;\n", ""],
 
   // ─── trava do fundador ──────────────────────────────────────────────────────────────────────
@@ -233,8 +272,13 @@ const MUTATIONS = [
   [LOCK, "trava: desconta o que já saiu", "        amount -= released;\n", ""],
   [LOCK, "trava: registro lembra do que já saiu", "token.balanceOf(address(this)) + released - _registered", "token.balanceOf(address(this)) - _registered"],
   [LOCK, "trava: sem lote vazio", "        if (arrived == 0) return;\n", ""],
+  [LOCK, "trava: só o cofre registra lote", "        if (msg.sender != token.vault()) revert OnlyVault();\n", ""],
   [LOCK, "trava: prazo maior que zero", "duration_ == 0 || ", ""],
   [LOCK, "trava: carência cabe no prazo", " || cliff_ > duration_", ""],
+
+  // ─── cotas de usina ─────────────────────────────────────────────────────────────────────────
+  [PLANT, "usina: contrato não é recuperado", " || lostWallet.code.length > 23", ""],
+  [PLANT, "usina: carteira delegada ainda pode ser recuperada", "lostWallet.code.length > 23", "lostWallet.code.length > 0"],
 
   // ─── repasse da receita ─────────────────────────────────────────────────────────────────────
   [ROUTER, "repasse: só o operador", "        onlyRole(OPERATOR_ROLE)\n", ""],
@@ -251,7 +295,7 @@ const MUTATIONS = [
 const filter = new RegExp(arg("so", ""), "i");
 const queue = MUTATIONS.filter(([, name]) => filter.test(name));
 const workers = Math.min(Number(arg("processos", "3")), queue.length || 1);
-const source = (dir, contract) => join(dir, "src", "aferi", `${contract}.sol`);
+const source = (dir, contract) => join(dir, "src", contract === PLANT ? "" : "aferi", `${contract}.sol`);
 
 // a lista precisa casar com o código atual, uma vez cada trecho
 for (const [contract, name, from] of queue) {
@@ -274,7 +318,7 @@ function workdir() {
 
 function run(dir, tests) {
   return new Promise((done) => {
-    const files = tests.map((t) => `test/aferi/${t}.test.ts`);
+    const files = tests.map((t) => `test/${t}.test.ts`);
     const child = spawn("node_modules/.bin/hardhat", ["test", "--bail", ...files], {
       cwd: dir,
       env: { ...process.env, TS_NODE_TRANSPILE_ONLY: "1", FORCE_COLOR: "0" },

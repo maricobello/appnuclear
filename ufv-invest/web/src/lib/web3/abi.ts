@@ -5352,6 +5352,28 @@ export const aferiTokenAbi = [
     "type": "error"
   },
   {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "expiredAt",
+        "type": "uint256"
+      }
+    ],
+    "name": "RecoveryExpired",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "readyAt",
+        "type": "uint256"
+      }
+    ],
+    "name": "RecoveryNotReady",
+    "type": "error"
+  },
+  {
     "inputs": [],
     "name": "ReentrancyGuardReentrantCall",
     "type": "error"
@@ -5381,6 +5403,17 @@ export const aferiTokenAbi = [
       }
     ],
     "name": "SafeERC20FailedOperation",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      }
+    ],
+    "name": "StillVerified",
     "type": "error"
   },
   {
@@ -5583,6 +5616,37 @@ export const aferiTokenAbi = [
       }
     ],
     "name": "ProgramSet",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "lostWallet",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "newWallet",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "readyAt",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "operator",
+        "type": "address"
+      }
+    ],
+    "name": "RecoveryAnnounced",
     "type": "event"
   },
   {
@@ -5794,6 +5858,32 @@ export const aferiTokenAbi = [
   },
   {
     "inputs": [],
+    "name": "RECOVERY_DELAY",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "RECOVERY_WINDOW",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
     "name": "SEED_HOLDER",
     "outputs": [
       {
@@ -5834,6 +5924,24 @@ export const aferiTokenAbi = [
       }
     ],
     "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "lostWallet",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "newWallet",
+        "type": "address"
+      }
+    ],
+    "name": "announceRecovery",
+    "outputs": [],
+    "stateMutability": "nonpayable",
     "type": "function"
   },
   {
@@ -6295,16 +6403,35 @@ export const aferiTokenAbi = [
         "internalType": "address",
         "name": "lostWallet",
         "type": "address"
-      },
-      {
-        "internalType": "address",
-        "name": "newWallet",
-        "type": "address"
       }
     ],
     "name": "recover",
     "outputs": [],
     "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "lostWallet",
+        "type": "address"
+      }
+    ],
+    "name": "recoveries",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "newWallet",
+        "type": "address"
+      },
+      {
+        "internalType": "uint64",
+        "name": "readyAt",
+        "type": "uint64"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -6736,6 +6863,17 @@ export const aferiVaultAbi = [
     "inputs": [
       {
         "internalType": "uint256",
+        "name": "idleAt",
+        "type": "uint256"
+      }
+    ],
+    "name": "CapitalNotIdle",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
         "name": "assets",
         "type": "uint256"
       },
@@ -6846,6 +6984,11 @@ export const aferiVaultAbi = [
       }
     ],
     "name": "NotVerified",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "NothingSoldYet",
     "type": "error"
   },
   {
@@ -7204,6 +7347,19 @@ export const aferiVaultAbi = [
       }
     ],
     "name": "EnergyCollected",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "amount",
+        "type": "uint256"
+      }
+    ],
+    "name": "IdleCapitalReleased",
     "type": "event"
   },
   {
@@ -7663,6 +7819,11 @@ export const aferiVaultAbi = [
         "internalType": "uint64",
         "name": "amortizationStart",
         "type": "uint64"
+      },
+      {
+        "internalType": "contract UFVPlantToken",
+        "name": "plant",
+        "type": "address"
       }
     ],
     "stateMutability": "view",
@@ -7709,6 +7870,19 @@ export const aferiVaultAbi = [
   {
     "inputs": [],
     "name": "capital",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "capitalUsedAt",
     "outputs": [
       {
         "internalType": "uint256",
@@ -8404,6 +8578,13 @@ export const aferiVaultAbi = [
     "type": "function"
   },
   {
+    "inputs": [],
+    "name": "releaseIdleCapital",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
     "inputs": [
       {
         "internalType": "bytes32",
@@ -8596,6 +8777,19 @@ export const aferiVaultAbi = [
       {
         "internalType": "uint256",
         "name": "assets",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "totalCapitalReleased",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
         "type": "uint256"
       }
     ],
@@ -8799,6 +8993,39 @@ export const aferiVaultAbi = [
   {
     "inputs": [],
     "name": "ProgramAlreadySet",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "expiredAt",
+        "type": "uint256"
+      }
+    ],
+    "name": "RecoveryExpired",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "readyAt",
+        "type": "uint256"
+      }
+    ],
+    "name": "RecoveryNotReady",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      }
+    ],
+    "name": "StillVerified",
     "type": "error"
   }
 ] as const;
@@ -9158,6 +9385,11 @@ export const aferiSaleAbi = [
     "type": "error"
   },
   {
+    "inputs": [],
+    "name": "SharePriceDropped",
+    "type": "error"
+  },
+  {
     "inputs": [
       {
         "internalType": "uint256",
@@ -9303,6 +9535,25 @@ export const aferiSaleAbi = [
       }
     ],
     "name": "Paused",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "to",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "amount",
+        "type": "uint256"
+      }
+    ],
+    "name": "PremiumWithdrawn",
     "type": "event"
   },
   {
@@ -9651,6 +9902,19 @@ export const aferiSaleAbi = [
   },
   {
     "inputs": [],
+    "name": "MAX_PRICE_DROP_BPS",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
     "name": "MAX_ROUNDS",
     "outputs": [
       {
@@ -9827,6 +10091,25 @@ export const aferiSaleAbi = [
   {
     "inputs": [],
     "name": "deliverOnTarget",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "id",
+        "type": "uint256"
+      }
+    ],
+    "name": "deliveryPaused",
     "outputs": [
       {
         "internalType": "bool",
@@ -10130,6 +10413,19 @@ export const aferiSaleAbi = [
         "internalType": "uint48",
         "name": "schedule",
         "type": "uint48"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "premiumOwed",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
       }
     ],
     "stateMutability": "view",
@@ -10569,6 +10865,19 @@ export const aferiSaleAbi = [
     "type": "function"
   },
   {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "to",
+        "type": "address"
+      }
+    ],
+    "name": "withdrawPremium",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
     "inputs": [],
     "name": "withdrawalWindow",
     "outputs": [
@@ -10580,6 +10889,17 @@ export const aferiSaleAbi = [
     ],
     "stateMutability": "view",
     "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "idleAt",
+        "type": "uint256"
+      }
+    ],
+    "name": "CapitalNotIdle",
+    "type": "error"
   },
   {
     "inputs": [
@@ -10663,6 +10983,11 @@ export const aferiSaleAbi = [
   {
     "inputs": [],
     "name": "NotAllowed",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "NothingSoldYet",
     "type": "error"
   },
   {
@@ -10968,6 +11293,39 @@ export const aferiSaleAbi = [
   {
     "inputs": [],
     "name": "ProgramAlreadySet",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "expiredAt",
+        "type": "uint256"
+      }
+    ],
+    "name": "RecoveryExpired",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "readyAt",
+        "type": "uint256"
+      }
+    ],
+    "name": "RecoveryNotReady",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      }
+    ],
+    "name": "StillVerified",
     "type": "error"
   }
 ] as const;

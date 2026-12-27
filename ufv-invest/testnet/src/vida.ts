@@ -198,7 +198,8 @@ const compraDoCofre: Tarefa = {
   nome: "cofre-compra-usinas",
   async executar({ cadeia, contratos, dados }) {
     const { aferi, plants } = dados.implantacao!;
-    const doCofre = (nome: "capital" | "energy" | "totalAssets" | "minCashBps" | "maxPlantBps" | "maxOfferingBps") => contratos.ler(ABI.cofre, aferi.vault, nome, []);
+    const doCofre = (nome: "capital" | "capitalUsedAt" | "energy" | "totalAssets" | "minCashBps" | "maxPlantBps" | "maxOfferingBps") => contratos.ler(ABI.cofre, aferi.vault, nome, []);
+    if (!(await doCofre("capitalUsedAt"))) return "o cofre só compra depois da primeira venda entregue";
     const patrimonio = await doCofre("totalAssets");
     const livre = (await doCofre("capital")) + positivo((await doCofre("energy")) - (patrimonio * (await doCofre("minCashBps"))) / BPS);
     const minimo = patrimonio / 100n;
