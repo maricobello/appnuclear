@@ -52,7 +52,7 @@ npm run uso-real -- https://aferi-testnet.matheusricobello.workers.dev
 ```
 
 `renovar` mantém a rede se ela tem menos de 21 dias e a gênese não mudou. Caso contrário, monta uma com a data de
-agora: assim quem visita sempre acha a rodada pioneira aberta ou recém-fechada e usinas à venda. O que ele grava em
+agora: assim quem visita sempre acha uma das primeiras rodadas de AFERI e usinas à venda. O que ele grava em
 `genese/` serve só para publicar, não para versionar. `npm run renovar -- --recomecar` força o recomeço.
 
 A fumaça confere saúde, chainId, bloco, execução de contrato, torneira, explorador e a volta mais recente do robô:
@@ -108,7 +108,7 @@ em vez de 5 dias. Quarenta investidores simulados fazem o que gente faria, e o e
 - resgatam um pouco por dia, pago com a energia que o cofre recebeu.
 
 Uma vez por dia, depois das 12h UTC, cada usina em operação paga a receita "do mês": a parte dos cotistas, a taxa da
-Aferi e o bônus dos pioneiros. O cofre recebe a dele, e a próxima rodada abre quando cada AFERI vale o mínimo dela.
+Aferi e o bônus dos pioneiros. O cofre recebe a dele, e uma faixa nova abre quando cada AFERI vale o mínimo dela.
 
 | Dia | O que se vê |
 |---|---|
