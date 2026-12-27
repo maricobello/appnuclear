@@ -1,7 +1,7 @@
 {
-  "_comment": "Regras do programa AFERI (token, cofre, venda, repasse). Ficam gravadas nos contratos e não mudam depois de publicadas. Durações: d = dias, h = horas, m = minutos. Percentuais em bps (100 = 1 %). `testnet` traz só o que muda na rede de teste: lá 1 dia vale 1 mês.",
+  "_comment": "Regras do programa AFERI (token, cofre, venda, repasse). Ficam gravadas nos contratos e não mudam depois de publicadas. Durações: d = dias, h = horas, m = minutos. Percentuais em bps (100 = 1 %). `testnet` traz só o que muda na rede de teste: lá 1 dia vale 1 mês, e a entrega começa com a rodada ainda aberta.",
   "mainnet": {
-    "maxSupply": "10000000",
+    "maxSupply": "8000000",
     "seed": "1000",
     "year": "365d",
     "vault": {
@@ -10,36 +10,38 @@
       "maxConstruction": "540d",
       "approvalDelay": "48h",
       "minCashBps": 1000,
-      "maxPlantBps": 2500,
+      "maxPlantBps": 3000,
       "maxOfferingBps": 3000,
       "exitFeeBps": 300,
       "redemptionCapBps": 500,
       "redemptionWindow": "30d",
-      "hurdleBps": 600,
+      "hurdleBps": 750,
       "performanceFeeBps": 2000,
-      "performancePeriod": "90d",
-      "performanceCap": "1000000"
+      "performancePeriod": "180d",
+      "performanceCap": "799000"
     },
     "sale": {
       "minPurchase": "10",
-      "maxWalletBps": 500,
+      "maxWalletBps": 200,
+      "minTargetBps": 6667,
       "withdrawalWindow": "5d",
       "maxRoundDuration": "180d",
-      "minRoundInterval": "120d"
+      "minRoundInterval": "120d",
+      "deliverOnTarget": false
     },
     "rounds": [
-      { "tokens": "2000000", "minSharePrice": "1", "premiumBps": 500 },
-      { "tokens": "2000000", "minSharePrice": "1.05", "premiumBps": 1000 },
-      { "tokens": "2000000", "minSharePrice": "1.15", "premiumBps": 1500 },
-      { "tokens": "1500000", "minSharePrice": "1.3", "premiumBps": 2000 },
-      { "tokens": "1499000", "minSharePrice": "1.5", "premiumBps": 2500 }
+      { "tokens": "1000000", "minSharePrice": "1", "premiumBps": 500 },
+      { "tokens": "1800000", "minSharePrice": "1.05", "premiumBps": 700 },
+      { "tokens": "1800000", "minSharePrice": "1.15", "premiumBps": 1400 },
+      { "tokens": "1400000", "minSharePrice": "1.3", "premiumBps": 1800 },
+      { "tokens": "1200000", "minSharePrice": "1.5", "premiumBps": 2000 }
     ],
-    "router": { "feeBps": 800, "pioneerBps": 100, "pioneerYears": 10 },
-    "founder": { "lockYears": 10, "cliffYears": 1 }
+    "router": { "feeBps": 800, "pioneerBps": 50, "pioneerYears": 10 },
+    "founder": { "batchYears": 4, "cliffYears": 1 }
   },
   "testnet": {
     "year": "12d",
-    "vault": { "maxConstruction": "18d", "approvalDelay": "10m", "redemptionWindow": "1d", "performancePeriod": "3d" },
-    "sale": { "withdrawalWindow": "10m", "minRoundInterval": "1h" }
+    "vault": { "maxConstruction": "18d", "approvalDelay": "10m", "redemptionWindow": "1d", "performancePeriod": "6d" },
+    "sale": { "withdrawalWindow": "10m", "maxRoundDuration": "6d", "minRoundInterval": "1h", "deliverOnTarget": true }
   }
 }

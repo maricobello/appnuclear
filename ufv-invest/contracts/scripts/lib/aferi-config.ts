@@ -24,10 +24,20 @@ export interface AferiConfig {
     performancePeriod: bigint;
     performanceCap: bigint;
   };
-  sale: { minPurchase: bigint; maxWalletBps: bigint; withdrawalWindow: bigint; maxRoundDuration: bigint; minRoundInterval: bigint };
+  sale: {
+    minPurchase: bigint;
+    maxWalletBps: bigint;
+    minTargetBps: bigint;
+    withdrawalWindow: bigint;
+    maxRoundDuration: bigint;
+    minRoundInterval: bigint;
+    /** só na rede de teste: entrega durante a rodada, assim que a meta é atingida */
+    deliverOnTarget: boolean;
+  };
   rounds: { tokens: bigint; minSharePrice: bigint; premiumBps: bigint }[];
   router: { feeBps: bigint; pioneerBps: bigint; pioneerYears: bigint };
-  founder: { lockYears: bigint; cliffYears: bigint };
+  /** cada lote de tokens do fundador: carência e prazo total, contados do dia em que nasce */
+  founder: { batchYears: bigint; cliffYears: bigint };
 }
 export type AferiProfile = "mainnet" | "testnet";
 
@@ -54,6 +64,7 @@ export function loadAferiConfig(profile: AferiProfile, paymentDecimals: number, 
   const convert = (key: string, value: unknown): unknown => {
     if (Array.isArray(value)) return value.map((v) => convert(key, v));
     if (typeof value === "object" && value !== null) return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, convert(k, v)]));
+    if (typeof value === "boolean") return value;
     if (DURATIONS.has(key)) return parseDuration(String(value));
     if (TOKENS.has(key)) return parseUnits(String(value), 18);
     if (PRICES.has(key)) return parseUnits(String(value), paymentDecimals);

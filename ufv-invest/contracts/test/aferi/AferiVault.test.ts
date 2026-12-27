@@ -8,7 +8,9 @@ import {
 } from "./helpers";
 
 const REPORT = ethers.id("relatorio-de-auditoria.pdf");
+const OPINION = ethers.id("parecer-juridico.pdf");
 const ONE = USDT(1);
+const boxes = async (f: { vault: { capital(): Promise<bigint>; energy(): Promise<bigint> } }) => [await f.vault.capital(), await f.vault.energy()];
 
 /** Cofre com 25.000 USDT em uma usina já entregue (250 cotas de 100 USDT). */
 async function investedFixture() {
@@ -22,6 +24,23 @@ async function investedFixture() {
     await plant.plant.connect(f.distributor).distribute(amount, ethers.encodeBytes32String("2027-01"));
   };
   return { ...f, plant, distribute };
+}
+
+/**
+ * 100.000 AFERI; 75.000 USDT de capital, 25.000 numa usina que ainda não amortiza e 20.000 de energia
+ * já recolhida: VPT de 1,20, com o resgate aberto.
+ */
+async function energyFixture() {
+  const f = await vaultFixture();
+  const plant = await deployPlant(f, { symbol: "UFVE" });
+  await f.approveAndInvest(plant, 250n, plant.endTime + VAULT_RULES.maxConstruction);
+  await f.usdt.connect(f.bob).approve(plant.address, ethers.MaxUint256);
+  await plant.offering.connect(f.bob).commit(750n);
+  await f.finishOffering(plant);
+  await plant.plant.connect(f.distributor).distribute(USDT(80_000), ethers.encodeBytes32String("2027-01"));
+  await f.vault.collect(plant.address);
+  await f.vault.connect(f.admin).openRedemptions(OPINION);
+  return { ...f, plant };
 }
 
 describe("AferiVault", () => {
@@ -151,7 +170,7 @@ describe("AferiVault", () => {
       expect(await f.vault.positionCount()).to.equal(1);
     });
 
-    it("respeita 25 % do patrimônio por usina, 30 % de cada oferta e 10 % de colchão em USDT", async () => {
+    it("respeita 25 % do patrimônio por usina e 30 % de cada oferta, e gasta no máximo o que tem", async () => {
       const f = await loadFixture(vaultFixture);
       const big = await deployPlant(f, { symbol: "BIG" });
       await f.vault.connect(f.admin).approveOffering(big.address, big.endTime);
@@ -163,13 +182,9 @@ describe("AferiVault", () => {
       await expect(f.vault.connect(f.manager).invest(big.address, 1n)).to.be.revertedWithCustomError(f.vault, "PlantLimitExceeded");
       await expect(f.vault.connect(f.manager).invest(small.address, 31n)).to.be.revertedWithCustomError(f.vault, "OfferingLimitExceeded").withArgs(31n, 30n);
 
-      for (const symbol of ["B", "C"]) await f.approveAndInvest(await deployPlant(f, { symbol }), 250n);
-      const last = await deployPlant(f, { symbol: "D" });
-      await f.vault.connect(f.admin).approveOffering(last.address, last.endTime);
-      await time.increase(2n * DAY + 1n);
-      await expect(f.vault.connect(f.manager).invest(last.address, 151n)).to.be.revertedWithCustomError(f.vault, "CashCushionBreached").withArgs(USDT(9_900), USDT(10_000));
-      await f.vault.connect(f.manager).invest(last.address, 150n);
-      expect(await f.vault.cash()).to.equal(USDT(10_000));
+      for (const symbol of ["B", "C", "D"]) await f.approveAndInvest(await deployPlant(f, { symbol }), 250n);
+      expect(await boxes(f)).to.deep.equal([0n, 0n]); // dinheiro de comprador existe para virar usina: pode ir até o fim
+      await expect(f.vault.connect(f.manager).invest(small.address, 1n)).to.be.revertedWithCustomError(f.vault, "InsufficientCash").withArgs(USDT(100), 0n);
     });
 
     it("oferta falsa que cobra diferente do preço anunciado é recusada", async () => {
@@ -207,6 +222,63 @@ describe("AferiVault", () => {
     }).timeout(120_000);
   });
 
+  describe("dois caixas: dinheiro de comprador e dinheiro de energia", () => {
+    /** Limites abertos, para a conta depender só dos caixas: 75.000 de capital, 20.000 de energia, 120.000 no total. */
+    async function openLimits(redemptions: boolean) {
+      const f = await deployVault({ maxPlantBps: 10_000n, maxOfferingBps: 10_000n });
+      await f.buy(f.alice, AFERI(99_000));
+      const first = await deployPlant(f, { symbol: "UM" });
+      await f.approveAndInvest(first, 250n, first.endTime + VAULT_RULES.maxConstruction);
+      await f.finishOffering(first);
+      await first.plant.connect(f.distributor).distribute(USDT(20_000), ethers.ZeroHash);
+      await f.vault.collect(first.address);
+      if (redemptions) await f.vault.connect(f.admin).openRedemptions(OPINION);
+      const next = await deployPlant(f, { symbol: "DOIS" });
+      await f.vault.connect(f.admin).approveOffering(next.address, next.endTime);
+      await time.increase(2n * DAY + 1n);
+      return { ...f, first, next };
+    }
+
+    it("semente e compras entram como capital; receita de usina entra como energia", async () => {
+      const f = await loadFixture(energyFixture);
+      expect(await boxes(f)).to.deep.equal([USDT(75_000), USDT(20_000)]);
+      expect(await f.vault.cash()).to.equal(USDT(95_000));
+      expect(await f.vault.sharePrice()).to.equal(USDT("1.2"));
+      expect(await f.vault.totalEnergyReceived()).to.equal(USDT(20_000));
+      await f.buy(f.bob, AFERI(1_000));
+      expect(await boxes(f)).to.deep.equal([USDT(76_200), USDT(20_000)]);
+    });
+
+    it("a compra de usina gasta primeiro o capital e só depois a energia", async () => {
+      const f = await openLimits(false);
+      await expect(f.vault.connect(f.manager).invest(f.next.address, 100n)).to.emit(f.vault, "Invested").withArgs(f.next.address, 100n, USDT(10_000), 0n);
+      expect(await boxes(f)).to.deep.equal([USDT(65_000), USDT(20_000)]);
+      await expect(f.vault.connect(f.manager).invest(f.next.address, 700n)).to.emit(f.vault, "Invested").withArgs(f.next.address, 700n, USDT(70_000), USDT(5_000));
+      expect(await boxes(f)).to.deep.equal([0n, USDT(15_000)]);
+      await expect(f.vault.connect(f.manager).invest(f.next.address, 151n)).to.be.revertedWithCustomError(f.vault, "InsufficientCash").withArgs(USDT(15_100), USDT(15_000));
+      await f.vault.connect(f.manager).invest(f.next.address, 150n); // resgate fechado: não há por que deixar energia parada
+      expect(await boxes(f)).to.deep.equal([0n, 0n]);
+    });
+
+    it("com o resgate aberto, 10 % do patrimônio fica em energia antes de qualquer reinvestimento", async () => {
+      const f = await openLimits(true);
+      await expect(f.vault.connect(f.manager).invest(f.next.address, 831n)).to.be.revertedWithCustomError(f.vault, "InsufficientCash").withArgs(USDT(83_100), USDT(83_000));
+      await f.vault.connect(f.manager).invest(f.next.address, 830n);
+      expect(await boxes(f)).to.deep.equal([0n, USDT(12_000)]);
+    });
+
+    it("oferta que não deu certo devolve cada parte para o caixa de onde saiu", async () => {
+      const f = await openLimits(false);
+      await f.vault.connect(f.manager).invest(f.next.address, 780n);
+      await f.vault.connect(f.manager).invest(f.next.address, 20n);
+      expect(await boxes(f)).to.deep.equal([0n, USDT(15_000)]);
+      await f.next.offering.connect(f.admin).cancel();
+      await expect(f.vault.collect(f.next.address)).to.emit(f.vault, "RefundCollected").withArgs(f.next.address, USDT(80_000), USDT(5_000));
+      expect(await boxes(f)).to.deep.equal([USDT(75_000), USDT(20_000)]);
+      expect(await f.vault.totalEnergyReceived()).to.equal(USDT(20_000)); // devolução não é energia nova
+    });
+  });
+
   describe("quanto valem as cotas no cofre", () => {
     it("durante a oferta valem o que foi pago; depois amortizam em linha reta por 25 anos", async () => {
       const f = await loadFixture(vaultFixture);
@@ -232,7 +304,10 @@ describe("AferiVault", () => {
       await time.increaseTo((await p.offering.withdrawalsCloseAt()) + 1n);
       await p.offering.connect(f.admin).finalize();
       expect(await f.vault.totalAssets()).to.equal(USDT(100_000));
-      await expect(f.vault.connect(f.outsider).collect(p.address)).to.emit(p.plant, "Transfer").withArgs(ethers.ZeroAddress, f.vaultAddress, 100n);
+      const tx = f.vault.connect(f.outsider).collect(p.address);
+      await expect(tx).to.emit(p.plant, "Transfer").withArgs(ethers.ZeroAddress, f.vaultAddress, 100n);
+      await expect(tx).to.emit(f.vault, "CotasDelivered").withArgs(p.address, 100n);
+      await expect(tx).not.to.emit(f.vault, "EnergyCollected");
       expect(await f.vault.totalAssets()).to.equal(USDT(100_000));
       await expect(f.vault.collect(p.address)).to.be.revertedWithCustomError(f.vault, "NothingToCollect");
     });
@@ -244,7 +319,7 @@ describe("AferiVault", () => {
       const during = await f.vault.totalAssets();
       expect(during - before).to.be.closeTo(USDT(1_000), USDT("0.01"));
       const cash = await f.vault.cash();
-      await expect(f.vault.connect(f.outsider).collect(f.plant.address)).to.emit(f.vault, "Collected").withArgs(f.plant.address, USDT(1_000));
+      await expect(f.vault.connect(f.outsider).collect(f.plant.address)).to.emit(f.vault, "EnergyCollected").withArgs(f.plant.address, USDT(1_000));
       expect(await f.vault.cash()).to.equal(cash + USDT(1_000));
       expect(await f.vault.totalAssets()).to.be.closeTo(during, USDT("0.01"));
     });
@@ -270,7 +345,7 @@ describe("AferiVault", () => {
       await expect(f.vault.collect(p.address)).to.be.revertedWithCustomError(f.vault, "NothingToCollect");
       await time.increaseTo(p.endTime + 1n);
       expect(await f.vault.sharePrice()).to.equal(ONE);
-      await expect(f.vault.collect(p.address)).to.emit(f.vault, "Collected").withArgs(p.address, USDT(25_000));
+      await expect(f.vault.collect(p.address)).to.emit(f.vault, "RefundCollected").withArgs(p.address, USDT(25_000), 0n);
       expect(await f.vault.sharePrice()).to.equal(ONE);
       expect(await f.vault.cash()).to.equal(USDT(100_000));
       expect(await f.vault.positionCount()).to.equal(0);
@@ -362,18 +437,42 @@ describe("AferiVault", () => {
   });
 
   describe("resgate", () => {
-    it("paga o VPT menos 3 %, queima os tokens, e a taxa fica para quem continua", async () => {
+    it("nasce fechado; o administrador abre uma vez, com o hash do parecer, e não consegue fechar", async () => {
       const f = await loadFixture(vaultFixture);
-      const [out, fee] = await f.vault.previewRedeem(AFERI(1_000));
-      expect([out, fee]).to.deep.equal([USDT(970), USDT(30)]);
-      await expect(f.vault.connect(f.alice).redeem(AFERI(1_000), USDT(970) + 1n)).to.be.revertedWithCustomError(f.vault, "SlippageExceeded").withArgs(USDT(970), USDT(970) + 1n);
-      await expect(f.vault.connect(f.alice).redeem(AFERI(1_000), USDT(970))).to.changeTokenBalances(f.usdt, [f.vault, f.alice], [-USDT(970), USDT(970)]);
+      expect([await f.vault.redemptionsOpenedAt(), await f.vault.redeemableNow()]).to.deep.equal([0n, 0n]);
+      await expect(f.vault.connect(f.alice).redeem(AFERI(1), 0n)).to.be.revertedWithCustomError(f.vault, "RedemptionsClosed");
+      await expect(f.vault.connect(f.manager).openRedemptions(OPINION)).to.be.revertedWithCustomError(f.vault, "AccessControlUnauthorizedAccount");
+      await expect(f.vault.connect(f.admin).openRedemptions(ethers.ZeroHash)).to.be.revertedWithCustomError(f.vault, "MissingReport");
+      await expect(f.vault.connect(f.admin).openRedemptions(OPINION)).to.emit(f.vault, "RedemptionsOpened").withArgs(OPINION);
+      expect(await f.vault.redemptionsOpenedAt()).to.equal(await time.latest());
+      await expect(f.vault.connect(f.admin).openRedemptions(OPINION)).to.be.revertedWithCustomError(f.vault, "RedemptionsAlreadyOpen");
+    });
+
+    it("paga o VPT menos 3 % com dinheiro de energia, queima os tokens, e a taxa fica para quem continua", async () => {
+      const f = await loadFixture(energyFixture);
+      expect(await f.vault.previewRedeem(AFERI(1_000))).to.deep.equal([USDT(1_164), USDT(36)]);
+      await expect(f.vault.connect(f.alice).redeem(AFERI(1_000), USDT(1_164) + 1n)).to.be.revertedWithCustomError(f.vault, "SlippageExceeded").withArgs(USDT(1_164), USDT(1_164) + 1n);
+      const tx = f.vault.connect(f.alice).redeem(AFERI(1_000), USDT(1_164));
+      await expect(tx).to.changeTokenBalances(f.usdt, [f.vault, f.alice], [-USDT(1_164), USDT(1_164)]);
+      await expect(tx).to.emit(f.vault, "Redeemed").withArgs(f.alice.address, AFERI(1_000), USDT(1_164), USDT(36));
+      expect(await boxes(f)).to.deep.equal([USDT(75_000), USDT(18_836)]);
+      expect(await f.vault.totalRedeemed()).to.equal(USDT(1_164));
       expect(await f.token.balanceOf(f.alice.address)).to.equal(AFERI(98_000));
-      expect(await f.vault.sharePrice()).to.equal((USDT(99_030) * WAD) / AFERI(99_000));
+      expect(await f.vault.sharePrice()).to.equal((USDT(118_836) * WAD) / AFERI(99_000));
+    });
+
+    it("dinheiro de comprador nunca paga resgate, nem com o cofre cheio dele", async () => {
+      const f = await loadFixture(vaultFixture);
+      await f.vault.connect(f.admin).openRedemptions(OPINION);
+      expect(await boxes(f)).to.deep.equal([USDT(100_000), 0n]);
+      expect(await f.vault.redeemableNow()).to.equal(0);
+      await expect(f.vault.connect(f.alice).redeem(AFERI(1_000), 0n)).to.be.revertedWithCustomError(f.vault, "InsufficientEnergy").withArgs(USDT(970), 0n);
+      await f.buy(f.bob, AFERI(1_000_000)); // gente nova entrando não muda nada para quem quer sair
+      await expect(f.vault.connect(f.alice).redeem(AFERI(1_000), 0n)).to.be.revertedWithCustomError(f.vault, "InsufficientEnergy").withArgs(USDT(970), 0n);
     });
 
     it("exige cadastro vigente, tokens de verdade e valor maior que zero", async () => {
-      const f = await loadFixture(vaultFixture);
+      const f = await loadFixture(energyFixture);
       await f.registry.connect(f.compliance).removeInvestor(f.alice.address);
       await expect(f.vault.connect(f.alice).redeem(AFERI(1), 0n)).to.be.revertedWithCustomError(f.vault, "NotVerified").withArgs(f.alice.address);
       await expect(f.vault.connect(f.bob).redeem(AFERI(1), 0n)).to.be.revertedWithCustomError(f.token, "ERC20InsufficientBalance");
@@ -382,9 +481,11 @@ describe("AferiVault", () => {
     });
 
     it("no máximo 5 % dos tokens por janela de 30 dias; a janela seguinte abre de novo", async () => {
-      const f = await loadFixture(vaultFixture);
+      const f = await loadFixture(energyFixture);
       expect(await f.vault.redeemableNow()).to.equal(AFERI(5_000));
+      expect(await f.vault.redemptionWindowEndsAt()).to.equal(0);
       await f.vault.connect(f.alice).redeem(AFERI(4_000), 0n);
+      expect(await f.vault.redemptionWindowEndsAt()).to.equal(BigInt(await time.latest()) + 30n * DAY);
       expect(await f.vault.redeemableNow()).to.equal(AFERI(1_000));
       await expect(f.vault.connect(f.alice).redeem(AFERI(1_000) + 1n, 0n)).to.be.revertedWithCustomError(f.vault, "RedemptionCapExceeded").withArgs(AFERI(1_000) + 1n, AFERI(1_000));
       await f.vault.connect(f.alice).redeem(AFERI(1_000), 0n);
@@ -394,18 +495,23 @@ describe("AferiVault", () => {
       await f.vault.connect(f.alice).redeem(AFERI(4_750), 0n);
     });
 
-    it("não paga além do USDT disponível", async () => {
-      const f = await deployVault({ redemptionCapBps: 10_000n, minCashBps: 0n, maxPlantBps: 10_000n, maxOfferingBps: 10_000n });
-      await f.buy(f.alice, AFERI(99_000));
-      await f.approveAndInvest(await deployPlant(f), 950n);
-      await expect(f.vault.connect(f.alice).redeem(AFERI(6_000), 0n)).to.be.revertedWithCustomError(f.vault, "InsufficientCash").withArgs(USDT(5_820), USDT(5_000));
-      await f.vault.connect(f.alice).redeem(AFERI(5_000), 0n);
+    it("quando a energia em caixa é pouca, redeemableNow diz exatamente quanto ainda dá", async () => {
+      const f = await loadFixture(investedFixture);
+      await f.distribute(USDT(4_000)); // 1.000 para o cofre
+      await f.vault.collect(f.plant.address);
+      await f.vault.connect(f.admin).openRedemptions(OPINION);
+      const max = await f.vault.redeemableNow();
+      expect(max).to.be.greaterThan(AFERI(1_000)).and.to.be.lessThan(AFERI(1_100));
+      await expect(f.vault.connect(f.alice).redeem(max + AFERI(1), 0n)).to.be.revertedWithCustomError(f.vault, "InsufficientEnergy");
+      await f.vault.connect(f.alice).redeem(max, 0n);
+      expect(await f.vault.energy()).to.be.lessThan(USDT("0.01"));
     });
 
     it("pode ser pausado pelo auditor ou administrador por no máximo 7 dias, e não de novo antes de 30", async () => {
-      const f = await loadFixture(vaultFixture);
+      const f = await loadFixture(energyFixture);
       await expect(f.vault.connect(f.manager).pauseRedemptions()).to.be.revertedWithCustomError(f.vault, "NotAllowed");
       await f.vault.connect(f.auditor).pauseRedemptions();
+      expect(await f.vault.redeemableNow()).to.equal(0);
       await expect(f.vault.connect(f.alice).redeem(AFERI(1), 0n)).to.be.revertedWithCustomError(f.vault, "RedemptionsPaused");
       await expect(f.vault.connect(f.admin).pauseRedemptions()).to.be.revertedWithCustomError(f.vault, "PauseNotAvailable");
       await expect(f.vault.connect(f.alice).resumeRedemptions()).to.be.revertedWithCustomError(f.vault, "NotAllowed");
@@ -417,6 +523,24 @@ describe("AferiVault", () => {
       await f.vault.connect(f.admin).resumeRedemptions();
       await f.vault.connect(f.alice).redeem(AFERI(1), 0n);
     });
+
+    it("se ninguém novo comprar, os pagamentos continuam: três anos só com energia e resgates", async () => {
+      const f = await loadFixture(energyFixture);
+      const [capital] = await boxes(f);
+      let paid = 0n;
+      for (let month = 0; month < 36; month++) {
+        await time.increase(YEAR / 12n);
+        await f.plant.plant.connect(f.distributor).distribute(USDT(6_000), ethers.encodeBytes32String(`m${month}`)); // 1.500 para o cofre
+        await f.vault.collect(f.plant.address);
+        const before = await f.usdt.balanceOf(f.alice.address);
+        await f.vault.connect(f.alice).redeem(await f.vault.redeemableNow(), 0n);
+        const received = (await f.usdt.balanceOf(f.alice.address)) - before;
+        expect(received, `mês ${month}`).to.be.greaterThan(USDT(1_000));
+        paid += received;
+      }
+      expect(paid).to.be.greaterThan(USDT(60_000)).and.to.be.at.most(await f.vault.totalEnergyReceived());
+      expect((await boxes(f))[0]).to.equal(capital); // o dinheiro dos compradores não saiu do lugar
+    }).timeout(60_000);
   });
 
   describe("taxa de desempenho (tokens do fundador)", () => {
@@ -458,18 +582,21 @@ describe("AferiVault", () => {
     });
 
     it("quem resgata leva a sua parte do piso, e a taxa de saída entra nele", async () => {
-      const f = await loadFixture(vaultFixture);
-      await f.vault.connect(f.alice).redeem(AFERI(5_000), 0n); // 5 % dos tokens, 150 USDT de taxa
-      expect(await f.vault.hurdleAssets()).to.be.closeTo(USDT(95_150), ONE);
+      const f = await loadFixture(energyFixture);
+      const before = await f.vault.hurdleAssets();
+      await f.vault.connect(f.alice).redeem(AFERI(5_000), 0n); // 5 % dos tokens, 180 USDT de taxa
+      expect(await f.vault.hurdleAssets()).to.be.closeTo((before * 95n) / 100n + USDT(180), ONE);
     });
 
-    it("dinheiro novo e taxa de saída não geram desempenho", async () => {
-      const f = await loadFixture(vaultFixture);
+    it("dinheiro novo e taxa de saída não aumentam o que passa do piso", async () => {
+      const f = await loadFixture(energyFixture);
+      const gain = async () => (await f.vault.totalAssets()) - (await f.vault.hurdleAssets());
+      const before = await gain();
+      expect(before).to.be.greaterThan(USDT(19_000));
       await f.buy(f.bob, AFERI(500_000));
-      await f.vault.connect(f.bob).redeem(AFERI(20_000), 0n);
-      expect(await f.vault.hurdleAssets()).to.be.at.least(await f.vault.totalAssets());
-      await time.increase(90n * DAY);
-      await expect(f.vault.crystallize()).to.be.revertedWithCustomError(f.vault, "HurdleNotReached");
+      expect(await gain()).to.be.closeTo(before, ONE).and.to.be.at.most(before);
+      await f.vault.connect(f.bob).redeem(AFERI(12_000), 0n); // 2 % dos tokens leva 2 % do ganho
+      expect(await gain()).to.be.closeTo((before * 98n) / 100n, ONE);
     });
 
     it("para no teto de tokens do fundador", async () => {
@@ -487,21 +614,19 @@ describe("AferiVault", () => {
       await expect(f.vault.crystallize()).to.be.revertedWithCustomError(f.vault, "PerformanceCapReached");
     });
 
-    it("os tokens do fundador saem da trava aos poucos: nada no 1º ano, tudo só no 10º", async () => {
+    it("cada apuração vira um lote na trava do fundador, com prazo próprio", async () => {
       const f = await loadFixture(investedFixture);
-      const start = await f.lock.start();
-      await f.distribute(USDT(80_000));
-      await time.increase(90n * DAY);
-      await f.vault.crystallize();
-      const t = await f.token.getAddress();
-      const lock = await f.lock.getAddress();
-      const total = await f.token.balanceOf(lock);
-      await time.increaseTo(start + YEAR - 1n);
-      expect(await f.lock["releasable(address)"](t)).to.equal(0);
-      await time.increaseTo(start + 5n * YEAR);
-      expect(await f.lock["releasable(address)"](t)).to.equal(total / 2n);
-      await f.lock["release(address)"](t);
-      expect(await f.token.balanceOf(f.founder.address)).to.be.closeTo(total / 2n, AFERI("0.01"));
+      const starts: bigint[] = [];
+      for (let i = 0; i < 2; i++) {
+        await f.distribute(USDT(80_000));
+        await time.increase(90n * DAY);
+        await f.vault.crystallize();
+        starts.push(BigInt(await time.latest()));
+      }
+      const batches = await f.lock.batches();
+      expect(batches.map((b) => b.start)).to.deep.equal(starts);
+      expect(batches[0].tokens + batches[1].tokens).to.equal(await f.vault.performanceMinted());
+      expect(await f.lock.releasable()).to.equal(0);
     });
   });
 

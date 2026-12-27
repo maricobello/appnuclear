@@ -3,14 +3,14 @@ import { ethers } from "hardhat";
 import { loadFixture, time } from "@nomicfoundation/hardhat-network-helpers";
 import type { AferiRevenueRouter } from "../../typechain-types";
 import { ROLES, USDT, now } from "../helpers";
-import { AFERI, APPROVALS, YEAR, deployPlant, deployProgram } from "./helpers";
+import { AFERI, APPROVALS, QUICK_DELIVERY, YEAR, deployPlant, deployProgram } from "./helpers";
 
 const OPERATOR = ethers.id("OPERATOR_ROLE");
 const PERIOD = ethers.encodeBytes32String("2027-03");
 
 /** Programa com o cofre dono de 25 % de uma usina entregue, e o repasse ligado a ela. */
 async function routerFixture() {
-  const f = await deployProgram();
+  const f = await deployProgram({ sale: QUICK_DELIVERY });
   await f.buyAndSettle(f.alice, AFERI(20_000));
   const p = await deployPlant(f, { symbol: "UFVR", price: USDT(10), maxSupply: 1_000n });
   await f.vault.connect(f.admin).approveOffering(p.address, p.endTime + 540n * 86_400n);

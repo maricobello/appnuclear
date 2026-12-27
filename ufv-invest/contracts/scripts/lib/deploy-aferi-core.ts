@@ -50,6 +50,9 @@ export function checkMainnetProgram(o: { config: AferiConfig; roles: AferiRoles;
   if (c.sale.withdrawalWindow < 5n * DAY) fail("o prazo de desistência precisa ter pelo menos 5 dias");
   if (c.sale.maxRoundDuration > 180n * DAY) fail("uma rodada pode durar no máximo 180 dias");
   if (c.sale.minRoundInterval < 120n * DAY) fail("entre uma rodada e outra precisa haver pelo menos 120 dias");
+  if (c.sale.minTargetBps < 6_667n) fail("a meta mínima de uma rodada precisa ser de pelo menos 2/3");
+  if (c.sale.deliverOnTarget) fail("nada pode ser entregue antes de a rodada fechar (deliverOnTarget é só da rede de teste)");
+  if (c.vault.performancePeriod < 180n * DAY) fail("a taxa de desempenho pode ser apurada no máximo a cada 180 dias");
   if (c.vault.approvalDelay < 2n * DAY) fail("a aprovação de ofertas precisa ficar à vista por pelo menos 48 horas");
   const others = [o.deployer, roles.admin, roles.manager, roles.operator, roles.treasury, roles.founder].map((a) => getAddress(a));
   if (others.includes(getAddress(roles.auditor))) fail("o auditor precisa ser independente: não pode acumular outro papel");
@@ -103,20 +106,19 @@ export async function deployAferi(hre: HardhatRuntimeEnvironment, opts: AferiDep
     return d.contract;
   };
 
-  // o prazo do bônus pioneiro e o da trava contam do lançamento
+  // o prazo do bônus pioneiro conta do lançamento
   const launch = async () => BigInt((await ethers.provider.getBlock("latest"))!.timestamp);
   const token = await ensure("token", "AferiToken", () => [c.maxSupply, registryAddress, usdt, deployer.address]);
   const tokenAddress = await token.getAddress();
   const vault = await ensure("vault", "AferiVault", () => [{ token: tokenAddress, usdt, registry: registryAddress, admin: deployer.address, yearLength: c.year, ...c.vault }]);
   const vaultAddress = await vault.getAddress();
-  const lock = await ensure("founderLock", "AferiFounderVesting", async () => [roles.founder, await launch(), c.founder.lockYears * c.year, c.founder.cliffYears * c.year]);
+  const lock = await ensure("founderLock", "AferiFounderLock", () => [tokenAddress, roles.founder, c.founder.cliffYears * c.year, c.founder.batchYears * c.year]);
   const lockAddress = await lock.getAddress();
   const sale = await ensure("sale", "AferiSale", () => [{ token: tokenAddress, vault: vaultAddress, usdt, registry: registryAddress, treasury: roles.treasury, admin: deployer.address, ...c.sale }, c.rounds]);
   const saleAddress = await sale.getAddress();
-  const router = await ensure("router", "AferiRevenueRouter", async () => {
-    const start = (await (lock as unknown as { start(): Promise<bigint> }).start()) as bigint;
-    return [tokenAddress, usdt, roles.treasury, c.router.feeBps, c.router.pioneerBps, start + c.router.pioneerYears * c.year, deployer.address];
-  });
+  const router = await ensure("router", "AferiRevenueRouter", async () => [
+    tokenAddress, usdt, roles.treasury, c.router.feeBps, c.router.pioneerBps, (await launch()) + c.router.pioneerYears * c.year, deployer.address,
+  ]);
   const routerAddress = await router.getAddress();
   if (opts.legal) record.aferi!.legal = opts.legal;
   save();

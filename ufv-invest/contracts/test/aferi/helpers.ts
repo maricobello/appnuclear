@@ -1,7 +1,7 @@
 import { ethers } from "hardhat";
 import { time } from "@nomicfoundation/hardhat-network-helpers";
 import type { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/signers";
-import type { AferiFounderVesting, AferiSale, AferiToken, AferiVault, MockUSDT, UFVOffering, UFVPlantToken } from "../../typechain-types";
+import type { AferiFounderLock, AferiSale, AferiToken, AferiVault, MockUSDT, UFVOffering, UFVPlantToken } from "../../typechain-types";
 import { DAY, ROLES, USDT, deployBase, kyc, now } from "../helpers";
 
 /** Quantidade de AFERI (18 casas). */
@@ -91,7 +91,7 @@ export type Plant = Awaited<ReturnType<typeof deployPlant>>;
 
 export const VAULT_ROLES = { MANAGER: ethers.id("MANAGER_ROLE"), AUDITOR: ethers.id("AUDITOR_ROLE") } as const;
 
-/** Regras do cofre usadas nos testes (as mesmas do lançamento, com teto de desempenho menor). */
+/** Regras do cofre usadas nos testes: números redondos, para as contas serem fáceis de conferir. */
 export const VAULT_RULES = {
   initialSharePrice: USDT(1),
   yearLength: YEAR,
@@ -113,6 +113,11 @@ export type VaultRules = typeof VAULT_RULES;
 
 export const SEED = AFERI(1_000);
 
+/** Trava do fundador: cada lote tem 1 ano de carência e termina de sair em 4. */
+export const FOUNDER_LOCK = { cliff: YEAR, duration: 4n * YEAR };
+const deployLock = async (token: AferiToken, founder: string) =>
+  (await ethers.deployContract("AferiFounderLock", [await token.getAddress(), founder, FOUNDER_LOCK.cliff, FOUNDER_LOCK.duration])) as unknown as AferiFounderLock;
+
 /** Token + cofre + trava reais; a venda é um signatário comum que deposita e emite como ela faria. */
 export async function deployVault(rules: Partial<VaultRules> = {}, opts: { seed?: boolean } = {}) {
   const f = await deployBase();
@@ -128,12 +133,7 @@ export async function deployVault(rules: Partial<VaultRules> = {}, opts: { seed?
     { token: tokenAddress, usdt: await f.usdt.getAddress(), registry: await f.registry.getAddress(), admin: f.admin.address, ...VAULT_RULES, ...rules },
   ])) as unknown as AferiVault;
   const vaultAddress = await vault.getAddress();
-  const lock = (await ethers.deployContract("AferiFounderVesting", [
-    founder.address,
-    await now(),
-    10n * YEAR,
-    YEAR,
-  ])) as unknown as AferiFounderVesting;
+  const lock = await deployLock(token, founder.address);
   await token.connect(f.admin).setProgram(sale.address, vaultAddress, await lock.getAddress());
   await vault.connect(f.admin).grantRole(VAULT_ROLES.MANAGER, manager.address);
   await vault.connect(f.admin).grantRole(VAULT_ROLES.AUDITOR, auditor.address);
@@ -186,13 +186,18 @@ export const ROUNDS: RoundRule[] = [
   { tokens: AFERI(50_000), minSharePrice: USDT("1.05"), premiumBps: 1_000n },
   { tokens: AFERI(20_000), minSharePrice: USDT("1.5"), premiumBps: 2_500n },
 ];
+/** Regras de verdade: nada é entregue antes de a rodada fechar com a meta de 2/3 atingida. */
 export const SALE_RULES = {
   minPurchase: AFERI(10),
   maxWalletBps: 2_000n,
+  minTargetBps: 6_667n,
   withdrawalWindow: 5n * DAY,
   maxRoundDuration: 180n * DAY,
   minRoundInterval: 120n * DAY,
+  deliverOnTarget: false,
 };
+/** Como na rede de teste: cada compra é entregue quando o prazo dela acaba (aqui, com meta simbólica). */
+export const QUICK_DELIVERY = { deliverOnTarget: true, minTargetBps: 1n };
 
 /** Programa inteiro com contratos reais: token, cofre, trava e venda. */
 export async function deployProgram(
@@ -209,7 +214,7 @@ export async function deployProgram(
   const vault = (await ethers.deployContract("AferiVault", [
     { token: await token.getAddress(), ...addr, admin: f.admin.address, ...VAULT_RULES, ...o.rules },
   ])) as unknown as AferiVault;
-  const lock = (await ethers.deployContract("AferiFounderVesting", [founder.address, await now(), 10n * YEAR, YEAR])) as unknown as AferiFounderVesting;
+  const lock = await deployLock(token, founder.address);
   const sale = (await ethers.deployContract("AferiSale", [
     { token: await token.getAddress(), vault: await vault.getAddress(), ...addr, treasury: f.treasury.address, admin: f.admin.address, ...SALE_RULES, ...o.sale },
     o.rounds ?? ROUNDS,
@@ -256,4 +261,7 @@ export async function deployProgram(
 export type ProgramFixture = Awaited<ReturnType<typeof deployProgram>>;
 export async function programFixture() {
   return deployProgram();
+}
+export async function quickFixture() {
+  return deployProgram({ sale: QUICK_DELIVERY });
 }

@@ -5,6 +5,7 @@ Tokenização de usinas fotovoltaicas (UFV) em **cotas**: cada usina tem um toke
 (inspirada na Resolução CVM 88), e que distribui a receita líquida da SPE em USDT aos cotistas.
 
 > 🔒 Relatório de segurança, achados e invariantes testados: [SECURITY.md](SECURITY.md).
+> O programa do token AFERI (`src/aferi/`) tem documento próprio: [AFERI.md](AFERI.md).
 >
 > ⚠ **Estes contratos ainda não passaram por auditoria externa.** Não implante na mainnet nem
 > capte recursos reais antes de uma auditoria independente (ver [Auditoria](#auditoria-externa)).

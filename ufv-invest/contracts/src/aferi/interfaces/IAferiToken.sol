@@ -9,6 +9,7 @@ interface IAferiToken is IERC20 {
     function totalMinted() external view returns (uint256);
     function sale() external view returns (address);
     function vault() external view returns (address);
+    function founderLock() external view returns (address);
     function totalPioneerPoints() external view returns (uint256);
 
     function mint(address to, uint256 amount, bool pioneer) external;

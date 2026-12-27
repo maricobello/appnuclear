@@ -29,7 +29,7 @@ describe("Regras do programa AFERI (config/aferi.json)", () => {
     }
   });
 
-  it("a rede de teste muda só o relógio: 1 dia vale 1 mês", () => {
+  it("a rede de teste muda só o relógio (1 dia vale 1 mês) e a hora da entrega", () => {
     const [real, fast] = [loadAferiConfig("mainnet", 18), loadAferiConfig("testnet", 18)];
     expect(real.year).to.equal(365n * DAY);
     expect(fast.year).to.equal(12n * DAY);
@@ -37,8 +37,9 @@ describe("Regras do programa AFERI (config/aferi.json)", () => {
     const withoutClock = ({ year: _y, vault, sale, ...rest }: typeof real) => ({
       ...rest,
       vault: { ...vault, maxConstruction: 0n, approvalDelay: 0n, redemptionWindow: 0n, performancePeriod: 0n },
-      sale: { ...sale, withdrawalWindow: 0n, minRoundInterval: 0n },
+      sale: { ...sale, withdrawalWindow: 0n, maxRoundDuration: 0n, minRoundInterval: 0n, deliverOnTarget: false },
     });
+    expect([real.sale.deliverOnTarget, fast.sale.deliverOnTarget]).to.deep.equal([false, true]);
     expect(withoutClock(fast)).to.deep.equal(withoutClock(real));
   });
 
@@ -75,7 +76,7 @@ describe("Deploy do programa AFERI (scripts/lib/deploy-aferi-core)", () => {
     const vault = await ethers.getContractAt("AferiVault", web.aferi.vault);
     const sale = await ethers.getContractAt("AferiSale", web.aferi.sale);
     const router = await ethers.getContractAt("AferiRevenueRouter", web.aferi.router);
-    const lock = await ethers.getContractAt("AferiFounderVesting", web.aferi.founderLock);
+    const lock = await ethers.getContractAt("AferiFounderLock", web.aferi.founderLock);
     const registry = await ethers.getContractAt("IdentityRegistry", web.identityRegistry);
 
     expect([await token.sale(), await token.vault(), await token.founderLock()]).to.deep.equal([web.aferi.sale, web.aferi.vault, web.aferi.founderLock]);
@@ -84,23 +85,22 @@ describe("Deploy do programa AFERI (scripts/lib/deploy-aferi-core)", () => {
     for (const c of [sale, router]) expect(await c.treasury()).to.equal(f.treasury.address);
 
     // regras do arquivo, conferidas nos contratos
-    expect(await token.maxSupply()).to.equal(AFERI(10_000_000));
-    expect([await vault.yearLength(), await vault.approvalDelay(), await vault.exitFeeBps(), await vault.performanceCap()]).to.deep.equal([365n * DAY, 2n * DAY, 300n, AFERI(1_000_000)]);
-    expect([await sale.roundCount(), await sale.withdrawalWindow(), await sale.maxWalletBps(), await sale.minPurchase()]).to.deep.equal([5n, 5n * DAY, 500n, AFERI(10)]);
-    expect(await sale.round(4)).to.deep.equal([AFERI(1_499_000), USDT("1.5"), 2_500n]);
-    expect([await router.feeBps(), await router.pioneerBps()]).to.deep.equal([800n, 100n]);
-    const start = await lock.start();
-    expect(await lock.duration()).to.equal(3_650n * DAY);
-    expect(await lock.cliff()).to.equal(start + 365n * DAY);
-    expect(await lock.owner()).to.equal(f.founder.address);
-    expect(await router.pioneerEnd()).to.equal(start + 3_650n * DAY);
+    expect(await token.maxSupply()).to.equal(AFERI(8_000_000));
+    expect([await vault.yearLength(), await vault.approvalDelay(), await vault.exitFeeBps(), await vault.hurdleBps(), await vault.performanceCap()])
+      .to.deep.equal([365n * DAY, 2n * DAY, 300n, 750n, AFERI(799_000)]);
+    expect([await sale.roundCount(), await sale.withdrawalWindow(), await sale.maxWalletBps(), await sale.minTargetBps(), await sale.minPurchase(), await sale.deliverOnTarget()])
+      .to.deep.equal([5n, 5n * DAY, 200n, 6_667n, AFERI(10), false]);
+    expect(await sale.round(4)).to.deep.equal([AFERI(1_200_000), USDT("1.5"), 2_000n]);
+    expect([await router.feeBps(), await router.pioneerBps()]).to.deep.equal([800n, 50n]);
+    expect([await lock.token(), await lock.beneficiary(), await lock.cliff(), await lock.duration()]).to.deep.equal([web.aferi.token, f.founder.address, 365n * DAY, 1_460n * DAY]);
+    expect(await router.pioneerEnd()).to.be.closeTo(BigInt(await time.latest()) + 3_650n * DAY, 120n);
 
     // o cofre nasce semeado e com cadastro próprio, para poder receber cotas
     expect(await token.balanceOf(SEED_HOLDER)).to.equal(AFERI(1_000));
-    expect(await vault.cash()).to.equal(USDT(1_000));
+    expect(await vault.capital()).to.equal(USDT(1_000));
     expect(await registry.isVerified(web.aferi.vault)).to.equal(true);
-    // nenhuma rodada abre pelo script
-    expect(await sale.isOpen()).to.equal(false);
+    // nem rodada nem resgate abrem pelo script
+    expect([await sale.openingCount(), await vault.redemptionsOpenedAt()]).to.deep.equal([0n, 0n]);
 
     // cada papel com a sua pessoa, e quem implantou sem nenhum papel de operação
     const holders: [typeof vault | typeof sale | typeof router, string, string][] = [
@@ -125,7 +125,8 @@ describe("Deploy do programa AFERI (scripts/lib/deploy-aferi-core)", () => {
     // depois do atraso a Safe assume, e o programa abre a primeira rodada
     await time.increase(2n * DAY + 1n);
     for (const c of [token, vault, sale, router]) await c.connect(f.safe).acceptDefaultAdminTransfer();
-    await expect(sale.connect(f.manager).openRound()).to.emit(sale, "RoundOpened").withArgs(0n, AFERI(2_000_000), 500n, (await time.latest()) + 1 + 180 * 86_400);
+    const closesAt = (await time.latest()) + 1 + 180 * 86_400;
+    await expect(sale.connect(f.manager).openRound()).to.emit(sale, "RoundOpened").withArgs(0n, 0n, USDT("1.05"), AFERI(1_000_000), AFERI(666_700), closesAt);
   });
 
   it("precisa das usinas já publicadas na mesma rede", async () => {
@@ -156,6 +157,13 @@ describe("Trava da rede principal", () => {
     expect(() => checkMainnetProgram({ config: short({ minRoundInterval: 119n * DAY }), roles, deployer, legal })).to.throw("120 dias");
     expect(() => checkMainnetProgram({ config: short({ maxRoundDuration: 181n * DAY }), roles, deployer, legal })).to.throw("180 dias");
     expect(() => checkMainnetProgram({ config: { ...config, vault: { ...config.vault, approvalDelay: DAY } }, roles, deployer, legal })).to.throw("48 horas");
+    expect(() => checkMainnetProgram({ config: { ...config, vault: { ...config.vault, performancePeriod: 179n * DAY } }, roles, deployer, legal })).to.throw("a cada 180 dias");
+  });
+
+  it("não aceita meta menor que 2/3 nem entrega antes de a rodada fechar", () => {
+    const sale = (change: Partial<typeof config.sale>) => ({ ...config, sale: { ...config.sale, ...change } });
+    expect(() => checkMainnetProgram({ config: sale({ minTargetBps: 6_666n }), roles, deployer, legal })).to.throw("2/3");
+    expect(() => checkMainnetProgram({ config: sale({ deliverOnTarget: true }), roles, deployer, legal })).to.throw("antes de a rodada fechar");
   });
 
   it("o auditor é independente: não acumula com nenhum outro papel", () => {

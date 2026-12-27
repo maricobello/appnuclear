@@ -6,10 +6,13 @@
  *     doar, pedir reembolso por terceiros e passar o tempo não reduzem o valor por token. Só três
  *     coisas mexem nele: receita e taxa de saída (para cima), auditor e taxa de desempenho (para
  *     baixo, e esta só até o piso + 80 % do que passou dele).
- *   - O DINHEIRO FECHA: o caixa do cofre é a soma do que entrou menos o que saiu pelos dois caminhos
- *     permitidos; a custódia da venda é a soma das compras em aberto; todo USDT do sistema continua
- *     existindo em alguma carteira.
- *   - ESCASSEZ: emitido ≤ teto; em circulação = emitido − queimado; vendido ≤ tabela de cada rodada.
+ *   - O DINHEIRO FECHA: cada caixa do cofre é a soma do que entrou menos o que saiu pelo caminho
+ *     dele; resgate só sai da energia, e nunca passa do que as usinas renderam; a custódia da venda é
+ *     a soma das compras em aberto; todo USDT do sistema continua existindo em alguma carteira.
+ *   - META: na mesma abertura todos pagam o mesmo preço; só há entrega em rodada que valeu e só há
+ *     devolução em rodada que falhou.
+ *   - ESCASSEZ: emitido ≤ teto; em circulação = emitido − queimado; vendido ≤ tabela de cada rodada,
+ *     somando todas as tentativas.
  *   - PIONEIROS: pontos ≤ saldo; soma dos pontos = total; sacado + a sacar ≤ depositado.
  *   - VPT: o patrimônio do contrato é igual ao recalculado fora da rede, posição por posição.
  *
@@ -23,14 +26,17 @@ import type { ContractTransactionResponse, EventLog } from "ethers";
 import type { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/signers";
 import type { AferiRevenueRouter } from "../../typechain-types";
 import { DAY, ROLES, State, USDT } from "../helpers";
-import { AFERI, APPROVALS, BPS, SEED, SEED_HOLDER, YEAR, deployPlant, deployProgram, kycForever, type Plant } from "./helpers";
+import { AFERI, APPROVALS, BPS, SEED, SEED_HOLDER, WAD, YEAR, deployPlant, deployProgram, kycForever, mulDivUp, type Plant } from "./helpers";
 
 const RUNS = Number(process.env.FC_RUNS ?? 12);
 const FC_SEED = process.env.FC_SEED ? Number(process.env.FC_SEED) : undefined;
 const GAS = { gasLimit: 8_000_000 };
 const REPORT = ethers.id("relatorio");
+const [PENDING, SETTLED, REFUNDED] = [0n, 1n, 3n];
+const [SUCCEEDED, FAILED] = [2n, 3n];
 
-async function setup() {
+/** `quick`: entrega assim que a meta é atingida (rede de teste); senão, só depois de fechar a rodada. */
+async function setup(quick: boolean) {
   const rounds = [
     { tokens: AFERI(100_000), minSharePrice: USDT(1), premiumBps: 500n },
     { tokens: AFERI(50_000), minSharePrice: USDT(1), premiumBps: 1_000n },
@@ -38,7 +44,10 @@ async function setup() {
   ];
   const f = await deployProgram({
     rounds,
-    sale: { maxWalletBps: 5_000n, withdrawalWindow: 2n * DAY, maxRoundDuration: 60n * DAY, minRoundInterval: DAY },
+    sale: {
+      maxWalletBps: 5_000n, minTargetBps: 3_000n, withdrawalWindow: 2n * DAY, maxRoundDuration: 60n * DAY, minRoundInterval: 2n * DAY,
+      deliverOnTarget: quick,
+    },
     // sem amortização no horizonte do teste: assim o tempo não mexe no VPT e a comparação é exata
     rules: {
       maxConstruction: 100n * YEAR, approvalDelay: 0n, redemptionCapBps: 3_000n, redemptionWindow: 3n * DAY,
@@ -64,6 +73,8 @@ async function setup() {
   return { ...f, plants, router, rounds, people };
 }
 type Fx = Awaited<ReturnType<typeof setup>>;
+const quickSetup = () => setup(true);
+const closingSetup = () => setup(false);
 
 const who = fc.nat({ max: 3 });
 const which = fc.nat({ max: 2 });
@@ -85,6 +96,7 @@ const action = fc.oneof(
   { weight: 2, arbitrary: fc.record({ k: fc.constant("performance" as const) }) },
   { weight: 1, arbitrary: fc.record({ k: fc.constant("donate" as const), amount: fc.integer({ min: 1, max: 5_000 }) }) },
   { weight: 2, arbitrary: fc.record({ k: fc.constant("round" as const) }) },
+  { weight: 1, arbitrary: fc.record({ k: fc.constant("openRedemptions" as const) }) },
   { weight: 5, arbitrary: fc.record({ k: fc.constant("wait" as const), hours: fc.integer({ min: 1, max: 24 * 12 }) }) },
 );
 type Action = typeof action extends fc.Arbitrary<infer T> ? T : never;
@@ -92,17 +104,18 @@ type Action = typeof action extends fc.Arbitrary<infer T> ? T : never;
 /** Começo comum: gente dentro do cofre e dinheiro nas três ofertas, para o acaso cair em estados ricos. */
 const PROLOGUE: Action[] = [
   { k: "buy", who: 0, tokens: 20_000 }, { k: "buy", who: 1, tokens: 15_000 }, { k: "wait", hours: 49 }, { k: "settle" },
+  { k: "round" }, { k: "wait", hours: 49 }, { k: "settle" }, { k: "round" },
   { k: "invest", plant: 0, pct: 90 }, { k: "invest", plant: 1, pct: 50 }, { k: "invest", plant: 2, pct: 50 },
 ];
 
 /** Continuação sorteada em metade das vezes: usinas entregues e gerando receita. */
 const MATURE: Action[] = [
   { k: "wait", hours: 24 * 14 }, { k: "finishOffering", plant: 0 }, { k: "finishOffering", plant: 2 }, { k: "collect", plant: 0 },
-  { k: "revenue", plant: 0, gross: 30_000, pct: 90 },
+  { k: "revenue", plant: 0, gross: 30_000, pct: 90 }, { k: "collect", plant: 0 }, { k: "openRedemptions" },
 ];
 
 /** Ações que não podem mexer em nada do valor: nem no patrimônio, nem nos tokens em circulação. */
-const NEUTRAL = new Set<Action["k"]>(["buy", "cancel", "transfer", "claimBonus", "invest", "collect", "finishOffering", "cancelOffering", "refundFor", "donate", "round", "wait"]);
+const NEUTRAL = new Set<Action["k"]>(["buy", "cancel", "transfer", "claimBonus", "invest", "collect", "finishOffering", "cancelOffering", "refundFor", "donate", "round", "openRedemptions", "wait"]);
 const done: Partial<Record<Action["k"], number>> = {};
 
 async function execute(f: Fx, a: Action): Promise<ContractTransactionResponse | null> {
@@ -137,13 +150,21 @@ async function execute(f: Fx, a: Action): Promise<ContractTransactionResponse | 
     case "appraise": return f.vault.connect(f.auditor).setAppraisal(plant.address, BigInt(a.bps), REPORT, GAS);
     case "performance": return f.vault.connect(f.outsider).crystallize(GAS);
     case "donate": return f.usdt.connect(f.donor).transfer(f.vaultAddress, USDT(a.amount), GAS);
-    case "round": return (await f.sale.isOpen()) ? f.sale.connect(f.manager).closeRound(GAS) : f.sale.connect(f.manager).openRound(GAS);
+    case "round": {
+      const n = await f.sale.openingCount();
+      const running = n > 0n && (await f.sale.opening(n - 1n)).closedAt === 0n;
+      return running ? f.sale.connect(f.manager).closeRound(GAS) : f.sale.connect(f.manager).openRound(GAS);
+    }
+    case "openRedemptions": return f.vault.connect(f.admin).openRedemptions(REPORT, GAS);
     case "wait": await time.increase(BigInt(a.hours) * 3_600n); return null;
   }
 }
 
 class Books {
-  cash = SEED; // VPT inicial 1,00
+  capital = SEED; // VPT inicial 1,00
+  energy = 0n;
+  energyReceived = 0n;
+  redeemed = 0n;
   burned = 0n;
   donated = 0n;
   treasury = 0n;
@@ -156,10 +177,11 @@ async function record(f: Fx, b: Books, tx: ContractTransactionResponse) {
     const contract = [f.vault, f.sale, f.router, ...f.plants.map((p) => p.offering)].find((c) => c.target === log.address);
     const e = contract?.interface.parseLog(log as unknown as EventLog);
     if (!e) continue;
-    if (e.name === "Invested") b.cash -= e.args.cost;
-    if (e.name === "Collected") b.cash += e.args.amount;
-    if (e.name === "Redeemed") { b.cash -= e.args.amount; b.burned += e.args.tokens; }
-    if (e.name === "PurchaseSettled") { b.cash += e.args.toVault; b.treasury += e.args.premium; }
+    if (e.name === "Invested") { b.capital -= (e.args.cost as bigint) - (e.args.fromEnergy as bigint); b.energy -= e.args.fromEnergy; }
+    if (e.name === "EnergyCollected") { b.energy += e.args.amount; b.energyReceived += e.args.amount; }
+    if (e.name === "RefundCollected") { b.capital += (e.args.amount as bigint) - (e.args.toEnergy as bigint); b.energy += e.args.toEnergy; }
+    if (e.name === "Redeemed") { b.energy -= e.args.amount; b.redeemed += e.args.amount; b.burned += e.args.tokens; }
+    if (e.name === "PurchaseSettled") { b.capital += e.args.toVault; b.treasury += e.args.premium; }
     if (e.name === "RevenueRouted") b.treasury += (e.args.fee as bigint) - (e.args.toPioneers as bigint);
     if (e.name === "OfferingFinalized") b.treasury += e.args.amount;
   }
@@ -182,7 +204,11 @@ async function recomputeAssets(f: Fx): Promise<bigint> {
 async function check(f: Fx, b: Books, supplyOfUsdt: bigint, treasuryStart: bigint) {
   const [cash, supply, minted, assets] = await Promise.all([f.vault.cash(), f.token.totalSupply(), f.token.totalMinted(), f.vault.totalAssets()]);
   // o dinheiro fecha
-  expect(cash, "caixa do cofre").to.equal(b.cash);
+  expect(await f.vault.capital(), "capital").to.equal(b.capital);
+  expect(await f.vault.energy(), "energia").to.equal(b.energy);
+  expect(cash, "caixa do cofre").to.equal(b.capital + b.energy);
+  expect([await f.vault.totalEnergyReceived(), await f.vault.totalRedeemed()], "contadores").to.deep.equal([b.energyReceived, b.redeemed]);
+  expect(b.redeemed, "resgate pago só com energia").to.be.at.most(b.energyReceived);
   expect(await f.usdt.balanceOf(f.vaultAddress), "USDT do cofre").to.be.at.least(cash);
   expect(await f.usdt.totalSupply(), "USDT do sistema").to.equal(supplyOfUsdt);
   expect((await f.usdt.balanceOf(f.treasury.address)) - treasuryStart, "receita da Aferi").to.equal(b.treasury);
@@ -191,18 +217,28 @@ async function check(f: Fx, b: Books, supplyOfUsdt: bigint, treasuryStart: bigin
 
   // custódia e tabela das rodadas
   let pending = 0n;
-  const sold = f.rounds.map(() => 0n);
+  const openings = await Promise.all(Array.from({ length: Number(await f.sale.openingCount()) }, (_, i) => f.sale.opening(i)));
+  const states = await Promise.all(openings.map((_, i) => f.sale.stateOf(i)));
+  const sold = openings.map(() => 0n);
+  const delivered = f.rounds.map(() => 0n);
   for (let id = 0n; id < (await f.sale.purchaseCount()); id++) {
     const p = await f.sale.purchase(id);
-    if (p.status === 0n) pending += p.paid;
-    if (p.status !== 2n) sold[Number(p.round)] += p.tokens;
+    const o = Number(p.opening);
+    if (p.status === PENDING) {
+      pending += p.paid;
+      expect(p.paid, "um preço só por abertura").to.equal(mulDivUp(p.tokens, openings[o].price, WAD));
+    }
+    if (p.status === PENDING || p.status === SETTLED) sold[o] += p.tokens;
+    if (p.status === SETTLED) {
+      expect(states[o], "entrega só em rodada que valeu").to.equal(SUCCEEDED);
+      delivered[Number(openings[o].round)] += p.tokens;
+    }
+    if (p.status === REFUNDED) expect(states[o], "devolução só em rodada que falhou").to.equal(FAILED);
   }
   expect(await f.sale.escrowed(), "custódia").to.equal(pending);
   expect(await f.usdt.balanceOf(f.saleAddress), "USDT da venda").to.equal(pending);
-  for (const [i, s] of sold.entries()) {
-    expect(await f.sale.soldIn(i), `vendido na rodada ${i}`).to.equal(s);
-    expect(s).to.be.at.most(f.rounds[i].tokens);
-  }
+  for (const [i, o] of openings.entries()) expect(o.sold, `vendido na abertura ${i}`).to.equal(sold[i]);
+  for (const [i, d] of delivered.entries()) expect(d, `entregue da rodada ${i}`).to.be.at.most(f.rounds[i].tokens);
 
   // escassez
   expect(minted).to.be.at.most(await f.token.maxSupply());
@@ -229,8 +265,8 @@ async function check(f: Fx, b: Books, supplyOfUsdt: bigint, treasuryStart: bigin
 describe("Programa AFERI: propriedades sob ações aleatórias", () => {
   it("ninguém é diluído, o dinheiro fecha e a escassez vale, em qualquer ordem de ações", async () => {
     await fc.assert(
-      fc.asyncProperty(fc.boolean(), fc.array(action, { minLength: 25, maxLength: 60 }), async (mature, actions) => {
-        const f = await loadFixture(setup);
+      fc.asyncProperty(fc.boolean(), fc.boolean(), fc.array(action, { minLength: 25, maxLength: 60 }), async (quick, mature, actions) => {
+        const f = await loadFixture(quick ? quickSetup : closingSetup);
         const books = new Books();
         const supplyOfUsdt = await f.usdt.totalSupply();
         const treasuryStart = await f.usdt.balanceOf(f.treasury.address);
@@ -270,7 +306,9 @@ describe("Programa AFERI: propriedades sob ações aleatórias", () => {
           }
           before = after;
         }
-        // no fim, tudo que está em custódia tem saída
+        // no fim, tudo que está em custódia tem saída: tokens se a rodada valeu, devolução se falhou
+        const last = (await f.sale.openingCount()) - 1n;
+        if ((await f.sale.opening(last)).closedAt === 0n) await f.sale.connect(f.manager).closeRound();
         await time.increase(3n * DAY);
         const ids = await f.sale.settleable(0n, 1_000n);
         if (ids.length > 0) await record(f, books, await f.sale.settleMany([...ids], { gasLimit: 25_000_000 }));

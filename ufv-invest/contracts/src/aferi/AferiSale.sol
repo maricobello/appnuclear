@@ -16,24 +16,31 @@ import {IAferiVault} from "./interfaces/IAferiVault.sol";
 /**
  * @title AferiSale — as rodadas de venda do AFERI
  * @notice A tabela de rodadas é fixa e pública: quantidade, ágio e o VPT que o cofre precisa ter
- *         alcançado para a rodada abrir. Quem chega antes paga menos ágio, e uma rodada nova só abre
- *         depois que as usinas do cofre entregaram resultado. A primeira rodada é a dos pioneiros
- *         (ver `PioneerBonus`). O que não for vendido numa rodada é cancelado para sempre.
+ *         alcançado para a rodada abrir. A primeira é a dos pioneiros (ver `PioneerBonus`).
  *
- *         Preço = VPT × (1 + ágio). O VPT vai para o cofre; o ágio é a receita da Aferi.
+ *         PREÇO: VPT do cofre no dia da abertura × (1 + ágio da rodada), igual para todos do começo
+ *         ao fim da rodada. Na entrega o cofre recebe o VPT daquele dia por token emitido, então a
+ *         venda nunca dilui quem já está dentro: se o cofre rendeu durante a rodada, a diferença sai
+ *         do ágio, que é a receita da Aferi.
  *
+ *         META: ou a rodada vale para todos, ou todos recebem tudo de volta.
  *         1. `buy`: o USDT fica retido aqui, sem ir para ninguém.
  *         2. `cancel`: dentro do prazo de desistência, devolve 100 %.
- *         3. `settle`: passado o prazo, qualquer um liquida. O cofre recebe SEMPRE o VPT do dia por
- *            token emitido, então a venda nunca dilui quem já está dentro. O comprador paga o menor
- *            preço entre o dia da compra e o da liquidação.
+ *         3. `closeRound`: fecha a rodada. Se ela ficou abaixo da meta mínima, falhou.
+ *         4. `settle`: qualquer um conclui cada compra, passado o último prazo de desistência. Com a
+ *            meta, entrega os tokens; sem ela, devolve 100 % do que foi pago.
+ *
+ *         Rodada que valeu: o que sobrou dela é cancelado para sempre. Rodada que falhou: nada foi
+ *         emitido, e a mesma linha da tabela pode ser oferecida de novo depois do intervalo.
  *
  * @dev PRESSUPOSTOS DE CONFIANÇA:
- *      - `MANAGER_ROLE` abre rodadas (na ordem, respeitando intervalo e VPT mínimo) e pode encerrar
- *        a atual antes da hora. Não muda preço, quantidade nem ordem.
+ *      - `MANAGER_ROLE` abre rodadas (na ordem, respeitando intervalo e VPT mínimo) e pode fechar a
+ *        atual antes da hora. Não muda preço, quantidade, meta nem ordem.
  *      - `PAUSER_ROLE` pausa só compras novas: desistir e liquidar nunca param.
- *      - Se ninguém liquidar uma compra em `SETTLEMENT_GRACE` depois do prazo, o comprador pode
- *        cancelar e receber tudo de volta. Nenhum defeito em outro contrato prende o dinheiro.
+ *      - Se uma compra não for concluída em `SETTLEMENT_GRACE` depois do fim da rodada, o comprador
+ *        pode cancelar e receber tudo de volta. Nenhum defeito em outro contrato prende o dinheiro.
+ *      - `deliverOnTarget` existe para a rede de teste, onde quem compra quer ver os tokens em
+ *        minutos: a entrega começa com a rodada ainda aberta, assim que a meta é atingida.
  */
 contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard {
     using SafeERC20 for IERC20;
@@ -46,10 +53,12 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
     /// @notice Maior ágio possível em qualquer rodada (30 %).
     uint256 public constant MAX_PREMIUM_BPS = 3_000;
     uint256 public constant MAX_ROUNDS = 20;
-    /// @notice Depois do prazo de desistência mais isto, compra não liquidada pode ser cancelada.
+    /// @notice Depois do fim da rodada e do último prazo de desistência, mais isto, compra não
+    ///         concluída pode ser cancelada.
     uint256 public constant SETTLEMENT_GRACE = 30 days;
 
     uint256 private constant BPS = 10_000;
+    uint256 private constant ONE_TOKEN = 1 ether;
 
     struct Round {
         /// tokens à venda na rodada
@@ -70,21 +79,51 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
         uint256 minPurchase;
         /// limite de tokens por carteira em cada rodada, sobre a quantidade da rodada
         uint16 maxWalletBps;
+        /// parte da rodada que precisa ser vendida para ela valer
+        uint16 minTargetBps;
         uint64 withdrawalWindow;
         uint64 maxRoundDuration;
         uint64 minRoundInterval;
+        /// só na rede de teste: entrega durante a rodada, assim que a meta é atingida
+        bool deliverOnTarget;
+    }
+
+    /// Uma abertura de rodada. A mesma linha da tabela tem outra abertura se a anterior falhou.
+    struct Opening {
+        uint8 round;
+        /// já houve entrega (ou a rodada seguinte abriu): o resultado não muda mais
+        bool confirmed;
+        uint64 openedAt;
+        /// 0 enquanto aberta
+        uint64 closedAt;
+        /// USDT por 1 AFERI, fixado na abertura
+        uint128 price;
+        /// tokens vendidos, contando compras que ainda podem ser desfeitas
+        uint128 sold;
+    }
+
+    enum OpeningState {
+        /// recebendo compras (ou com o prazo vencido, à espera de `closeRound`)
+        Open,
+        /// fechada com a meta, à espera do último prazo de desistência
+        Confirming,
+        /// vale: as compras são entregues
+        Succeeded,
+        /// não atingiu a meta: as compras são devolvidas
+        Failed
     }
 
     enum Status {
         Pending,
         Settled,
-        Cancelled
+        Cancelled,
+        Refunded
     }
 
     struct Purchase {
         address buyer;
         uint64 boughtAt;
-        uint8 round;
+        uint16 opening;
         Status status;
         uint128 tokens;
         uint128 paid;
@@ -97,34 +136,28 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
     address public immutable treasury;
     uint256 public immutable minPurchase;
     uint256 public immutable maxWalletBps;
+    uint256 public immutable minTargetBps;
     uint256 public immutable withdrawalWindow;
     uint256 public immutable maxRoundDuration;
     uint256 public immutable minRoundInterval;
+    bool public immutable deliverOnTarget;
 
     Round[] private _rounds;
-
-    /// @notice Rodada aberta ou, se nenhuma está aberta, a próxima a abrir.
-    uint256 public currentRound;
-    bool public isOpen;
-    uint256 public openedAt;
-    uint256 public closedAt;
-    /// @notice Tokens vendidos por rodada, contando as compras ainda no prazo de desistência.
-    mapping(uint256 round => uint256) public soldIn;
-    /// @notice Tokens entregues por rodada.
-    mapping(uint256 round => uint256) public deliveredIn;
+    Opening[] private _openings;
+    Purchase[] private _purchases;
+    mapping(address buyer => uint256[]) private _purchasesOf;
+    mapping(uint256 opening => mapping(address buyer => uint256)) private _walletTokens;
+    mapping(uint256 opening => mapping(address buyer => bool)) private _cancelledIn;
 
     /// @notice USDT de compradores ainda retido no contrato.
     uint256 public escrowed;
 
-    Purchase[] private _purchases;
-    mapping(address buyer => uint256[]) private _purchasesOf;
-    mapping(uint256 round => mapping(address buyer => uint256)) private _walletTokens;
-    mapping(uint256 round => mapping(address buyer => bool)) private _cancelledIn;
-
-    event RoundOpened(uint256 indexed round, uint256 tokens, uint256 premiumBps, uint256 closesAt);
-    event RoundClosed(uint256 indexed round, uint256 sold, uint256 cancelled);
-    event Purchased(uint256 indexed id, address indexed buyer, uint256 indexed round, uint256 tokens, uint256 paid);
-    event PurchaseCancelled(uint256 indexed id, address indexed buyer, uint256 refunded);
+    event RoundOpened(
+        uint256 indexed opening, uint256 indexed round, uint256 price, uint256 tokens, uint256 target, uint256 closesAt
+    );
+    event RoundClosed(uint256 indexed opening, uint256 sold, bool targetReached);
+    event Purchased(uint256 indexed id, address indexed buyer, uint256 indexed opening, uint256 tokens, uint256 paid);
+    event PurchaseRefunded(uint256 indexed id, address indexed buyer, uint256 amount, Status reason);
     event PurchaseSettled(
         uint256 indexed id, address indexed buyer, uint256 tokens, uint256 toVault, uint256 premium, uint256 refunded
     );
@@ -141,8 +174,10 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
     error RoundAlreadyOpen();
     error RoundNotOpen();
     error RoundStillRunning();
+    error RoundNotConfirmed();
     error RoundTooSoon(uint256 opensAt);
     error SharePriceTooLow(uint256 sharePrice, uint256 minimum);
+    error PriceOutdated();
     error NotVerified(address account);
     error CancelledThisRound();
     error BelowMinimum(uint256 tokens, uint256 minimum);
@@ -161,9 +196,10 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
             address(c.token) == address(0) || address(c.vault) == address(0) || address(c.usdt) == address(0)
                 || address(c.registry) == address(0) || c.treasury == address(0)
         ) revert ZeroAddress();
-        if (c.minPurchase == 0 || c.maxWalletBps == 0 || c.maxWalletBps > BPS || c.maxRoundDuration == 0) {
-            revert InvalidRules();
-        }
+        if (
+            c.minPurchase == 0 || c.maxWalletBps == 0 || c.maxWalletBps > BPS || c.minTargetBps == 0
+                || c.minTargetBps > BPS || c.maxRoundDuration == 0 || c.minRoundInterval < c.withdrawalWindow
+        ) revert InvalidRules();
         if (rounds_.length == 0 || rounds_.length > MAX_ROUNDS) revert InvalidSchedule();
         for (uint256 i; i < rounds_.length; ++i) {
             Round memory r = rounds_[i];
@@ -181,49 +217,56 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
         treasury = c.treasury;
         minPurchase = c.minPurchase;
         maxWalletBps = c.maxWalletBps;
+        minTargetBps = c.minTargetBps;
         withdrawalWindow = c.withdrawalWindow;
         maxRoundDuration = c.maxRoundDuration;
         minRoundInterval = c.minRoundInterval;
+        deliverOnTarget = c.deliverOnTarget;
     }
 
     // ─── Rodadas ────────────────────────────────────────────────────────────────────────────
 
-    /// @notice Abre a próxima rodada da tabela.
-    function openRound() external onlyRole(MANAGER_ROLE) {
-        if (isOpen) revert RoundAlreadyOpen();
-        uint256 index = currentRound;
-        if (index == _rounds.length) revert SaleFinished();
-        if (index == 0) {
+    /// @notice Abre a rodada atual da tabela, com o preço fixado pelo VPT de agora.
+    function openRound() external onlyRole(MANAGER_ROLE) returns (uint256 id) {
+        id = _openings.length;
+        uint256 index = currentRound();
+        if (id == 0) {
             _checkProgram();
         } else {
-            uint256 opensAt = closedAt + minRoundInterval;
+            Opening storage last = _openings[id - 1];
+            if (last.closedAt == 0) revert RoundAlreadyOpen();
+            if (index == _rounds.length) revert SaleFinished();
+            // o intervalo nunca é menor que o prazo de desistência: o resultado anterior já é definitivo
+            uint256 opensAt = last.closedAt + minRoundInterval;
             if (block.timestamp < opensAt) revert RoundTooSoon(opensAt);
+            if (index != last.round) last.confirmed = true;
         }
         Round storage r = _rounds[index];
-        uint256 price = vault.sharePrice();
-        if (price < r.minSharePrice) revert SharePriceTooLow(price, r.minSharePrice);
-        isOpen = true;
-        openedAt = block.timestamp;
-        emit RoundOpened(index, r.tokens, r.premiumBps, block.timestamp + maxRoundDuration);
+        uint256 sharePrice = vault.sharePrice();
+        if (sharePrice < r.minSharePrice) revert SharePriceTooLow(sharePrice, r.minSharePrice);
+        uint256 price = _priceNow(index);
+        _openings.push(
+            Opening({
+                round: uint8(index),
+                confirmed: false,
+                openedAt: uint64(block.timestamp),
+                closedAt: 0,
+                price: price.toUint128(),
+                sold: 0
+            })
+        );
+        emit RoundOpened(id, index, price, r.tokens, targetOf(index), block.timestamp + maxRoundDuration);
     }
 
-    /**
-     * @notice Encerra a rodada e cancela a sobra para sempre. O gestor, quando quiser; qualquer um, se
-     *         o prazo venceu ou se tudo já foi ENTREGUE. Compras em aberto seguem valendo.
-     * @dev "Entregue", e não "vendido": senão alguém compraria o resto, encerraria a rodada e
-     *      desistiria com reembolso, cancelando a sobra de graça.
-     */
+    /// @notice Fecha a rodada aberta: o gestor, quando quiser; qualquer um, depois do prazo.
     function closeRound() external {
-        if (!isOpen) revert RoundNotOpen();
-        uint256 index = currentRound;
-        uint256 total = _rounds[index].tokens;
-        if (!_expired() && deliveredIn[index] < total && !hasRole(MANAGER_ROLE, msg.sender)) {
-            revert RoundStillRunning();
-        }
-        isOpen = false;
-        closedAt = block.timestamp;
-        currentRound = index + 1;
-        emit RoundClosed(index, soldIn[index], total - soldIn[index]);
+        uint256 id = _openings.length;
+        if (id == 0 || _openings[--id].closedAt != 0) revert RoundNotOpen();
+        Opening storage o = _openings[id];
+        uint256 deadline = o.openedAt + maxRoundDuration;
+        if (block.timestamp <= deadline && !hasRole(MANAGER_ROLE, msg.sender)) revert RoundStillRunning();
+        o.closedAt = uint64(Math.min(block.timestamp, deadline));
+        emit RoundClosed(id, o.sold, stateOf(id) != OpeningState.Failed);
     }
 
     function roundCount() external view returns (uint256) {
@@ -234,52 +277,95 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
         return _rounds[index];
     }
 
-    /// @notice `true` enquanto a rodada atual (aberta ou por abrir) é a dos pioneiros.
-    function isPioneerRound() public view returns (bool) {
-        return currentRound == 0;
+    /// @notice Tokens que a rodada `index` precisa vender para valer.
+    function targetOf(uint256 index) public view returns (uint256) {
+        return (_rounds[index].tokens * minTargetBps) / BPS;
+    }
+
+    /// @notice Linha da tabela que está em venda ou que será a próxima a abrir.
+    function currentRound() public view returns (uint256) {
+        uint256 n = _openings.length;
+        if (n == 0) return 0;
+        Opening storage last = _openings[n - 1];
+        bool done = last.closedAt != 0 && stateOf(n - 1) == OpeningState.Succeeded;
+        return done ? last.round + 1 : last.round;
+    }
+
+    /// @notice Aberturas até hoje; a mais recente é a última.
+    function openingCount() external view returns (uint256) {
+        return _openings.length;
+    }
+
+    function opening(uint256 id) external view returns (Opening memory) {
+        return _openings[id];
+    }
+
+    function stateOf(uint256 id) public view returns (OpeningState) {
+        Opening storage o = _openings[id];
+        if (o.confirmed) return OpeningState.Succeeded;
+        bool reached = o.sold >= targetOf(o.round);
+        if (deliverOnTarget && reached) return OpeningState.Succeeded;
+        if (o.closedAt == 0) return OpeningState.Open;
+        if (!reached) return OpeningState.Failed;
+        return block.timestamp > o.closedAt + withdrawalWindow ? OpeningState.Succeeded : OpeningState.Confirming;
+    }
+
+    /// @notice `true` se dá para comprar agora.
+    function isOpen() public view returns (bool) {
+        uint256 n = _openings.length;
+        if (n == 0) return false;
+        Opening storage last = _openings[n - 1];
+        return last.closedAt == 0 && block.timestamp <= last.openedAt + maxRoundDuration;
     }
 
     /// @notice Tokens ainda à venda na rodada aberta.
     function remaining() public view returns (uint256) {
-        return isOpen && !_expired() ? _rounds[currentRound].tokens - soldIn[currentRound] : 0;
+        if (!isOpen()) return 0;
+        Opening storage o = _openings[_openings.length - 1];
+        return _rounds[o.round].tokens - o.sold;
     }
 
     /// @notice Quantos tokens `buyer` ainda pode comprar na rodada aberta, pelo limite por carteira.
     ///         Zero para quem já desistiu nela.
     function walletRoom(address buyer) public view returns (uint256) {
-        if (!isOpen || _cancelledIn[currentRound][buyer]) return 0;
-        uint256 limit = Math.mulDiv(_rounds[currentRound].tokens, maxWalletBps, BPS);
-        return Math.saturatingSub(limit, _walletTokens[currentRound][buyer]);
+        if (!isOpen()) return 0;
+        uint256 id = _openings.length - 1;
+        if (_cancelledIn[id][buyer]) return 0;
+        uint256 limit = Math.mulDiv(_rounds[_openings[id].round].tokens, maxWalletBps, BPS);
+        return Math.saturatingSub(limit, _walletTokens[id][buyer]);
     }
 
     // ─── Compra ─────────────────────────────────────────────────────────────────────────────
 
-    /// @notice Preço de `tokens` agora: total a pagar, e quanto disso vai para o cofre.
+    /// @notice Custo de `tokens` na rodada aberta, e quanto disso iria para o cofre se a entrega
+    ///         fosse agora.
     function quote(uint256 tokens) public view returns (uint256 total, uint256 toVault) {
-        if (!isOpen) revert RoundNotOpen();
+        if (!isOpen()) revert RoundNotOpen();
+        total = _cost(tokens, _openings[_openings.length - 1].price);
         toVault = vault.costOf(tokens);
-        total = _withPremium(toVault, currentRound);
     }
 
     /**
      * @notice Compra `tokens`, pagando no máximo `maxCost` de USDT (exige `approve`). O dinheiro fica
-     *         retido até o fim do prazo de desistência.
+     *         retido até a rodada ser confirmada.
      * @return id Número da compra, usado para desistir ou liquidar.
      */
     function buy(uint256 tokens, uint256 maxCost) external nonReentrant whenNotPaused returns (uint256 id) {
-        if (!isOpen || _expired()) revert RoundNotOpen();
+        if (!isOpen()) revert RoundNotOpen();
         if (!registry.isVerified(msg.sender)) revert NotVerified(msg.sender);
-        uint256 index = currentRound;
-        if (_cancelledIn[index][msg.sender]) revert CancelledThisRound();
+        uint256 current = _openings.length - 1;
+        if (_cancelledIn[current][msg.sender]) revert CancelledThisRound();
 
         uint256 available = remaining();
         if (tokens > available) revert NotEnoughTokens(tokens, available);
         if (tokens < minPurchase && tokens != available) revert BelowMinimum(tokens, minPurchase);
         uint256 room = walletRoom(msg.sender);
         if (tokens > room) revert WalletLimitExceeded(tokens, room);
-        (uint256 cost,) = quote(tokens);
+        (uint256 cost, uint256 toVault) = quote(tokens);
         if (cost == 0) revert ZeroAmount();
         if (cost > maxCost) revert SlippageExceeded(cost, maxCost);
+        // o cofre já vale mais que o preço da rodada: a entrega teria menos tokens que o pedido
+        if (toVault > cost) revert PriceOutdated();
 
         // efeitos
         id = _purchases.length;
@@ -287,15 +373,15 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
             Purchase({
                 buyer: msg.sender,
                 boughtAt: uint64(block.timestamp),
-                round: uint8(index),
+                opening: current.toUint16(),
                 status: Status.Pending,
                 tokens: tokens.toUint128(),
                 paid: cost.toUint128()
             })
         );
         _purchasesOf[msg.sender].push(id);
-        _walletTokens[index][msg.sender] += tokens;
-        soldIn[index] += tokens;
+        _walletTokens[current][msg.sender] += tokens;
+        _openings[current].sold += tokens.toUint128();
         escrowed += cost;
 
         // interação
@@ -303,36 +389,31 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
         usdt.safeTransferFrom(msg.sender, address(this), cost);
         uint256 received = usdt.balanceOf(address(this)) - balanceBefore;
         if (received != cost) revert TransferAmountMismatch(cost, received);
-        emit Purchased(id, msg.sender, index, tokens, cost);
+        emit Purchased(id, msg.sender, current, tokens, cost);
     }
 
     /**
      * @notice Desiste da compra `id` e recebe 100 % de volta. Vale até o fim do prazo de desistência
-     *         ou, como proteção, se ninguém liquidou a compra em `SETTLEMENT_GRACE` depois dele. Quem
-     *         desiste não compra de novo na mesma rodada.
+     *         ou, como proteção, se a compra não foi concluída em `SETTLEMENT_GRACE` depois do fim da
+     *         rodada. Quem desiste não compra de novo na mesma abertura.
      */
     function cancel(uint256 id) external nonReentrant {
         Purchase storage p = _purchases[id];
         if (p.buyer != msg.sender) revert NotYourPurchase();
         if (p.status != Status.Pending) revert NotPending();
-        uint256 until = uint256(p.boughtAt) + withdrawalWindow;
-        if (block.timestamp > until && block.timestamp <= until + SETTLEMENT_GRACE) revert CancelWindowClosed(until);
-
-        uint256 refunded = p.paid;
-        p.status = Status.Cancelled;
-        soldIn[p.round] -= p.tokens;
-        _cancelledIn[p.round][msg.sender] = true;
-        escrowed -= refunded;
-        usdt.safeTransfer(msg.sender, refunded);
-        emit PurchaseCancelled(id, msg.sender, refunded);
+        uint256 until = p.boughtAt + withdrawalWindow;
+        if (block.timestamp > until && block.timestamp <= _lastDelivery(p.opening)) revert CancelWindowClosed(until);
+        _cancelledIn[p.opening][msg.sender] = true;
+        _refund(id, p, Status.Cancelled);
     }
 
-    /// @notice Liquida a compra `id`, passado o prazo de desistência. Qualquer um pode chamar.
+    /// @notice Conclui a compra `id`: entrega os tokens se a rodada valeu, devolve 100 % se falhou.
+    ///         Qualquer um pode acionar.
     function settle(uint256 id) external nonReentrant {
         _settle(id);
     }
 
-    /// @notice Liquida várias compras (ver `settleable`).
+    /// @notice Conclui várias compras (ver `settleable`).
     function settleMany(uint256[] calldata ids) external nonReentrant {
         for (uint256 i; i < ids.length; ++i) {
             _settle(ids[i]);
@@ -354,16 +435,20 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
         return _purchasesOf[buyer];
     }
 
-    /// @notice Até `max` compras prontas para liquidar, procurando a partir do número `from`.
+    /// @notice Até `max` compras prontas para `settle`, procurando a partir do número `from`.
     function settleable(uint256 from, uint256 max) external view returns (uint256[] memory ids) {
         uint256 length = _purchases.length;
         ids = new uint256[](max);
         uint256 found;
         for (uint256 id = from; id < length && found < max; ++id) {
             Purchase storage p = _purchases[id];
-            // as compras são cronológicas: a primeira ainda no prazo encerra a busca
-            if (block.timestamp <= uint256(p.boughtAt) + withdrawalWindow) break;
-            if (p.status == Status.Pending) ids[found++] = id;
+            if (p.status != Status.Pending) continue;
+            OpeningState state = stateOf(p.opening);
+            bool ready = state == OpeningState.Failed
+                || (state == OpeningState.Succeeded && block.timestamp > p.boughtAt + withdrawalWindow);
+            // as compras são cronológicas: a primeira que ainda precisa esperar encerra a busca
+            if (!ready) break;
+            ids[found++] = id;
         }
         assembly ("memory-safe") {
             mstore(ids, found)
@@ -395,53 +480,74 @@ contract AferiSale is AccessControlDefaultAdminRules, Pausable, ReentrancyGuard 
     // ─── Interno ────────────────────────────────────────────────────────────────────────────
 
     /**
-     * @dev O cofre recebe o VPT de agora por token, arredondado para cima. O ágio da Aferi é o que
-     *      sobra do que o comprador pagou, limitado ao da rodada; o resto volta para o comprador. Se
-     *      o VPT subiu tanto que o valor pago não cobre os tokens, o cofre fica com tudo e o
+     * @dev O cofre recebe o VPT de agora por token, arredondado para cima. O comprador paga o preço da
+     *      rodada ou, se o VPT caiu desde a abertura, o que ela custaria hoje. O que sobra é o ágio da
+     *      Aferi. Se o VPT subiu tanto que o valor pago não cobre os tokens, o cofre fica com tudo e o
      *      comprador recebe os tokens que aquele dinheiro compra, sem ágio.
      */
     function _settle(uint256 id) private {
         Purchase storage p = _purchases[id];
         if (p.status != Status.Pending) revert NotPending();
-        uint256 until = uint256(p.boughtAt) + withdrawalWindow;
+        OpeningState state = stateOf(p.opening);
+        if (state == OpeningState.Failed) return _refund(id, p, Status.Refunded);
+        if (state != OpeningState.Succeeded) revert RoundNotConfirmed();
+        uint256 until = p.boughtAt + withdrawalWindow;
         if (block.timestamp <= until) revert StillCancellable(until);
 
-        (address buyer, uint256 index, uint256 tokens, uint256 paid) = (p.buyer, p.round, p.tokens, p.paid);
+        Opening storage o = _openings[p.opening];
+        (address buyer, uint256 tokens, uint256 paid) = (p.buyer, p.tokens, p.paid);
         uint256 toVault = vault.costOf(tokens);
         uint256 premium;
         uint256 refunded;
         if (toVault > paid) {
             toVault = paid;
             uint256 affordable = vault.tokensFor(paid);
-            soldIn[index] -= tokens - affordable;
+            o.sold -= uint128(tokens - affordable);
             tokens = affordable;
         } else {
-            uint256 due = Math.min(paid, _withPremium(toVault, index));
+            uint256 due = Math.min(paid, _cost(tokens, _priceNow(o.round)));
             premium = due - toVault;
             refunded = paid - due;
         }
 
         // efeitos
+        o.confirmed = true;
         p.status = Status.Settled;
         p.tokens = uint128(tokens); // nunca maior que o valor já guardado
-        deliveredIn[index] += tokens;
         escrowed -= paid;
 
         // interações
         usdt.forceApprove(address(vault), toVault);
         vault.deposit(toVault);
-        token.mint(buyer, tokens, index == 0);
+        token.mint(buyer, tokens, o.round == 0);
         if (premium > 0) usdt.safeTransfer(treasury, premium);
         if (refunded > 0) usdt.safeTransfer(buyer, refunded);
         emit PurchaseSettled(id, buyer, tokens, toVault, premium, refunded);
     }
 
-    function _withPremium(uint256 value, uint256 index) private view returns (uint256) {
-        return Math.mulDiv(value, BPS + _rounds[index].premiumBps, BPS, Math.Rounding.Ceil);
+    function _refund(uint256 id, Purchase storage p, Status reason) private {
+        uint256 amount = p.paid;
+        p.status = reason;
+        _openings[p.opening].sold -= p.tokens;
+        escrowed -= amount;
+        usdt.safeTransfer(p.buyer, amount);
+        emit PurchaseRefunded(id, p.buyer, amount, reason);
     }
 
-    function _expired() private view returns (bool) {
-        return block.timestamp > openedAt + maxRoundDuration;
+    /// @dev Preço de 1 AFERI na rodada `index` pelo VPT de agora.
+    function _priceNow(uint256 index) private view returns (uint256) {
+        return (vault.costOf(ONE_TOKEN) * (BPS + _rounds[index].premiumBps)) / BPS;
+    }
+
+    function _cost(uint256 tokens, uint256 price) private pure returns (uint256) {
+        return Math.mulDiv(tokens, price, ONE_TOKEN, Math.Rounding.Ceil);
+    }
+
+    /// @dev Até quando a compra pode ser concluída sem que o comprador possa pedir o dinheiro de volta.
+    function _lastDelivery(uint256 id) private view returns (uint256) {
+        Opening storage o = _openings[id];
+        uint256 end = o.closedAt == 0 ? o.openedAt + maxRoundDuration : o.closedAt;
+        return end + withdrawalWindow + SETTLEMENT_GRACE;
     }
 
     /// @dev Conferências feitas uma vez, ao abrir a primeira rodada.
