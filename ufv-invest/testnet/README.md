@@ -48,6 +48,7 @@ Quem publica é o fluxo `cloudflare.yml`, sempre antes do site:
 npm run renovar                     # decide se a rede no ar continua ou recomeça e grava a gênese a publicar
 npm run deploy                      # wrangler deploy: pede CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID no ambiente
 npm run fumaca -- https://aferi-testnet.matheusricobello.workers.dev
+npm run uso-real -- https://aferi-testnet.matheusricobello.workers.dev
 ```
 
 `renovar` mantém a rede se ela tem menos de 21 dias e a gênese não mudou. Caso contrário, monta uma com a data de
@@ -60,6 +61,10 @@ numa rede que acabou de recomeçar, espera a primeira (até 5 minutos). Na prime
 para um agendamento novo valer. Só lê: não gasta a torneira nem cria transação, e roda só com o Node, sem
 `npm ci`. Depois disso, o monitor do site olha `/saude` de hora em hora e avisa se a rede cair ou se o robô parar
 por mais de 2 horas.
+
+O uso real faz o que um visitante faz: uma carteira descartável pega dinheiro de teste na torneira, compra uma cota
+de usina e 10 AFERI. É a prova de que a rede funciona para quem chega, e não só que ela responde. Gasta um dos 500
+usos do dia da torneira. O que não estiver à venda na hora vira aviso, não falha.
 
 ## Mudar a gênese
 

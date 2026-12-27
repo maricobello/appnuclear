@@ -105,6 +105,10 @@ jobs:
       - name: Conferir a rede no ar
         if: env.MODO == 'producao'
         run: npm run fumaca -- https://aferi-testnet.matheusricobello.workers.dev
+      # uma carteira descartável pega dinheiro de teste na torneira, compra uma cota de usina e AFERI
+      - name: Usar a rede no ar como um visitante
+        if: env.MODO == 'producao'
+        run: npm run uso-real -- https://aferi-testnet.matheusricobello.workers.dev
 
   deploy:
     name: Site
