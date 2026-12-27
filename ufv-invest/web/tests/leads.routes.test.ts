@@ -35,7 +35,6 @@ import { TARGET_CHAIN_ID } from "@/lib/web3/chains";
 const ADMIN = "0x00000000000000000000000000000000000000A1";
 const OTHER = "0x00000000000000000000000000000000000000B2";
 const OPEN_PLANT = "ufv-serra-dourada"; // oferta de 20/09/2026 a 28/02/2027 no catálogo
-const CLOSED_PLANT = "ufv-horizonte-azul"; // terminou em 15/12/2026
 let ip = 0;
 
 function req(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
@@ -381,9 +380,10 @@ describe("/api/admin/leads/oferta — aviso de abertura (lote, idempotente)", ()
   });
 
   it("oferta fechada pelo calendário: recusa (publicidade só com a oferta aberta)", async () => {
+    vi.setSystemTime(new Date("2027-03-01T12:00:00Z")); // a oferta terminou em 28/02
     login(ADMIN);
     enableMail();
-    const res = await act({ usina: CLOSED_PLANT, confirmo: true });
+    const res = await act({ usina: OPEN_PLANT, confirmo: true });
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ ok: false, motivo: "oferta-nao-aberta", gate: { fase: "closed", fonte: "calendario" } });
   });
@@ -403,7 +403,7 @@ describe("/api/admin/leads/oferta — aviso de abertura (lote, idempotente)", ()
     const f = mockFetch();
     await confirmedLead("a@example.com");
     await confirmedLead("b@example.com");
-    await confirmedLead("c@example.com", CLOSED_PLANT); // outra usina
+    await confirmedLead("c@example.com", "ufv-horizonte-azul"); // outra usina
     await interesse(post("/api/interesse", { ...lead, email: "sem-confirmar@example.com" }));
 
     const first = await act({ usina: OPEN_PLANT, confirmo: true });

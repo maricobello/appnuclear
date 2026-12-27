@@ -27,7 +27,7 @@ describe("Deploy (scripts/lib/deploy-core)", () => {
     expect(haz.pricePerCota).to.equal(USDT("182"));
     expect(haz.withdrawalWindow).to.equal(5n * DAY);
     expect(haz.startTime).to.equal(BigInt(Date.parse("2026-09-01T12:00:00Z") / 1000));
-    expect(haz.endTime).to.equal(BigInt(Date.parse("2026-12-15T23:59:59Z") / 1000));
+    expect(haz.endTime).to.equal(BigInt(Date.parse("2027-03-31T23:59:59Z") / 1000));
     expect(plants[1]).to.include({ symbol: "AFVVD1", pricePerCotaUSDT: "218.4" });
     expect(plants[1].pricePerCota).to.equal(USDT("218.4"));
     const jan = plants[4];
