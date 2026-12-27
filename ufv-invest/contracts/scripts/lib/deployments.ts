@@ -22,6 +22,17 @@ export interface PlantRecord {
   params: Record<string, string>;
 }
 
+/** Programa do token AFERI (scripts/lib/deploy-aferi-core.ts). */
+export interface AferiRecord {
+  token: ContractRecord;
+  vault: ContractRecord;
+  founderLock: ContractRecord;
+  sale: ContractRecord;
+  router: ContractRecord;
+  /** só na rede principal: o que autorizou a publicação */
+  legal?: { opinionSha256: string; cvmReference: string };
+}
+
 export interface NetworkRecord {
   chainId: number;
   network: string;
@@ -33,6 +44,7 @@ export interface NetworkRecord {
   identityRegistry?: ContractRecord;
   paymentToken?: ContractRecord & { decimals: number; symbol: string; mock: boolean };
   plants: Record<string, PlantRecord>;
+  aferi?: AferiRecord;
   /** transferências de admin iniciadas que a Safe ainda precisa aceitar */
   pendingAdminTransfers: { contract: string; address: string; newAdmin: string; acceptAfter: number }[];
 }
@@ -43,6 +55,7 @@ export interface WebNetworkDeployment {
   paymentToken?: string;
   paymentTokenDecimals?: number;
   plants?: Record<string, { token?: string; offering?: string }>;
+  aferi?: Record<Exclude<keyof AferiRecord, "legal">, string>;
 }
 export type WebDeployments = Record<string, WebNetworkDeployment>;
 
@@ -80,6 +93,7 @@ export function mergeWebDeployments(file: string, chainId: number, update: WebNe
     ...(update.paymentToken ? { paymentToken: update.paymentToken } : {}),
     ...(update.paymentTokenDecimals !== undefined ? { paymentTokenDecimals: update.paymentTokenDecimals } : {}),
     plants: { ...(prev.plants ?? {}), ...(update.plants ?? {}) },
+    ...(update.aferi ? { aferi: update.aferi } : {}),
   };
   writeJson(file, current);
   return current;
@@ -87,6 +101,7 @@ export function mergeWebDeployments(file: string, chainId: number, update: WebNe
 
 /** Projeção do registro detalhado para o formato do front. */
 export function toWebDeployment(record: NetworkRecord): WebNetworkDeployment {
+  const a = record.aferi;
   return {
     identityRegistry: record.identityRegistry?.address,
     paymentToken: record.paymentToken?.address,
@@ -94,5 +109,8 @@ export function toWebDeployment(record: NetworkRecord): WebNetworkDeployment {
     plants: Object.fromEntries(
       Object.entries(record.plants).map(([slug, p]) => [slug, { token: p.token.address, offering: p.offering.address }]),
     ),
+    ...(a && {
+      aferi: { token: a.token.address, vault: a.vault.address, founderLock: a.founderLock.address, sale: a.sale.address, router: a.router.address },
+    }),
   };
 }

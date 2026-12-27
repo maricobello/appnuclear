@@ -65,6 +65,14 @@ const config: HardhatUserConfig = {
       chainId: 56,
       accounts,
     },
+    // Rede de teste da própria Aferi (ufv-invest/testnet). Só é usada para MONTAR a gênese, contra o nó
+    // em modo de construção na própria máquina: quem assina é a conta do nó (`accounts: "remote"`), então
+    // não existe chave privada nenhuma aqui. A rede publicada recusa eth_sendTransaction.
+    aferiTestnet: {
+      url: process.env.AFERI_TESTNET_RPC_URL || "http://127.0.0.1:8599",
+      chainId: 202612,
+      accounts: "remote",
+    },
   },
   etherscan: {
     // API v2 do Etherscan (multichain): a mesma chave atende BSC (56) e BSC testnet (97).

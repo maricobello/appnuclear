@@ -1,5 +1,6 @@
 import type { HardhatRuntimeEnvironment } from "hardhat/types";
-import { ZeroAddress, ZeroHash, getAddress, id, type BaseContract, type ContractTransactionResponse } from "ethers";
+import { ZeroAddress, getAddress, type BaseContract, type ContractTransactionResponse } from "ethers";
+import { createDeployer, normalizeAddress as norm } from "./deployer";
 import { loadPlants, type PlantParams } from "./plants-config";
 import {
   BSC_USDT_MAINNET,
@@ -8,13 +9,8 @@ import {
   readRecord,
   recordPath,
   toWebDeployment,
-  writeJson,
-  type ContractRecord,
   type NetworkRecord,
 } from "./deployments";
-
-/** hash do papel (OpenZeppelin AccessControl: keccak256 do nome; DEFAULT_ADMIN_ROLE = 0x00) */
-export const ROLE = (name: string) => (name === "DEFAULT_ADMIN_ROLE" ? ZeroHash : id(name));
 
 /**
  * I-03: na mainnet só o USDT BEP-20 oficial é aceito como token de pagamento, salvo opt-in explícito
@@ -80,11 +76,6 @@ export async function deployAll(hre: HardhatRuntimeEnvironment, opts: DeployOpti
   const isMainnet = chainId === 56;
   const isLocal = chainId === 31337;
 
-  const norm = (a: string | undefined, label: string): string | undefined => {
-    if (!a) return undefined;
-    if (!ethers.isAddress(a)) throw new Error(`${label} inválido: ${a}`);
-    return ethers.getAddress(a);
-  };
   const admin = norm(opts.admin, "ADMIN_ADDRESS") ?? deployer.address;
   const distributor = norm(opts.distributor, "DISTRIBUTOR_ADDRESS") ?? admin;
   const compliance = norm(opts.compliance, "COMPLIANCE_ADDRESS") ?? admin;
@@ -117,41 +108,13 @@ export async function deployAll(hre: HardhatRuntimeEnvironment, opts: DeployOpti
     updatedAt: new Date().toISOString(),
     identityRegistry: previous?.identityRegistry,
     paymentToken: previous?.paymentToken,
+    ...(previous?.aferi && { aferi: previous.aferi }),
     plants: { ...(previous?.plants ?? {}) },
     pendingAdminTransfers: [...(previous?.pendingAdminTransfers ?? [])],
   };
-  const save = () => {
-    record.updatedAt = new Date().toISOString();
-    if (recordFile) writeJson(recordFile, record);
-  };
-
-  const hasCode = async (a?: string) => !!a && (await ethers.provider.getCode(a)) !== "0x";
-  const wait = async (tx: Promise<ContractTransactionResponse>, what: string) => {
-    const sent = await tx;
-    const rc = await sent.wait(confirmations);
-    log(`  ✓ ${what} (tx ${sent.hash}${rc ? `, bloco ${rc.blockNumber}` : ""})`);
-    return rc;
-  };
-  const deploy = async (name: string, args: unknown[]): Promise<{ contract: BaseContract; rec: ContractRecord }> => {
-    const contract = await ethers.deployContract(name, args);
-    await contract.waitForDeployment();
-    const tx = contract.deploymentTransaction();
-    const rc = tx ? await tx.wait(confirmations) : null;
-    const address = await contract.getAddress();
-    log(`  ✓ ${name} em ${address}`);
-    return {
-      contract,
-      rec: { address, args: JSON.parse(JSON.stringify(args, (_k, v) => (typeof v === "bigint" ? v.toString() : v))), txHash: tx?.hash, blockNumber: rc?.blockNumber },
-    };
-  };
-  const grant = async (c: BaseContract, label: string, role: string, account: string) => {
-    const ac = c as unknown as {
-      hasRole(r: string, a: string): Promise<boolean>;
-      grantRole(r: string, a: string): Promise<ContractTransactionResponse>;
-    };
-    if (await ac.hasRole(ROLE(role), account)) return;
-    await wait(ac.grantRole(ROLE(role), account), `${label}: ${role} → ${account}`);
-  };
+  const { save, hasCode, wait, deploy, grant, handOff, isOurs, warnPendingTransfers } = createDeployer(hre, {
+    deployer: deployer.address, admin, record, recordFile, confirmations, log,
+  });
   /** M-02: o emissor do token é definido uma única vez (setMinter) — idempotente na retomada. */
   const setMinter = async (c: BaseContract, label: string, minter: string) => {
     const t = c as unknown as {
@@ -161,21 +124,6 @@ export async function deployAll(hre: HardhatRuntimeEnvironment, opts: DeployOpti
     const current = await t.minter();
     if (current === ZeroAddress) await wait(t.setMinter(minter), `${label}: emissor (setMinter) → ${minter}`);
     else if (getAddress(current) !== getAddress(minter)) throw new Error(`${label}: emissor já definido como ${current}`);
-  };
-  const handOff = async (c: BaseContract, label: string) => {
-    if (admin === deployer.address) return;
-    const ac = c as unknown as {
-      defaultAdmin(): Promise<string>;
-      pendingDefaultAdmin(): Promise<[string, bigint]>;
-      beginDefaultAdminTransfer(a: string): Promise<ContractTransactionResponse>;
-    };
-    if ((await ac.defaultAdmin()) !== deployer.address) return; // já transferido
-    const [pending] = await ac.pendingDefaultAdmin();
-    if (pending !== admin) await wait(ac.beginDefaultAdminTransfer(admin), `${label}: transferência de admin → ${admin} iniciada`);
-    const [, schedule] = await ac.pendingDefaultAdmin();
-    const address = await c.getAddress();
-    record.pendingAdminTransfers = record.pendingAdminTransfers.filter((p) => p.address !== address);
-    record.pendingAdminTransfers.push({ contract: label, address, newAdmin: admin, acceptAfter: Number(schedule) });
   };
 
   // ─── IdentityRegistry ─────────────────────────────────────────────────────────────────────
@@ -188,12 +136,13 @@ export async function deployAll(hre: HardhatRuntimeEnvironment, opts: DeployOpti
     const d = await deploy("IdentityRegistry", [deployer.address]);
     registry = d.contract;
     record.identityRegistry = d.rec;
-    // usinas antigas apontam para o registro antigo: não dá para misturar
+    // usinas e programa antigos apontam para o registro antigo: não dá para misturar
     record.plants = {};
+    delete record.aferi;
     save();
   }
   const registryAddress = await registry.getAddress();
-  if ((await (registry as unknown as { defaultAdmin(): Promise<string> }).defaultAdmin()) === deployer.address) {
+  if (await isOurs(registry)) {
     await grant(registry, "IdentityRegistry", "COMPLIANCE_ROLE", compliance);
     for (const extra of extraCompliance) await grant(registry, "IdentityRegistry", "COMPLIANCE_ROLE", extra);
   }
@@ -224,7 +173,11 @@ export async function deployAll(hre: HardhatRuntimeEnvironment, opts: DeployOpti
     if (isMainnet && (Number(decimals) !== 18 || symbol !== "USDT")) {
       throw new Error(`token de pagamento inesperado na mainnet: ${symbol} (${decimals} casas)`);
     }
-    if (record.paymentToken?.address !== paymentAddress) record.plants = {}; // ofertas antigas usam outro token
+    if (record.paymentToken?.address !== paymentAddress) {
+      // ofertas e programa antigos usam outro token
+      record.plants = {};
+      delete record.aferi;
+    }
     record.paymentToken = { address: paymentAddress, args: [], decimals: Number(decimals), symbol, mock: false };
   }
   const paymentDecimals = record.paymentToken!.decimals;
@@ -314,13 +267,6 @@ export async function deployAll(hre: HardhatRuntimeEnvironment, opts: DeployOpti
     log("front: deployments.json NÃO atualizado (rede local; use WRITE_WEB_DEPLOYMENTS=true para forçar)");
   }
 
-  if (record.pendingAdminTransfers.length) {
-    const when = Math.max(...record.pendingAdminTransfers.map((p) => p.acceptAfter));
-    log(
-      `\n⚠ A Safe ${admin} precisa chamar acceptDefaultAdminTransfer() em ${record.pendingAdminTransfers.length} contratos ` +
-        `a partir de ${new Date(when * 1000).toISOString()} (npm run admin:accept gera o lote para o Transaction Builder). ` +
-        `Até lá o deployer continua admin: guarde a chave com cuidado.`,
-    );
-  }
+  warnPendingTransfers();
   return { record, recordFile, webFile };
 }

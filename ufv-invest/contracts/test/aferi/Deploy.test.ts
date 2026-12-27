@@ -1,0 +1,167 @@
+import { expect } from "chai";
+import hre, { ethers } from "hardhat";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { loadFixture, time } from "@nomicfoundation/hardhat-network-helpers";
+import { loadAferiConfig, parseDuration } from "../../scripts/lib/aferi-config";
+import { checkMainnetProgram, deployAferi, type AferiRoles } from "../../scripts/lib/deploy-aferi-core";
+import { deployAll } from "../../scripts/lib/deploy-core";
+import { DAY, ROLES, USDT } from "../helpers";
+import { AFERI, SEED_HOLDER, VAULT_ROLES } from "./helpers";
+
+const OPERATOR = ethers.id("OPERATOR_ROLE");
+const quiet = () => {};
+
+describe("Regras do programa AFERI (config/aferi.json)", () => {
+  it("as rodadas, a semente e os tokens do fundador somam exatamente o teto de emissão", () => {
+    const c = loadAferiConfig("mainnet", 18);
+    const sold = c.rounds.reduce((s, r) => s + r.tokens, 0n);
+    expect(sold + c.seed + c.vault.performanceCap).to.equal(c.maxSupply);
+  });
+
+  it("quem chega depois paga sempre mais: ágio e valor exigido do cofre só sobem", () => {
+    const { rounds } = loadAferiConfig("mainnet", 18);
+    for (const [i, r] of rounds.entries()) {
+      if (i === 0) continue;
+      expect(r.premiumBps).to.be.greaterThan(rounds[i - 1].premiumBps);
+      expect(r.minSharePrice).to.be.greaterThan(rounds[i - 1].minSharePrice);
+    }
+  });
+
+  it("a rede de teste muda só o relógio: 1 dia vale 1 mês", () => {
+    const [real, fast] = [loadAferiConfig("mainnet", 18), loadAferiConfig("testnet", 18)];
+    expect(real.year).to.equal(365n * DAY);
+    expect(fast.year).to.equal(12n * DAY);
+    expect(fast.sale.withdrawalWindow).to.equal(600n);
+    const withoutClock = ({ year: _y, vault, sale, ...rest }: typeof real) => ({
+      ...rest,
+      vault: { ...vault, maxConstruction: 0n, approvalDelay: 0n, redemptionWindow: 0n, performancePeriod: 0n },
+      sale: { ...sale, withdrawalWindow: 0n, minRoundInterval: 0n },
+    });
+    expect(withoutClock(fast)).to.deep.equal(withoutClock(real));
+  });
+
+  it("durações: dias, horas e minutos; o resto é recusado", () => {
+    expect([parseDuration("5d"), parseDuration("48h"), parseDuration("10m")]).to.deep.equal([432_000n, 172_800n, 600n]);
+    for (const bad of ["5", "5 dias", "-1d", "", "1.5d"]) expect(() => parseDuration(bad), bad).to.throw("duração inválida");
+  });
+});
+
+describe("Deploy do programa AFERI (scripts/lib/deploy-aferi-core)", () => {
+  async function plantsOnly() {
+    const s = await ethers.getSigners();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aferi-deploy-"));
+    const plantsFile = path.join(dir, "plants.json");
+    const plant = (slug: string, symbol: string) => ({ slug, name: `Cota ${slug}`, symbol, maxSupply: 1000, softCapCotas: 100, startTime: "+0d", endTime: "+80d" });
+    fs.writeFileSync(plantsFile, JSON.stringify({ defaults: { pricePerCotaUSDT: "182", minCotas: 1, withdrawalWindowDays: 5 }, plants: [plant("ufv-um", "UM"), plant("ufv-dois", "DOIS")] }));
+    const files = { recordFile: path.join(dir, "record.json"), webFile: path.join(dir, "web.json") };
+    const [deployer, safe, manager, auditor, operator, treasury, founder] = s;
+    const roles: AferiRoles = { admin: safe.address, manager: manager.address, auditor: auditor.address, operator: operator.address, treasury: treasury.address, founder: founder.address };
+    // na primeira publicação o administrador das usinas ainda é quem implanta
+    await deployAll(hre, { treasury: treasury.address, plantsFile, ...files, log: quiet });
+    return { deployer, safe, manager, auditor, operator, treasury, founder, roles, files, dir };
+  }
+
+  it("liga token, cofre, venda, repasse e trava, dá cada papel a uma pessoa e grava os endereços", async () => {
+    const f = await loadFixture(plantsOnly);
+    const config = loadAferiConfig("mainnet", 18);
+    const record = await deployAferi(hre, { config, roles: f.roles, ...f.files, log: quiet });
+    const web = JSON.parse(fs.readFileSync(f.files.webFile, "utf8"))["31337"];
+    expect(Object.keys(web.aferi)).to.have.members(["token", "vault", "sale", "router", "founderLock"]);
+    expect(Object.keys(web.plants)).to.deep.equal(["ufv-um", "ufv-dois"]); // o que já estava lá continua
+
+    const token = await ethers.getContractAt("AferiToken", web.aferi.token);
+    const vault = await ethers.getContractAt("AferiVault", web.aferi.vault);
+    const sale = await ethers.getContractAt("AferiSale", web.aferi.sale);
+    const router = await ethers.getContractAt("AferiRevenueRouter", web.aferi.router);
+    const lock = await ethers.getContractAt("AferiFounderVesting", web.aferi.founderLock);
+    const registry = await ethers.getContractAt("IdentityRegistry", web.identityRegistry);
+
+    expect([await token.sale(), await token.vault(), await token.founderLock()]).to.deep.equal([web.aferi.sale, web.aferi.vault, web.aferi.founderLock]);
+    expect([await sale.token(), await sale.vault(), await vault.token(), await router.token()]).to.deep.equal([web.aferi.token, web.aferi.vault, web.aferi.token, web.aferi.token]);
+    for (const c of [sale, vault, router]) expect(await c.usdt()).to.equal(web.paymentToken);
+    for (const c of [sale, router]) expect(await c.treasury()).to.equal(f.treasury.address);
+
+    // regras do arquivo, conferidas nos contratos
+    expect(await token.maxSupply()).to.equal(AFERI(10_000_000));
+    expect([await vault.yearLength(), await vault.approvalDelay(), await vault.exitFeeBps(), await vault.performanceCap()]).to.deep.equal([365n * DAY, 2n * DAY, 300n, AFERI(1_000_000)]);
+    expect([await sale.roundCount(), await sale.withdrawalWindow(), await sale.maxWalletBps(), await sale.minPurchase()]).to.deep.equal([5n, 5n * DAY, 500n, AFERI(10)]);
+    expect(await sale.round(4)).to.deep.equal([AFERI(1_499_000), USDT("1.5"), 2_500n]);
+    expect([await router.feeBps(), await router.pioneerBps()]).to.deep.equal([800n, 100n]);
+    const start = await lock.start();
+    expect(await lock.duration()).to.equal(3_650n * DAY);
+    expect(await lock.cliff()).to.equal(start + 365n * DAY);
+    expect(await lock.owner()).to.equal(f.founder.address);
+    expect(await router.pioneerEnd()).to.equal(start + 3_650n * DAY);
+
+    // o cofre nasce semeado e com cadastro próprio, para poder receber cotas
+    expect(await token.balanceOf(SEED_HOLDER)).to.equal(AFERI(1_000));
+    expect(await vault.cash()).to.equal(USDT(1_000));
+    expect(await registry.isVerified(web.aferi.vault)).to.equal(true);
+    // nenhuma rodada abre pelo script
+    expect(await sale.isOpen()).to.equal(false);
+
+    // cada papel com a sua pessoa, e quem implantou sem nenhum papel de operação
+    const holders: [typeof vault | typeof sale | typeof router, string, string][] = [
+      [vault, VAULT_ROLES.MANAGER, f.roles.manager], [vault, VAULT_ROLES.AUDITOR, f.roles.auditor],
+      [sale, VAULT_ROLES.MANAGER, f.roles.manager], [sale, ROLES.PAUSER, f.safe.address], [router, OPERATOR, f.roles.operator],
+    ];
+    for (const [c, role, who] of holders) {
+      expect(await c.hasRole(role, who)).to.equal(true);
+      expect(await c.hasRole(role, f.deployer.address)).to.equal(false);
+    }
+    for (const p of Object.values(web.plants) as { token: string }[]) {
+      expect(await (await ethers.getContractAt("UFVPlantToken", p.token)).hasRole(ROLES.DISTRIBUTOR, web.aferi.router)).to.equal(true);
+    }
+    for (const c of [token, vault, sale, router]) expect((await c.pendingDefaultAdmin())[0]).to.equal(f.safe.address);
+    expect(record.pendingAdminTransfers.map((p) => p.contract)).to.include.members(["AferiToken", "AferiVault", "AferiSale", "AferiRevenueRouter"]);
+
+    // rodar de novo não publica nada outra vez
+    const again = await deployAferi(hre, { config, roles: f.roles, ...f.files, log: quiet });
+    expect(again.aferi).to.deep.equal(record.aferi);
+    expect(await vault.cash()).to.equal(USDT(1_000));
+
+    // depois do atraso a Safe assume, e o programa abre a primeira rodada
+    await time.increase(2n * DAY + 1n);
+    for (const c of [token, vault, sale, router]) await c.connect(f.safe).acceptDefaultAdminTransfer();
+    await expect(sale.connect(f.manager).openRound()).to.emit(sale, "RoundOpened").withArgs(0n, AFERI(2_000_000), 500n, (await time.latest()) + 1 + 180 * 86_400);
+  });
+
+  it("precisa das usinas já publicadas na mesma rede", async () => {
+    const f = await loadFixture(plantsOnly);
+    const config = loadAferiConfig("mainnet", 18);
+    await expect(deployAferi(hre, { config, roles: f.roles, recordFile: path.join(f.dir, "vazio.json"), webFile: null, log: quiet })).to.be.rejectedWith("rode antes o deploy das usinas");
+  });
+});
+
+describe("Trava da rede principal", () => {
+  const person = (n: number) => ethers.getAddress(`0x${n.toString(16).padStart(40, "0")}`);
+  const roles: AferiRoles = { admin: person(1), manager: person(2), auditor: person(3), operator: person(4), treasury: person(5), founder: person(6) };
+  const legal = { opinionSha256: `0x${"ab".repeat(32)}`, cvmReference: "CVM/SRE/2027/0001" };
+  const config = loadAferiConfig("mainnet", 18);
+  const deployer = person(9);
+
+  it("sem registro ou dispensa na CVM e sem parecer jurídico, não publica", () => {
+    checkMainnetProgram({ config, roles, deployer, legal });
+    expect(() => checkMainnetProgram({ config, roles, deployer })).to.throw("CVM");
+    expect(() => checkMainnetProgram({ config, roles, deployer, legal: { ...legal, cvmReference: " " } })).to.throw("CVM");
+    expect(() => checkMainnetProgram({ config, roles, deployer, legal: { ...legal, opinionSha256: "0x1234" } })).to.throw("parecer");
+  });
+
+  it("não aceita o relógio acelerado nem prazos menores que os da lei", () => {
+    expect(() => checkMainnetProgram({ config: loadAferiConfig("testnet", 18), roles, deployer, legal })).to.throw("365 dias");
+    const short = (sale: Partial<typeof config.sale>) => ({ ...config, sale: { ...config.sale, ...sale } });
+    expect(() => checkMainnetProgram({ config: short({ withdrawalWindow: 4n * DAY }), roles, deployer, legal })).to.throw("desistência");
+    expect(() => checkMainnetProgram({ config: short({ minRoundInterval: 119n * DAY }), roles, deployer, legal })).to.throw("120 dias");
+    expect(() => checkMainnetProgram({ config: short({ maxRoundDuration: 181n * DAY }), roles, deployer, legal })).to.throw("180 dias");
+    expect(() => checkMainnetProgram({ config: { ...config, vault: { ...config.vault, approvalDelay: DAY } }, roles, deployer, legal })).to.throw("48 horas");
+  });
+
+  it("o auditor é independente: não acumula com nenhum outro papel", () => {
+    for (const who of ["admin", "manager", "operator", "treasury", "founder"] as const) {
+      expect(() => checkMainnetProgram({ config, roles: { ...roles, auditor: roles[who] }, deployer, legal }), who).to.throw("auditor");
+    }
+    expect(() => checkMainnetProgram({ config, roles: { ...roles, auditor: deployer }, deployer, legal })).to.throw("auditor");
+  });
+});
