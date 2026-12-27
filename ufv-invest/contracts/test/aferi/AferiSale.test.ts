@@ -122,6 +122,14 @@ describe("AferiSale", () => {
       await expect(f.sale.connect(f.bob).buy(AFERI(10), APPROVALS)).to.be.revertedWithCustomError(f.sale, "RoundNotOpen");
     });
 
+    it("fechada antes do prazo, a rodada não vende mais nada", async () => {
+      const f = await loadFixture(programFixture);
+      await f.sale.connect(f.alice).buy(AFERI(20_000), APPROVALS);
+      await f.sale.connect(f.manager).closeRound();
+      expect([await f.sale.isOpen(), await f.sale.remaining(), await f.sale.walletRoom(f.bob.address)]).to.deep.equal([false, 0n, 0n]);
+      await expect(f.sale.connect(f.bob).buy(AFERI(10), APPROVALS)).to.be.revertedWithCustomError(f.sale, "RoundNotOpen");
+    });
+
     it("acabou a última rodada, acabou a venda para sempre", async () => {
       const f = await deployProgram({ rounds: [ROUNDS[0]] });
       await sell80(f);
