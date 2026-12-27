@@ -191,6 +191,9 @@ Domains & Routes → *Add Custom Domain* (o domínio precisa estar na Cloudflare
   e passa pela regressão num navegador de verdade, no computador e no celular, com acessibilidade
   (`npm run test:live:worker`). Se algo falhar, nada é publicado e o espelho atual continua no ar.
   Com `CF_WORKERS_PLANO=paid`, a mesma suíte roda de novo no site já publicado.
+- **Conferência no ar**: depois de publicar, `scripts/cloudflare/conferir-no-ar.sh` espera a versão nova
+  aparecer e confere páginas, PDFs, contatos, página do token fechada e cabeçalhos de segurança (só leitura).
+  Mudou uma rota que ela confere? Mude o script no mesmo commit; o teste dele é `tests/conferir-no-ar.test.ts`.
 - Na primeira publicação gera o `SESSION_SECRET` do espelho (`openssl rand -hex 32` direto no
   `wrangler secret put`, sem passar pelo log) se o Worker ainda não tiver um.
 - Por que não publicar do ambiente do Claude Code: o envio dos assets usa um JWT de sessão no

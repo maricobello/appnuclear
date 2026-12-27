@@ -21,7 +21,8 @@ Disparo manual: GitHub → **Actions** → escolha o workflow → **Run workflow
 > **Agendamentos só valem a partir do branch padrão (`main`)**, e um workflow só aparece em
 > Actions (agendado ou manual) depois que o arquivo chega ao `main`. O arquivo do workflow vem do
 > `main`, mas a regressão e a publicação de segunda usam o código do branch que o espelho publica,
-> então um `main` atrasado não muda o que é testado. Para testar outro branch, defina a variável de
+> então um `main` atrasado não muda o que é testado. Por isso as conferências ficam em scripts, junto do
+> código, e não escritas no workflow: uma conferência antiga reprovaria um site que mudou e está certo. Para testar outro branch, defina a variável de
 > repositório `REGRESSAO_REF` com o nome dele (Settings → Secrets and variables → Actions →
 > Variables). Em repositório **público**, o GitHub desliga os agendamentos depois de 60 dias sem
 > atividade no repositório (reative na aba Actions). Execuções agendadas atrasam e às vezes são puladas: por
