@@ -1,0 +1,230 @@
+import { encodeFunctionData, maxUint256, stringToHex, toHex, zeroAddress, type Address, type Hex } from "viem";
+import type { PrivateKeyAccount } from "viem/accounts";
+import { beforeAll, describe, expect, it } from "vitest";
+import { REDE } from "../src/dados.ts";
+import { contaDeRotulo, OPERADOR, TORNEIRA } from "../src/constantes.ts";
+import { html } from "../src/explorador/html.ts";
+import { escolherIdioma, haQuantoTempo, numero } from "../src/explorador/idioma.ts";
+import { artefato, criacaoDe, implantar, montar, montarRede, novaCarteira, URL_DE_TESTE, type Rede } from "./apoio.ts";
+
+const usdt = artefato("testnet/MockUSDT").abi;
+const oferta = artefato("UFVOffering").abi;
+const [rodada] = Object.entries(REDE.contratos).find(([, c]) => c.contrato === "UFVOffering")! as [Address, unknown];
+const usina = REDE.contratos[(REDE.contratos[rodada] as { cota: Hex }).cota].nome!.replace("Cota ", "");
+
+/** As únicas marcações que o explorador escreve. */
+const PERMITIDAS = "doctype html head meta title style body a p header form label input button nav main h1 h2 section ul ol li dl div dt dd code br span time details summary pre footer".split(" ");
+
+let r: Rede;
+let ana: PrivateKeyAccount;
+const feitas: Record<string, Hex> = {};
+
+const abrir = async (caminho: string, init: RequestInit = {}) => {
+  const resposta = await r.pedir(caminho, init);
+  return { status: resposta.status, para: resposta.headers.get("location"), cabecalhos: resposta.headers, corpo: await resposta.text() };
+};
+/** Só o texto da página, com os espaços juntos. */
+const texto = async (caminho: string) => {
+  const { corpo, status } = await abrir(caminho);
+  expect(status, caminho).toBe(200);
+  return corpo.replace(/<style>.*?<\/style>/s, "").replace(/<[^>]+>/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ");
+};
+
+beforeAll(async () => {
+  r = montarRede({ dados: REDE });
+  ana = novaCarteira();
+  await r.pedir("/torneira", { method: "POST", body: JSON.stringify({ endereco: ana.address }) });
+  const c = r.carteira(ana);
+  feitas.autorizar = await c.writeContract({ address: REDE.usdt!, abi: usdt, functionName: "approve", args: [rodada, maxUint256] });
+  feitas.aporte = await c.writeContract({ address: rodada, abi: oferta, functionName: "commit", args: [10n] });
+  feitas.zero = await c.sendTransaction({ to: rodada, data: encodeFunctionData({ abi: oferta, functionName: "commit", args: [0n] }), gas: 300_000n });
+  feitas.desistencia = await c.writeContract({ address: rodada, abi: oferta, functionName: "withdraw" });
+  feitas.envio = await c.sendTransaction({ to: OPERADOR, value: 15n * 10n ** 14n });
+  // contrato de fora que reverte com um texto malicioso
+  const malicia = '<script>alert("oi")</script><img src=x onerror=alert(1)>';
+  const palavras = stringToHex(malicia).slice(2).padEnd(128, "0").match(/.{64}/g)!;
+  const programa = `0x08c379a0${"00".repeat(28)} PUSH0 MSTORE 0x20 0x04 MSTORE 0x${malicia.length.toString(16)} 0x24 MSTORE 0x${palavras[0]} 0x44 MSTORE 0x${palavras[1]} 0x64 MSTORE 0x84 PUSH0 REVERT`;
+  const mau = await implantar(r, ana, { abi: [], bytecode: criacaoDe(montar(programa)) });
+  feitas.malicia = await c.sendTransaction({ to: mau, data: "0x12345678", gas: 100_000n });
+  r.relogio.agora += 180;
+});
+
+describe("páginas", () => {
+  it("início: últimas transações em português simples, contratos com nome e como adicionar a rede", async () => {
+    const t = await texto("/");
+    expect(t).toContain("Rede de teste: nada aqui tem valor.");
+    expect(t).toContain(`Aporte de 10 cotas na ${usina} por 1.820 tUSDT`);
+    expect(t).toContain("Torneira: 10.000 tUSDT para 0x");
+    expect(t).toContain("Torneira: 1 TGAS para 0x");
+    expect(t).toMatch(/Cadastro de teste de 0x\S+, válido até \d\d\/\d\d\/2027/);
+    expect(t).toMatch(/há 2 min · Bloco \d+/);
+    expect(t).toContain(`Oferta da ${usina}`);
+    expect(t).toContain(`Cotas da ${usina}`);
+    expect(t).toContain("tUSDT (dólar de teste)");
+    for (const campo of ["Aferi Testnet", "https://aferi-testnet.matheusricobello.workers.dev", "202612", "TGAS"]) expect(t).toContain(campo);
+  });
+
+  it("transação: frase, situação, taxas, função, argumentos e eventos", async () => {
+    const t = await texto(`/tx/${feitas.aporte}`);
+    expect(t).toContain(`Aporte de 10 cotas na ${usina} por 1.820 tUSDT`);
+    expect(t).toContain("Concluída");
+    expect(t).not.toContain("transação da rede");
+    expect(t).toContain(ana.address);
+    expect(t).toMatch(/Gás usado \d{3}\.\d{3} de \d{3}\.\d{3}/);
+    expect(t).toMatch(/Taxa 0,000\d+ TGAS/);
+    expect(t).toMatch(/commit cotas 10 /);
+    expect(t).toMatch(/Committed investor 0x\S+ cotas 10 amount 1\.820 tUSDT/);
+    expect(t).toMatch(/Transfer from 0x\S+ to 0x\S+ .*value 1\.820 tUSDT/);
+    expect(t).toMatch(/15\/01\/2027.* \(Brasília\)/);
+  });
+
+  it("cada tipo de transação vira uma frase", async () => {
+    expect(await texto(`/tx/${feitas.autorizar}`)).toContain(`Autorização para Oferta da ${usina} movimentar tUSDT, sem limite`);
+    expect(await texto(`/tx/${feitas.desistencia}`)).toContain(`Desistência do aporte na ${usina}: 1.820 tUSDT de volta`);
+    expect(await texto(`/tx/${feitas.envio}`)).toContain("Envio de 0,0015 TGAS para operador da rede");
+    const montagem = r.cadeia.registro.bloco(1)!;
+    expect(await texto(`/tx/${montagem.tx!.hash}`)).toContain("Criação de contrato: Cadastro de carteiras");
+    const frases = REDE.genese.blocos.map((_, i) => i + 1).map(async (n) => (await texto(`/block/${n}`)).match(/Transação (.*?) há /)![1]);
+    expect((await Promise.all(frases)).filter((f) => !/^(Criação de contrato: |Permissão de |Emissão das cotas entregue a Oferta da )/.test(f))).toEqual([]);
+  });
+
+  it("reversão: diz o motivo em linguagem simples, com o nome técnico", async () => {
+    const t = await texto(`/tx/${feitas.zero}`);
+    expect(t).toContain("Revertida");
+    expect(t).toContain("Motivo a quantidade não pode ser zero (ZeroAmount)");
+    expect(t).toContain("Nenhum evento.");
+    expect(await texto("/")).toMatch(/Revertida · /);
+  });
+
+  it("transação da própria rede aparece marcada", async () => {
+    const uso = r.cadeia.registro.bloco(REDE.genese.blocos.length + 1)!;
+    const t = await texto(`/tx/${uso.tx!.hash}`);
+    expect(t).toContain("transação da rede");
+    expect(t).toContain("sem assinatura de carteira");
+    expect(t).toContain("torneira");
+  });
+
+  it("carteira: saldos, cadastro e transações", async () => {
+    const t = await texto(`/address/${ana.address}`);
+    expect(t).toMatch(/Carteira 0x/);
+    expect(t).toContain("10.000 tUSDT");
+    expect(t).toMatch(/0,99\d+ TGAS/);
+    expect(t).toMatch(/verificada até \d\d\/07\/2027/);
+    expect(t).toContain("Transações enviadas 7");
+    expect(await texto(`/address/${novaCarteira().address}`)).toMatch(/não verificada.*Nenhuma transação ainda\./);
+    expect(await texto(`/address/${OPERADOR}`)).toContain("Conta da rede operador da rede");
+    const simulado = contaDeRotulo("investidor simulado 7");
+    expect(await texto(`/address/${simulado}`)).toMatch(/Conta da rede investidor simulado 7 Endereço do próprio nó, sem chave privada/);
+    expect(await texto(`/address/${simulado}?lang=en`)).toContain("Network account simulated investor 7");
+    expect(await texto(`/address/${TORNEIRA}`)).toContain("sem chave privada");
+    expect(await texto(`/address/${rodada}`)).toMatch(new RegExp(`Contrato Oferta da ${usina}`));
+  });
+
+  it("carteira com muitas transações tem páginas", async () => {
+    const maisAntigas = (corpo: string) => /href="([^"]*)">Mais antigas</.exec(corpo)?.[1].replace(/&amp;/g, "&");
+    const primeira = await abrir(`/address/${OPERADOR}`);
+    expect(primeira.corpo.match(/class="frase"/g)).toHaveLength(20);
+    let caminho = maisAntigas(primeira.corpo);
+    let total = 20;
+    while (caminho) {
+      const { corpo } = await abrir(caminho);
+      total += corpo.match(/class="frase"/g)!.length;
+      expect(corpo).toContain("Voltar às mais novas");
+      caminho = maisAntigas(corpo);
+    }
+    expect(total).toBe(r.cadeia.registro.blocosDe(OPERADOR, Number.MAX_SAFE_INTEGER, 1_000).length);
+  });
+
+  it("bloco: navegação para os vizinhos, por número ou hash", async () => {
+    const ultimo = r.cadeia.registro.ultimo;
+    const { corpo } = await abrir(`/block/${ultimo.numero}`);
+    expect(corpo).toContain(`href="/block/${ultimo.numero - 1}"`);
+    expect(corpo).not.toContain(`href="/block/${ultimo.numero + 1}"`);
+    expect((await abrir(`/block/${ultimo.hash}`)).status).toBe(200);
+    expect(await texto("/block/0")).toContain("Bloco sem transação.");
+  });
+
+  it("busca e atalhos levam à página certa", async () => {
+    expect(await abrir(`/token/${REDE.usdt}`)).toMatchObject({ status: 301, para: `/address/${REDE.usdt!.toLowerCase()}` });
+    expect((await abrir(`/busca?q=${ana.address}`)).para).toBe(`/address/${ana.address.toLowerCase()}`);
+    expect((await abrir(`/busca?q=%20${feitas.aporte}&lang=en`)).para).toBe(`/tx/${feitas.aporte}?lang=en`);
+    expect((await abrir("/busca?q=1.234")).para).toBe("/block/1234");
+    const { numero: n, hash } = r.cadeia.registro.ultimo;
+    expect((await abrir(`/tx/${hash}`)).para).toBe(`/block/${n}`);
+  });
+
+  it("o que não existe responde 404 com explicação", async () => {
+    for (const caminho of ["/busca?q=sol", "/busca", `/tx/0x${"ab".repeat(32)}`, "/tx/0x12", "/tx", "/address/0x12", "/block/999999", "/block/-1", "/block/abc", "/nada", "/tx/a/b"]) {
+      const { status, corpo } = await abrir(caminho);
+      expect(status, caminho).toBe(404);
+      expect(corpo, caminho).toContain("<h1>Não encontrado</h1>");
+    }
+  });
+});
+
+describe("idioma", () => {
+  it("inglês por ?lang=en ou pelo navegador, mantido nos links quando foi escolhido", async () => {
+    const { corpo } = await abrir(`/tx/${feitas.aporte}?lang=en`);
+    expect(corpo).toContain('<html lang="en">');
+    expect(corpo).toContain(`Investment in 10 shares of ${usina} for 1,820 tUSDT`);
+    expect(corpo).toContain("Test network: nothing here has any value.");
+    expect(corpo).toMatch(/href="\/block\/\d+\?lang=en"/);
+    expect(corpo).toContain(`href="/tx/${feitas.aporte}?lang=pt"`);
+    const navegador = await abrir("/", { headers: { "accept-language": "en-US,en;q=0.9,pt;q=0.5" } });
+    expect(navegador.corpo).toContain("Latest transactions");
+    expect(navegador.corpo).not.toContain("?lang=en");
+  });
+
+  it("escolhe o idioma e escreve números, valores pequenos e tempo em cada um", () => {
+    const pedir = (caminho: string, lingua?: string) => escolherIdioma(new Request(URL_DE_TESTE + caminho, lingua ? { headers: { "accept-language": lingua } } : {})).idioma;
+    expect([pedir("/"), pedir("/", "fr-FR,en;q=0.8"), pedir("/", "de"), pedir("/?lang=pt", "en"), pedir("/?lang=xx", "en")]).toEqual(["pt", "en", "pt", "pt", "en"]);
+    expect(numero(1820n * 10n ** 18n, 18, "pt")).toBe("1.820");
+    expect(numero(1234567_123456789n, 9, "pt")).toBe("1.234.567,123456");
+    expect(numero(1234567_120000000n, 9, "en")).toBe("1,234,567.12");
+    expect(numero(1n, 18, "pt")).toBe("0,000000000000000001");
+    expect([numero(0n, 18, "pt"), numero(-1500, 0, "pt"), numero(999, 0, "en")]).toEqual(["0", "-1.500", "999"]);
+    expect([0, 59, 60, 7_200, 86_400, 200_000].map((s) => haQuantoTempo(s, "pt"))).toEqual(["agora", "há 59 s", "há 1 min", "há 2 h", "há 1 dia", "há 2 dias"]);
+    expect(haQuantoTempo(200_000, "en")).toBe("2 days ago");
+  });
+});
+
+describe("segurança", () => {
+  it("nada vindo da cadeia ou do endereço da página vira HTML", async () => {
+    const { corpo } = await abrir(`/tx/${feitas.malicia}`);
+    expect(corpo).toContain("&lt;script&gt;alert(&quot;oi&quot;)&lt;/script&gt;&lt;img src=x onerror=alert(1)&gt;");
+    for (const caminho of ["/", `/tx/${feitas.malicia}`, `/tx/${feitas.aporte}`, `/address/${ana.address}`, "/block/1", '/busca?q="><script>alert(1)</script>', '/?lang="><script>', "/nada<script>", `/address/${ana.address}?antes="><script>`]) {
+      const marcas = (await abrir(caminho)).corpo.match(/<[^>]*>/g)!;
+      expect([...new Set(marcas.map((m) => /^<\/?!?([a-z0-9]*)/i.exec(m)![1]))].filter((m) => !PERMITIDAS.includes(m)), caminho).toEqual([]);
+      expect(marcas.filter((m) => /\son\w+\s*=|javascript:/i.test(m)), caminho).toEqual([]);
+    }
+  });
+
+  it("o modelo escapa tudo o que não saiu dele", () => {
+    const dado = `<b title="x" data-y='z'>&</b>`;
+    expect(html`<p title="${dado}">${dado}${html`<i>${1n}</i>`}${[1, false, null, undefined, "<"]}</p>`.texto).toBe(
+      "<p title=\"&lt;b title=&quot;x&quot; data-y=&#39;z&#39;&gt;&amp;&lt;/b&gt;\">&lt;b title=&quot;x&quot; data-y=&#39;z&#39;&gt;&amp;&lt;/b&gt;<i>1</i>1&lt;</p>",
+    );
+  });
+
+  it("cabeçalhos: política de conteúdo fechada, sem moldura e sem adivinhar tipo", async () => {
+    const { cabecalhos } = await abrir("/");
+    expect(cabecalhos.get("content-security-policy")).toMatch(/^default-src 'none'; style-src 'unsafe-inline';.*frame-ancestors 'none'$/);
+    expect(cabecalhos.get("x-content-type-options")).toBe("nosniff");
+    expect(cabecalhos.get("referrer-policy")).toBe("no-referrer");
+    expect(cabecalhos.get("content-type")).toBe("text/html; charset=utf-8");
+  });
+
+  it("dados que não seguem a ABI, contrato desconhecido e token de terceiros não derrubam a página", async () => {
+    const c = r.carteira(ana);
+    const torta = await c.sendTransaction({ to: REDE.usdt!, data: "0xa9059cbb1234", gas: 100_000n });
+    expect(await texto(`/tx/${torta}`)).toContain("Chamada a tUSDT (dólar de teste)");
+    const outro = await implantar(r, ana, artefato("testnet/MockUSDT"), [ana.address]);
+    const envio = await c.writeContract({ address: outro, abi: usdt, functionName: "transfer", args: [zeroAddress.replace(/0$/, "9") as Address, 0n] });
+    const t = await texto(`/tx/${envio}`);
+    expect(t).toMatch(/transfer · 0x/);
+    expect(t).toContain("Contrato fora da lista desta rede");
+    const evento = await implantar(r, ana, { abi: [], bytecode: criacaoDe(montar(`0x2a PUSH0 MSTORE ${toHex(7n)} 0x20 PUSH0 LOG1 STOP`)) });
+    const cru = await texto(`/tx/${await c.sendTransaction({ to: evento })}`);
+    expect(cru).toMatch(/topic 0 0x0+7 data 0x0+2a/);
+  });
+});

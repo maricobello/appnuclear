@@ -1,0 +1,6 @@
+node_modules/
+.wrangler/
+.dev.vars*
+*.tsbuildinfo
+# saída do empacotamento usada nas medições (wrangler deploy --dry-run)
+dist/

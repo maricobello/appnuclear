@@ -1,0 +1,5 @@
+{
+  "horario": "2026-12-26T00:00:00Z",
+  "ofertas": { "abertasHaDias": 1, "encerramEmDias": 180 },
+  "scripts": ["scripts/deploy.ts"]
+}

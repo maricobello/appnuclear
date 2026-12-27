@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "aferi-testnet",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "minify": true,
+  // sem `observability`: os registros de acesso guardariam o IP de quem usa a rede
+  "durable_objects": { "bindings": [{ "name": "REDE", "class_name": "Rede" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Rede"] }],
+  // robô: a cada 5 minutos
+  "triggers": { "crons": ["*/5 * * * *"] }
+}

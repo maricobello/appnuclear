@@ -1,0 +1,37 @@
+{
+  "name": "aferi-testnet",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rede de teste da Aferi: um nó EVM (JSON-RPC, torneira, explorador e robô) dentro de um Cloudflare Worker com um Durable Object.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:worker": "vitest run -c vitest.worker.config.ts",
+    "genese": "node --disable-warning=ExperimentalWarning scripts/genese.ts",
+    "genese:conferir": "node --disable-warning=ExperimentalWarning scripts/genese.ts --conferir",
+    "fumaca": "node scripts/fumaca.mjs"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "@ethereumjs/block": "10.2.0",
+    "@ethereumjs/common": "10.2.0",
+    "@ethereumjs/evm": "10.2.0",
+    "@ethereumjs/tx": "10.2.0",
+    "@ethereumjs/util": "10.2.0",
+    "@ethereumjs/vm": "10.2.0",
+    "viem": "2.58.13"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261208.1",
+    "@types/node": "22.20.5",
+    "typescript": "5.9.3",
+    "vitest": "5.0.3",
+    "wrangler": "4.173.1"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "202612": {
+    "identityRegistry": "0xe8E7015F84F45E4ED1669A4f9eBB7319e0CE1CA9",
+    "paymentToken": "0xA4Bc5051eb898F7cA35cB553C67e25fEa6cAC9F7",
+    "paymentTokenDecimals": 18,
+    "plants": {
+      "ufv-horizonte-azul": {
+        "token": "0x65278bcdE8a04bd5F50ef258923ed8FaE54Aa439",
+        "offering": "0xb53e145DfBc293801B8155619D3DC216b1B3796b"
+      },
+      "ufv-vale-verde": {
+        "token": "0x93bcc8c50039DA6aC27E352828335FB4c13Bff5A",
+        "offering": "0xDCEEC1aeCa45D1899d27EcdD316ba88bAE266e62"
+      },
+      "ufv-serra-dourada": {
+        "token": "0x9c9722a12B034A710b194dc53D6923BAE1Ff0dfA",
+        "offering": "0x749e7a66F232d6072687E2E76567Ec1ba3FC2057"
+      },
+      "ufv-sol-do-cerrado": {
+        "token": "0x411Ad8b46D7E4cf39d316Bf76b6092277a5c8d89",
+        "offering": "0xaBDC7CD68b216cb5A9dD49729C7F6e2782A1C706"
+      },
+      "ufv-janauba-1": {
+        "token": "0xF71D725692Cf2e1dF42512201e3140679024d421",
+        "offering": "0x12B072A567E8a7CEc6558E0fc3b11265936D6A01"
+      },
+      "ufv-bom-jesus-da-lapa-1": {
+        "token": "0x6D2A65640dCCA32737B5E79C879c57334C0Aee97",
+        "offering": "0xEea2cbd5cD329208CC4fa0F2A00197006c53e444"
+      }
+    }
+  }
+}
