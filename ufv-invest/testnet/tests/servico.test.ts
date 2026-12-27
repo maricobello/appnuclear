@@ -160,6 +160,7 @@ describe("robô e saúde", () => {
       ok: true,
       chainId: 202612,
       genese: REDE.genese.versao,
+      desde: REDE.genese.horario,
       bloco: { numero: REDE.genese.blocos.length },
       robo: { inicio: m.relogio.agora, ok: false, tarefas: [{ nome: "quebrada", ok: false, resumo: "sem sol" }, { nome: "abastecer-operador", ok: true, resumo: "saldo em dia" }] },
     });

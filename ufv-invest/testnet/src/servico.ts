@@ -145,6 +145,7 @@ export class Servico {
         chainId: CHAIN_ID,
         moeda: MOEDA,
         genese: this.dados.genese.versao,
+        desde: this.dados.genese.horario,
         agora: this.cadeia.agora(),
         bloco: { numero: ultimo.numero, horario: ultimo.horario, hash: ultimo.hash },
         linhasGravadasHoje: this.cadeia.linhasHoje(),

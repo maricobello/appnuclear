@@ -7,7 +7,7 @@ import { Address, hexToBytes } from "@ethereumjs/util";
 import { decodeFunctionResult, encodeFunctionData, keccak256, parseAbi, parseEther, stringToBytes, type Hex } from "viem";
 import type { Bloco } from "../src/cadeia/registro.ts";
 import { CHAIN_ID, contaDeRotulo, MULTICALL3, OPERADOR, SIMULADOS, TORNEIRA } from "../src/constantes.ts";
-import type { DadosDaRede, Implantacao } from "../src/dados.ts";
+import type { DadosDaRede, Implantacao, Montagem } from "../src/dados.ts";
 import { prepararBanco, type BlocoDaGenese, type Genese } from "../src/genese.ts";
 import { rodarRobo } from "../src/robo.ts";
 import { BancoNode } from "./banco-node.ts";
@@ -22,7 +22,7 @@ import { criacaoDoMulticall3 } from "./multicall3.ts";
  *   npm run genese             monta e grava genese/*.json
  *   npm run genese:conferir    monta de novo e compara com o que está versionado (sai com 1 se diferir)
  *
- * Opções: `--porta N` (padrão 8599) e `--sem-compilar` (usa os artefatos já compilados em ../contracts).
+ * `--sem-compilar` usa os artefatos já compilados em ../contracts.
  */
 const PASTA = fileURLToPath(new URL("../genese/", import.meta.url));
 const CONTRATOS = fileURLToPath(new URL("../../contracts/", import.meta.url));
@@ -45,9 +45,9 @@ const SCRIPTS: Record<string, Record<string, string>> = {
 };
 
 /** De quanto em quanto tempo o robô roda, como no ar (wrangler.jsonc). */
-const PASSO_DO_ROBO = 300;
+export const PASSO_DO_ROBO = 300;
 
-interface Entrada {
+export interface Entrada {
   /** horário do bloco 0, sempre 00:00 UTC: fixo, para a mesma entrada dar sempre o mesmo arquivo */
   horario: string;
   /** horas que o robô vive antes de a rede subir */
@@ -58,7 +58,9 @@ interface Entrada {
   usinasExtras: ({ maxSupply: number; encerraEmDias: number } & Record<string, unknown>)[];
 }
 
-export async function montarGenese(entrada: Entrada, { porta, compilar }: { porta: number; compilar: boolean }) {
+export const lerEntrada = (): Entrada => JSON.parse(readFileSync(join(PASTA, "entrada.json"), "utf8")) as Entrada;
+
+export async function montarGenese(entrada: Entrada, { porta = 0, compilar = true }: { porta?: number; compilar?: boolean } = {}): Promise<Montagem> {
   const horario = Date.parse(entrada.horario) / 1000;
   const inicial: Genese = {
     versao: "construcao",
@@ -251,27 +253,33 @@ function escreverPorLinhas(dados: object): string {
   return `{\n${Object.entries(dados).map(([k, v]) => `  ${JSON.stringify(k)}: ${campo(v)}`).join(",\n")}\n}\n`;
 }
 
+const arquivosDe = ({ genese, contratos, implantacoes }: Montagem): Record<string, string> => ({
+  "genese.json": escreverPorLinhas(genese),
+  "contratos.json": escreverPorLinhas(contratos),
+  "deployments.json": `${JSON.stringify(implantacoes, null, 2)}\n`,
+});
+/** Os arquivos de genese/ que não são iguais aos desta montagem. */
+export const diferencas = (m: Montagem): string[] =>
+  Object.entries(arquivosDe(m)).flatMap(([nome, conteudo]) => (existsSync(PASTA + nome) && readFileSync(PASTA + nome, "utf8") === conteudo ? [] : [nome]));
+export function gravar(m: Montagem) {
+  for (const [nome, conteudo] of Object.entries(arquivosDe(m))) writeFileSync(PASTA + nome, conteudo);
+}
+export const resumir = ({ genese }: Montagem): string =>
+  `gênese ${genese.versao}: ${genese.blocos.length} blocos, ${Object.keys(genese.contas).length} contas, ${Object.values(genese.armazenamento).reduce((n, p) => n + Object.keys(p).length, 0)} posições de armazenamento`;
+
 async function principal() {
   const args = process.argv.slice(2);
-  const porta = args.includes("--porta") ? Number(args[args.indexOf("--porta") + 1]) : 8599;
-  const entrada = JSON.parse(readFileSync(join(PASTA, "entrada.json"), "utf8")) as Entrada;
-  const { genese, implantacoes, contratos } = await montarGenese(entrada, { porta, compilar: !args.includes("--sem-compilar") });
-  const arquivos: Record<string, string> = {
-    "genese.json": escreverPorLinhas(genese),
-    "contratos.json": escreverPorLinhas(contratos),
-    "deployments.json": `${JSON.stringify(implantacoes, null, 2)}\n`,
-  };
-  const resumo = `gênese ${genese.versao}: ${genese.blocos.length} blocos, ${Object.keys(genese.contas).length} contas, ${Object.values(genese.armazenamento).reduce((n, p) => n + Object.keys(p).length, 0)} posições de armazenamento`;
+  const montagem = await montarGenese(lerEntrada(), { compilar: !args.includes("--sem-compilar") });
   if (args.includes("--conferir")) {
-    const diferentes = Object.entries(arquivos).filter(([nome, conteudo]) => !existsSync(PASTA + nome) || readFileSync(PASTA + nome, "utf8") !== conteudo);
+    const diferentes = diferencas(montagem);
     if (diferentes.length) {
-      console.error(`\nA montagem de agora difere do que está versionado: ${diferentes.map(([nome]) => `genese/${nome}`).join(", ")}.\nSe a mudança é intencional, rode "npm run genese" e versione o resultado (a rede publicada vai recomeçar do zero).`);
+      console.error(`\nA montagem de agora difere do que está versionado: ${diferentes.map((nome) => `genese/${nome}`).join(", ")}.\nSe a mudança é intencional, rode "npm run genese" e versione o resultado (a rede publicada vai recomeçar do zero).`);
       process.exitCode = 1;
-    } else console.log(`\nConfere: ${resumo}.`);
+    } else console.log(`\nConfere: ${resumir(montagem)}.`);
     return;
   }
-  for (const [nome, conteudo] of Object.entries(arquivos)) writeFileSync(PASTA + nome, conteudo);
-  console.log(`\nGravado: ${resumo} (chainId ${CHAIN_ID}).`);
+  gravar(montagem);
+  console.log(`\nGravado: ${resumir(montagem)} (chainId ${CHAIN_ID}).`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await principal();

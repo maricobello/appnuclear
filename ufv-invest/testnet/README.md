@@ -29,15 +29,29 @@ npm run test:worker   # a mesma rede no motor da Cloudflare, com reinício e tro
 npm run typecheck
 ```
 
+Para desenvolver o site contra ela, com uma gênese de hoje e o robô trabalhando:
+
+```bash
+npm run local -- --porta 8601                 # leva uns 30 s para montar; `--sem-robo` deixa o robô parado
+curl -X POST localhost:8601/local/avancar -d '{"segundos":900}'   # adianta o relógio e roda o robô
+```
+
 Para mexer nas dependências use o npm 11 (`npx npm@11 install`): o 10 trava ao montar a árvore deste pacote.
 O `npm ci` funciona com os dois.
 
 ## Publicar
 
+Quem publica é o fluxo `cloudflare.yml`, sempre antes do site:
+
 ```bash
+npm run renovar                     # decide se a rede no ar continua ou recomeça e grava a gênese a publicar
 npm run deploy                      # wrangler deploy: pede CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID no ambiente
 npm run fumaca -- https://aferi-testnet.matheusricobello.workers.dev
 ```
+
+`renovar` mantém a rede se ela tem menos de 21 dias e a gênese não mudou. Caso contrário, monta uma com a data de
+agora: assim quem visita sempre acha a rodada pioneira aberta ou recém-fechada e usinas à venda. O que ele grava em
+`genese/` serve só para publicar, não para versionar. `npm run renovar -- --recomecar` força o recomeço.
 
 A fumaça confere saúde, chainId, bloco, execução de contrato, torneira e explorador. Só lê: não gasta a
 torneira nem cria transação, e roda só com o Node, sem `npm ci`.
@@ -45,10 +59,11 @@ torneira nem cria transação, e roda só com o Node, sem `npm ci`.
 ## Mudar a gênese
 
 A gênese é o estado inicial da rede: contratos implantados, saldos e os blocos que os criaram. O próprio nó a
-monta, em modo de construção (`scripts/construcao.ts`, que nunca vai para o Worker), rodando scripts do Hardhat.
+monta, em modo de construção (`scripts/construcao.ts`, que nunca vai para o Worker): roda os scripts do Hardhat que
+publicam as usinas e o programa AFERI e depois deixa o robô viver as primeiras 37 horas da rede.
 
-1. Mude os contratos, `../contracts/config/plants.json` ou `genese/entrada.json` (horário, prazos das ofertas e a
-   lista de scripts a rodar, em ordem).
+1. Mude os contratos, `../contracts/config/plants.json`, o robô (`src/vida.ts`) ou `genese/entrada.json` (horário,
+   horas de vida, prazos das ofertas e a usina que só existe aqui).
 2. Rode `npm run genese`. Ele recompila os contratos e regrava `genese/genese.json`, `contratos.json` e
    `deployments.json`. A mesma entrada dá sempre os mesmos arquivos e endereços.
 3. Versione os três arquivos. `npm run genese:conferir` falha se eles não baterem com os contratos.
@@ -64,13 +79,32 @@ rede precisa limpar os dados de atividade da carteira. Sem mudança na gênese, 
   blocos não é uma prova de Merkle. Não há blobs nem KZG.
 - Regras da Cancun, taxa fixa de 1 gwei e até 30 milhões de gás por transação ou leitura.
 
-**Sem chaves.** Torneira, robô e cenário agem por contas de rótulo: o endereço sai do keccak de
+**Sem chaves.** Torneira e robô agem por contas de rótulo: o endereço sai do keccak de
 `aferi-testnet:<rótulo>`, e ninguém tem a chave dele. Só o código do nó envia por elas, escolhendo o rótulo, nunca um
 endereço (`Cadeia.enviarDoSistema`). O RPC não tem método que aceite transação sem assinatura. No explorador elas
 aparecem como "transação da rede".
 
-**Robô.** Roda a cada 5 minutos as tarefas de `src/robo.ts`, uma isolada da outra. Uma tarefa olha a rede e só age se
-faltar algo. Sem nada a fazer, a execução custa 3 linhas lidas e 1 gravada (o resultado, que aparece em `/saude`).
+**Robô.** Roda a cada 5 minutos as tarefas de `src/robo.ts` e `src/vida.ts`, uma isolada da outra. Uma tarefa olha a
+rede e só age se faltar algo; o resultado aparece em `/saude`. Um dia de vida grava de 350 a 1.100 linhas.
+
+## A vida da rede
+
+O relógio do programa AFERI anda acelerado: **1 dia vale 1 mês**. Compras e aportes podem ser desfeitos por 10 minutos,
+em vez de 5 dias. Quarenta investidores simulados fazem o que gente faria, e o explorador mostra quem é simulado:
+
+- compram AFERI até a rodada atingir a meta e deixam o resto para quem visita;
+- completam uma oferta de usina por vez, com um aporte por hora; quando ela fecha, o robô entrega as cotas;
+- resgatam um pouco por dia, pago com a energia que o cofre recebeu.
+
+Uma vez por dia, depois das 12h UTC, cada usina em operação paga a receita "do mês": a parte dos cotistas, a taxa da
+Aferi e o bônus dos pioneiros. O cofre recebe a dele, e a próxima rodada abre quando cada AFERI vale o mínimo dela.
+
+| Dia | O que se vê |
+|---|---|
+| 1,5 (no ar) | rodada 1 com a meta atingida e 32 % à venda, 5 usinas no cofre, uma pagando receita |
+| 6 a 8 | a rodada 1 fecha, cada AFERI passa de 1,05 e a rodada 2 abre mais cara |
+| 18 a 20 | terceira rodada |
+| 21 a 28 | a publicação semanal recomeça a rede |
 
 ## Limites
 

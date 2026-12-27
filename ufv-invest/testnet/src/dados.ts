@@ -35,14 +35,17 @@ export interface DadosDaRede {
   implantacao?: Implantacao;
 }
 
-const daRede = (implantacoes as unknown as Record<string, Implantacao>)[CHAIN_ID];
+/** O que scripts/genese.ts produz: um arquivo de genese/ para cada campo. */
+export interface Montagem {
+  genese: Genese;
+  contratos: Pick<DadosDaRede, "contratos" | "abis">;
+  implantacoes: Record<string, Implantacao>;
+}
 
-/** A rede publicada: tudo sai dos arquivos gerados por scripts/genese.ts. */
-export const REDE = {
-  genese: genese as unknown as Genese,
-  contratos: contratos.contratos as Record<Hex, ContratoDaRede>,
-  abis: contratos.abis,
-  usdt: daRede.paymentToken,
-  registro: daRede.identityRegistry,
-  implantacao: daRede,
-} satisfies DadosDaRede;
+export function dadosDaRede({ genese, contratos, implantacoes }: Montagem) {
+  const implantacao = implantacoes[CHAIN_ID];
+  return { genese, ...contratos, usdt: implantacao.paymentToken, registro: implantacao.identityRegistry, implantacao } satisfies DadosDaRede;
+}
+
+/** A rede publicada. */
+export const REDE = dadosDaRede({ genese, contratos, implantacoes } as unknown as Montagem);

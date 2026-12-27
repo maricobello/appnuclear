@@ -13,6 +13,8 @@
     "test:worker": "vitest run -c vitest.worker.config.ts",
     "genese": "node --disable-warning=ExperimentalWarning scripts/genese.ts",
     "genese:conferir": "node --disable-warning=ExperimentalWarning scripts/genese.ts --conferir",
+    "local": "node --disable-warning=ExperimentalWarning scripts/local.ts",
+    "renovar": "node --disable-warning=ExperimentalWarning scripts/renovar.ts",
     "fumaca": "node scripts/fumaca.mjs"
   },
   "engines": {
