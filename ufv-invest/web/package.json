@@ -16,6 +16,7 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
+    "test:rede": "playwright test -c playwright.rede.config.ts",
     "test:live": "playwright test -c playwright.live.config.ts",
     "test:live:local": "node scripts/qualidade/ao-vivo-local.mjs",
     "test:live:worker": "node scripts/qualidade/ao-vivo-local.mjs --worker",

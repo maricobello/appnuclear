@@ -281,7 +281,8 @@ export const en: Dict = {
       "id": "Chain ID",
       "symbol": "Gas coin",
       "explorer": "Explorer"
-    }
+    },
+    "token": "Open the token demo"
   },
   "fau": {
     "get": "Get test money",

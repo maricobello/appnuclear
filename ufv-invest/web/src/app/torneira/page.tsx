@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Card, CardHeader, Container, SectionTitle } from "@/components/ui";
+import Link from "@/components/Link";
+import { buttonClass, Card, CardHeader, Container, SectionTitle } from "@/components/ui";
 import { FaucetCard, NetworkSince } from "@/components/wallet/FaucetCard";
 import { getT } from "@/i18n/server";
+import { hasTokenAccess } from "@/lib/aferi/access";
 import { AFERI_TESTNET_URL, chainName, gasSymbol, IS_AFERI_TESTNET, TARGET_CHAIN_ID } from "@/lib/web3/chains";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -28,7 +30,15 @@ export default async function TorneiraPage() {
         {x.lead}
       </SectionTitle>
       <div className="mt-10 grid items-start gap-6 lg:grid-cols-2">
-        <FaucetCard />
+        <div className="space-y-6">
+          <FaucetCard />
+          {/* só para quem recebeu o link: o site não divulga a página do token */}
+          {(await hasTokenAccess()) && (
+            <Link href="/token" className={`${buttonClass.outline} w-full`}>
+              {x.token}
+            </Link>
+          )}
+        </div>
         <div className="space-y-6">
           <Card as="section">
             <CardHeader title={x.how.t} />

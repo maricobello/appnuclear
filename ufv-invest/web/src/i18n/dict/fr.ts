@@ -281,7 +281,8 @@ export const fr: Dict = {
       "id": "ID du réseau",
       "symbol": "Monnaie du gaz",
       "explorer": "Explorateur"
-    }
+    },
+    "token": "Ouvrir la démonstration du jeton"
   },
   "fau": {
     "get": "Recevoir l’argent de test",

@@ -281,7 +281,8 @@ export const de: Dict = {
       "id": "Netzwerk-ID",
       "symbol": "Gas-Währung",
       "explorer": "Explorer"
-    }
+    },
+    "token": "Token-Demo öffnen"
   },
   "fau": {
     "get": "Testgeld erhalten",

@@ -13,7 +13,7 @@ import { horarioFresco } from "./renovar.ts";
  *   npm run local -- --porta 8601 --sem-robo --sem-compilar
  *
  * Além do que a rede publicada atende, `POST /local/avancar {"segundos":900}` adianta o relógio e faz o robô
- * trabalhar o tempo que passou.
+ * trabalhar o tempo que passou; com `"robo":false`, só o relógio anda.
  */
 export interface RedeLocal {
   url: string;
@@ -28,11 +28,12 @@ export async function abrirLocal(dados: DadosDaRede, { porta, relogio = () => Ma
   const servico = new Servico(new BancoNode(), dados, () => relogio() + adianto);
 
   const avancar = async (pedido: Request): Promise<Response> => {
-    const { segundos } = (await pedido.json()) as { segundos: number };
+    const { segundos, robo = true } = (await pedido.json()) as { segundos: number; robo?: boolean };
     if (!Number.isInteger(segundos) || segundos <= 0 || segundos > MAXIMO) return json({ erro: `"segundos" vai de 1 a ${MAXIMO}.` }, 400);
-    for (let falta = segundos; falta > 0; falta -= PASSO_DO_ROBO) {
-      adianto += Math.min(falta, PASSO_DO_ROBO);
-      const { ok, tarefas } = await servico.rodarRobo();
+    const passo = robo ? PASSO_DO_ROBO : segundos;
+    for (let falta = segundos; falta > 0; falta -= passo) {
+      adianto += Math.min(falta, passo);
+      const { ok, tarefas } = robo ? await servico.rodarRobo() : { ok: true, tarefas: {} };
       if (!ok) return json({ erro: "o robô falhou", tarefas }, 500);
     }
     return json({ agora: servico.cadeia.agora() });

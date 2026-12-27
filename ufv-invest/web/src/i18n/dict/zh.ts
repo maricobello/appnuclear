@@ -281,7 +281,8 @@ export const zh: Dict = {
       "id": "链 ID",
       "symbol": "Gas 代币",
       "explorer": "区块浏览器"
-    }
+    },
+    "token": "打开代币演示"
   },
   "fau": {
     "get": "领取测试资金",

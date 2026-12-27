@@ -52,7 +52,7 @@ export const TX_FUNCTION: Record<TxKind, string> = {
 };
 
 /** Acima disto a aprovação é tratada como "ilimitada" (2^255): nunca pedimos. */
-const UNLIMITED = 2n ** 255n;
+export const UNLIMITED = 2n ** 255n;
 
 export function sameAddress(a: string | undefined | null, b: string | undefined | null): boolean {
   return Boolean(a && b && isAddress(a, { strict: false }) && isAddress(b, { strict: false }) && a.toLowerCase() === b.toLowerCase());
@@ -120,7 +120,7 @@ export function checkWiring(expected: ExpectedContracts | null, onchain: Onchain
 
 /** Erro lançado pela trava (vira a mensagem "operação bloqueada por segurança" na tela). */
 export class GuardError extends Error {
-  constructor(readonly issues: GuardIssue[]) {
+  constructor(readonly issues: readonly string[]) {
     super(`transação bloqueada pela verificação de contratos: ${issues.join(", ")}`);
     this.name = "GuardError";
   }

@@ -279,7 +279,8 @@ export const pt = {
       "id": "ID da rede",
       "symbol": "Moeda do gás",
       "explorer": "Explorador"
-    }
+    },
+    "token": "Abrir a demonstração do token"
   },
   "fau": {
     "get": "Receber dinheiro de teste",

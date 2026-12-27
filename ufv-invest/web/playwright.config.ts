@@ -11,6 +11,8 @@ const CI = Boolean(process.env.CI);
 export default defineConfig({
   testDir: "./e2e",
   testMatch: /.*\.spec\.ts$/,
+  // rede própria da Aferi: playwright.rede.config.ts
+  testIgnore: /rede\//,
   globalSetup: "./e2e/global-setup.ts",
   globalTeardown: "./e2e/global-teardown.ts",
   fullyParallel: false,

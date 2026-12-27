@@ -45,3 +45,14 @@ it("avança o relógio com o robô trabalhando", async () => {
   expect(await saldo()).toBe(parseEther("100"));
   expect((await postar("/local/avancar", { segundos: -5 })).status).toBe(400);
 });
+
+it("adianta só o relógio, sem o robô, para testar o que a pessoa faz antes dele", async () => {
+  const compra = await carteira().writeContract({ address: sale, abi: artefato("aferi/AferiSale").abi, functionName: "buy", args: [parseEther("10"), maxUint256] });
+  await cliente().waitForTransactionReceipt({ hash: compra });
+  const saude = async () => (await (await fetch(`${local.url}/saude`)).json()) as any;
+  const antes = await saude();
+  expect((await postar("/local/avancar", { segundos: 3_600, robo: false })).status).toBe(200);
+  const depois = await saude();
+  expect(depois.agora - antes.agora).toBeGreaterThan(3_580);
+  expect(depois.bloco).toEqual(antes.bloco);
+});

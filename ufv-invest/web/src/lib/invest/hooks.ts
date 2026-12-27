@@ -19,29 +19,28 @@ export type SafeTxParams = { address: Address; abi: Abi; functionName: string; a
 type SimulateArgs = Parameters<typeof simulateContract>[1];
 type WriteArgs = Parameters<typeof writeContract>[1];
 
+type Problem = "invest_blocked" | "invest_error";
+
 /**
- * Executor de transações do fluxo de investimento, mais estrito que o `useTx` genérico:
- *  1. TRAVA: confere contrato, função, destinatário e valor contra o deployments.json (guard.ts) —
- *     se não bater, a carteira nem abre e o evento `invest_blocked` é registrado;
+ * Executor de transações com trava, mais estrito que o `useTx` genérico:
+ *  1. TRAVA: quem chama confere contrato, função, destinatário e valor contra o deployments.json e passa o
+ *     que não bateu em `issues`; com qualquer item ali a carteira nem abre;
  *  2. confere/troca a rede; 3. SIMULA (eth_call) — se reverter, mostra o motivo sem abrir a carteira;
  *  4. pede a assinatura; 5. aguarda 1 confirmação.
- * Erros viram mensagens humanas por categoria (rejeição, gás, saldo, nonce, rede…) e o evento
- * `invest_error` só leva a categoria — nunca endereço, hash ou mensagem crua.
+ * Erros viram mensagens humanas por categoria (rejeição, gás, saldo, nonce, rede…). `named` acrescenta
+ * frases para erros próprios dos contratos da tela. `report` recebe só a categoria do problema: nunca
+ * endereço, hash ou mensagem crua.
  */
-export function useSafeTx(expected: ExpectedContracts | null, slug: string) {
+export function useGuardedTx({ named, report }: { named?: Record<string, string>; report?: (event: Problem, tipo: string) => void } = {}) {
   const [state, setState] = useState<TxState & { kind?: TxErrorKind }>({ step: "idle" });
   const { d } = useT();
-  const texts: ErrorTexts = useMemo(
-    () => ({ kinds: d.ix.err, refused: d.tx.refused, named: d.tx.e as Record<string, string> }),
-    [d],
-  );
+  const texts: ErrorTexts = useMemo(() => ({ kinds: d.ix.err, refused: d.tx.refused, named: { ...(d.tx.e as Record<string, string>), ...named } }), [d, named]);
 
   const run = useCallback(
-    async (label: string, kind: TxKind, params: SafeTxParams, approveAmount?: bigint): Promise<TransactionReceipt | null> => {
+    async (label: string, issues: readonly string[], params: SafeTxParams): Promise<TransactionReceipt | null> => {
       try {
-        const issues = checkTx(expected, { kind, chainId: TARGET_CHAIN_ID, address: params.address, functionName: params.functionName, args: params.args, approveAmount });
         if (issues.length) {
-          track("invest_blocked", { slug, tipo: issues[0] });
+          report?.("invest_blocked", issues[0]);
           throw new GuardError(issues);
         }
         const conn = getConnection(wagmiConfig);
@@ -61,17 +60,29 @@ export function useSafeTx(expected: ExpectedContracts | null, slug: string) {
         return receipt;
       } catch (e) {
         const c = classifyTxError(e);
-        if (c.kind !== "guard") track("invest_error", { slug, tipo: c.kind });
+        if (c.kind !== "guard") report?.("invest_error", c.kind);
         setState((s) => ({ step: "error", label, hash: s.hash, kind: c.kind, error: humanizeTxError(c, texts) }));
         return null;
       }
     },
-    [expected, slug, texts, d.tx.reverted],
+    [report, texts, d.tx.reverted],
   );
 
   const reset = useCallback(() => setState({ step: "idle" }), []);
   const busy = state.step === "switching" || state.step === "simulating" || state.step === "signing" || state.step === "pending";
   return { state, run, reset, busy };
+}
+
+/** Transações da compra de cotas de uma usina: a trava é a lista oficial dela (guard.ts). */
+export function useSafeTx(expected: ExpectedContracts | null, slug: string) {
+  const report = useCallback((event: Problem, tipo: string) => track(event, { slug, tipo }), [slug]);
+  const { run: runGuarded, ...tx } = useGuardedTx({ report });
+  const run = useCallback(
+    (label: string, kind: TxKind, params: SafeTxParams, approveAmount?: bigint) =>
+      runGuarded(label, checkTx(expected, { kind, chainId: TARGET_CHAIN_ID, address: params.address, functionName: params.functionName, args: params.args, approveAmount }), params),
+    [runGuarded, expected],
+  );
+  return { ...tx, run };
 }
 
 const keyArgs = (args?: readonly unknown[]) => JSON.stringify(args ?? [], (_k, v) => (typeof v === "bigint" ? v.toString() : v));

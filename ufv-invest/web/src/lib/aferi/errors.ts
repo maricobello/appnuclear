@@ -1,0 +1,23 @@
+/** Motivos de recusa dos contratos do token AFERI. Os que valem para o site inteiro estão nos dicionários. */
+export const AFERI_ERRORS: Record<string, string> = {
+  BelowMinimum: "Quantidade abaixo do mínimo por compra.",
+  CancelWindowClosed: "O prazo para desistir desta compra já passou.",
+  CancelledThisRound: "Esta carteira desistiu de uma compra nesta rodada. Ela só volta a comprar na próxima.",
+  ERC20InsufficientBalance: "Saldo insuficiente nesta carteira.",
+  InsufficientEnergy: "O cofre não tem receita de energia suficiente para este resgate agora. Tente uma quantidade menor.",
+  NotEnoughTokens: "Não há tantos tokens à venda nesta rodada.",
+  NotPending: "Esta compra já foi concluída.",
+  NotYourPurchase: "Esta compra é de outra carteira.",
+  NothingToClaim: "Não há bônus para receber agora.",
+  PriceOutdated: "O cofre já vale mais que o preço desta rodada. A compra volta na próxima.",
+  RedemptionCapExceeded: "O limite de resgates deste período foi atingido. Tente uma quantidade menor ou espere o próximo.",
+  RedemptionsClosed: "O resgate ainda não foi aberto.",
+  RedemptionsPaused: "O resgate está em pausa de emergência.",
+  RoundNotConfirmed: "A rodada ainda não tem resultado.",
+  RoundNotOpen: "Não há rodada aberta agora.",
+  SharePriceDropped: "O valor do cofre caiu depois da abertura da rodada, e a entrega está parada. Você pode desistir e receber tudo de volta.",
+  SlippageExceeded: "O valor mudou enquanto você confirmava. Confira e tente de novo.",
+  StillCancellable: "O prazo de desistência desta compra ainda está aberto.",
+  WalletLimitExceeded: "Acima do limite por carteira nesta rodada.",
+  ZeroAmount: "Quantidade pequena demais.",
+};

@@ -281,7 +281,8 @@ export const ja: Dict = {
       "id": "チェーン ID",
       "symbol": "ガス通貨",
       "explorer": "エクスプローラー"
-    }
+    },
+    "token": "トークンのデモを開く"
   },
   "fau": {
     "get": "テスト用資金を受け取る",
